@@ -2423,7 +2423,7 @@ function _wbSetCtaMode(mode){
 }
 
 function _wbRsvpPreviewHtml(){
-  const w=_wbSite(), r=w.rsvp||{}, t=w.theme||{};
+  const w=_wbSite(), r=w.rsvp||{};
   const p1=(STATE.event&&STATE.event.partner1)||'Partner 1';
   const p2=(STATE.event&&STATE.event.partner2)||'Partner 2';
   const dateStr=(STATE.event&&STATE.event.date)?fmtDate(STATE.event.date):'';
@@ -2431,9 +2431,12 @@ function _wbRsvpPreviewHtml(){
   const meta=[dateStr,venue].filter(Boolean).join(' · ');
   const pal=r.palette||'sage';
   const palC=(pal==='custom'?(r.customColors||{}):(_RSVP_PALS[pal]||_RSVP_PALS.sage));
-  const bg=palC.bg||'#F5F0E8', surf=palC.surf||'#EDE6D8', accent=palC.accent||'#A08050', ink=palC.ink||'#3A3020';
-  const hf=((t.headFont)||"'Cormorant Garamond',serif").replace(/"/g,"'");
-  const style=r.headerStyle||'classic';
+  const bg=palC.bg||'#F5F0E8', accent=palC.accent||'#A08050', ink=palC.ink||'#3A3020';
+  // This preview is the "RSVP link page" — same four layouts as _rsvpPageHeadHtml/
+  // _rsvpPageHeadCss (js/init.js) render for guests, scaled down. Each format brings its
+  // own heading font, same as the real page — not the website's own headFont.
+  const pageStyle=r.pageStyle||'classic';
+  const hf={editorial:"'Bodoni Moda','Bodoni 72',Georgia,serif", atelier:"'Playfair Display',Georgia,serif"}[pageStyle]||"'Cormorant Garamond',Georgia,serif";
   const btnFg=_isDarkHex(accent)?'#fff':'#1a1a1a';
   const n1=p1.replace(/&/g,'&amp;').replace(/</g,'&lt;');
   const n2=p2.replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -2442,32 +2445,39 @@ function _wbRsvpPreviewHtml(){
   const btnNo=(r.btnNo||'Regretfully declines').replace(/&/g,'&amp;').replace(/</g,'&lt;');
 
   let headerHtml;
-  if(style==='banner'){
-    headerHtml=`<div style="background:${surf};padding:22px 20px 18px;text-align:center">
-      <div style="font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:${ink};opacity:.65;margin-bottom:7px">You are invited to celebrate</div>
-      <div style="font-family:${hf};font-size:20px;color:${ink};line-height:1.15;margin-bottom:5px">${n1} &amp; ${n2}</div>
-      ${metaE?`<div style="font-size:9px;color:${ink};opacity:.65">${metaE}</div>`:''}
+  if(pageStyle==='editorial'){
+    headerHtml=`<div style="padding:14px 18px 12px">
+      <div style="display:flex;justify-content:space-between;gap:8px;font-size:7px;letter-spacing:.18em;text-transform:uppercase;color:${ink};padding-bottom:7px;border-bottom:1px solid ${ink}33">
+        <span>The Wedding Issue</span><span>${metaE||'Special Edition'}</span>
+      </div>
+      <div style="font-family:${hf};font-size:26px;line-height:.95;letter-spacing:-.01em;text-transform:uppercase;text-align:center;color:${ink};margin:10px 0 4px">${n1} <i style="font-style:italic;text-transform:none">&amp;</i> ${n2}</div>
+      <div style="text-align:center;font-size:8px;letter-spacing:.24em;text-transform:uppercase;color:${accent}">The Wedding</div>
     </div>`;
-  } else if(style==='minimal'){
-    headerHtml=`<div style="padding:22px 20px 18px;text-align:center">
-      <div style="font-family:${hf};font-size:22px;color:${ink};line-height:1.15;margin-bottom:5px">${n1} &amp; ${n2}</div>
-      ${metaE?`<div style="font-size:9px;color:${ink};opacity:.6">${metaE}</div>`:''}
+  } else if(pageStyle==='atelier'){
+    headerHtml=`<div style="padding:16px 20px 10px;text-align:left">
+      <div style="font-size:7px;letter-spacing:.22em;text-transform:uppercase;color:${accent};margin-bottom:6px">The wedding of</div>
+      <div style="font-family:${hf};font-size:22px;line-height:.95;letter-spacing:-.01em;color:${ink}">${n1}<br><i style="font-style:italic;color:${accent}">&amp;</i><br>${n2}</div>
     </div>`;
   } else {
-    headerHtml=`<div style="padding:22px 20px 18px;text-align:center">
-      <div style="font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:${accent};margin-bottom:8px">RSVP</div>
-      <div style="font-family:${hf};font-size:20px;color:${ink};line-height:1.15;margin-bottom:6px">${n1} &amp; ${n2}</div>
-      <div style="width:28px;height:1px;background:${accent};margin:0 auto 6px;opacity:.5"></div>
-      ${metaE?`<div style="font-size:9px;color:${ink};opacity:.65">${metaE}</div>`:''}
+    // Classic and Modern — centred, with "Wedding" always on its own line below the names.
+    const upper=pageStyle==='modern';
+    headerHtml=`<div style="padding:18px 20px 12px;text-align:center">
+      <div style="font-size:7px;letter-spacing:.22em;text-transform:uppercase;color:${accent};margin-bottom:7px">You&rsquo;re invited to</div>
+      <div style="font-family:${hf};font-weight:400;line-height:1.08;color:${ink};${upper?'text-transform:uppercase;letter-spacing:.06em;':''}">
+        <div style="font-size:18px">${n1} &amp; ${n2}&rsquo;s</div>
+        <div style="font-size:18px">Wedding</div>
+      </div>
+      <div style="width:30px;height:1px;background:${accent};margin:9px auto 6px"></div>
+      ${metaE?`<div style="font-size:9px;color:${ink};opacity:.7">${metaE}</div>`:''}
     </div>`;
   }
 
   return`<!doctype html><html><head><meta charset="utf-8"><style>*{margin:0;padding:0;box-sizing:border-box}html,body{background:${bg};font-family:'Inter',sans-serif;min-height:100%}</style></head><body>
 ${headerHtml}
-<div style="padding:0 20px 20px;display:flex;flex-direction:column;gap:8px">
+<div style="padding:0 20px 16px;display:flex;flex-direction:column;gap:7px">
   <div style="font-size:9px;color:${ink};opacity:.5;text-align:center;margin-bottom:2px">Will you be attending?</div>
-  <button style="padding:9px;border-radius:7px;background:${accent};color:${btnFg};border:none;font-size:11px;font-family:'Inter',sans-serif">${btnYes}</button>
-  <button style="padding:9px;border-radius:7px;background:transparent;color:${accent};border:1.5px solid ${accent};font-size:11px;font-family:'Inter',sans-serif">${btnNo}</button>
+  <button style="padding:8px;border-radius:7px;background:${accent};color:${btnFg};border:none;font-size:10.5px;font-family:'Inter',sans-serif">${btnYes}</button>
+  <button style="padding:8px;border-radius:7px;background:transparent;color:${accent};border:1.5px solid ${accent};font-size:10.5px;font-family:'Inter',sans-serif">${btnNo}</button>
 </div>
 </body></html>`;
 }
@@ -2651,6 +2661,7 @@ function _wbRsvpSetPageStyle(id){
     b.style.background=on?'color-mix(in srgb,var(--gold) 10%,var(--cream) 90%)':'var(--cream)';
     const lbl=b.querySelector('div:last-child'); if(lbl){lbl.style.fontWeight=on?'600':'400';lbl.style.color=on?'var(--gold)':'var(--fg)';}
   });
+  _wbRsvpRefreshPreview();
 }
 function _wbRsvpSetPalette(id){
   const _r=_wbSite().rsvp;

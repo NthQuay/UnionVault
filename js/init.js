@@ -395,10 +395,13 @@ function _rsvpPageHeadHtml(ev, t){
       <div class="rh-meta">${when?`<div><span class="rh-k">When</span><span class="rh-v">${esc(when)}</span></div>`:''}${venueHtml?`<div><span class="rh-k">Where</span>${venueHtml}</div>`:''}</div>
     </div>`;
   }
-  // Classic ('modern') and Modern ('editorial'): centred.
+  // Classic ('modern') and Modern ('editorial'): centred. "Wedding" is split into its
+  // own block line so it never crams onto the end of the couple's names at any width.
+  const titleNames=names?`${esc(names)}\u2019s`:esc(title);
+  const titleWord=names?'Wedding':'';
   return `<div class="rh rh-${fmt==='editorial'?'mod':'cls'}">
     <div class="rh-eyebrow">You\u2019re invited to</div>
-    <h1 class="rh-title">${esc(title)}</h1>
+    <h1 class="rh-title"><span class="rh-title-names">${titleNames}</span>${titleWord?`<span class="rh-title-word">${titleWord}</span>`:''}</h1>
     <div class="rh-orn"></div>
     ${when?`<div class="rh-when">${esc(when)}</div>`:''}
     ${venueHtml?`<div class="rh-venues">${venueHtml}</div>`:''}
@@ -420,6 +423,7 @@ function _rsvpPageHeadCss(){
    +`#uv-rsvp-head .rh-cls,#uv-rsvp-head .rh-mod{text-align:center}`
    +`#uv-rsvp-head .rh-eyebrow{font-size:10.5px;letter-spacing:.26em;text-transform:uppercase;color:${ac};margin-bottom:10px}`
    +`#uv-rsvp-head .rh-title{font-family:${head};font-weight:400;font-size:clamp(30px,8vw,44px);line-height:1.08;color:${ink};margin:0}`
+   +`#uv-rsvp-head .rh-title-word{display:block}`
    +`#uv-rsvp-head .rh-mod .rh-title{text-transform:uppercase;letter-spacing:.08em;font-size:clamp(24px,6.4vw,34px)}`
    +`#uv-rsvp-head .rh-orn{width:46px;height:1px;background:${ac};margin:16px auto}`
    +`#uv-rsvp-head .rh-when{font-size:14px;letter-spacing:.04em;color:${ink}}`
