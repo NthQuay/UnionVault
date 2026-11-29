@@ -78,6 +78,7 @@ src="https://www.facebook.com/tr?id=REPLACE_WITH_META_PIXEL_ID&ev=PageView&noscr
 <link rel="stylesheet" href="/css/app.css">
 <link rel="stylesheet" href="/css/setup-wizard.css">
 <link rel="stylesheet" href="/css/landing.css?v=388">
+<link rel="stylesheet" href="/css/demo-cards.css">
 </head>
 <body>
 <script>(function(){try{var s=localStorage.getItem('uv_sb_session');if(s&&s!=='null')document.documentElement.setAttribute('data-uv-auth','');}catch(_){}}());</script>
@@ -365,6 +366,135 @@ src="https://www.facebook.com/tr?id=REPLACE_WITH_META_PIXEL_ID&ev=PageView&noscr
   </div>
 </section>
 
+<!-- ══ SEE IT IN ACTION — live demo cards, not recordings (see css/demo-cards.css) ══ -->
+<section class="section" id="demo">
+  <div class="section-inner">
+    <div class="section-eyebrow">See it in action</div>
+    <div class="section-title">Watch it work, <em>end to end</em></div>
+    <div class="section-body">A guest RSVPs in under a minute. You find out the moment it lands.</div>
+    <div class="dcard-row">
+      <div class="dcard-demo">
+        <div class="dcard-frame dcard-frame-rc">
+          <div class="rc-card" id="demoRsvpCard">
+            <div class="rc-head">
+              <span class="rc-title">RSVP</span>
+              <span class="rc-close">&times;</span>
+            </div>
+            <div class="rc-steps">
+              <div class="rc-step active" id="rcStep1"><span class="rc-dot">1</span><span class="rc-lbl">YOU</span></div>
+              <div class="rc-line" id="rcLine1"><i></i></div>
+              <div class="rc-step" id="rcStep2"><span class="rc-dot">2</span><span class="rc-lbl">DINING</span></div>
+              <div class="rc-line" id="rcLine2"><i></i></div>
+              <div class="rc-step" id="rcStep3"><span class="rc-dot">3</span><span class="rc-lbl">DETAILS</span></div>
+            </div>
+            <div class="rc-divider"></div>
+            <div class="rc-body">
+
+              <div class="rc-scene on" id="sceneSearch">
+                <div class="rc-label">Find your name</div>
+                <div class="rc-search-row">
+                  <div class="rc-input" id="rcInput"><span id="rcInputText"></span><span class="rc-caret" id="rcCaret"></span></div>
+                  <button class="rc-btn">Search</button>
+                </div>
+                <div class="rc-hint">Enter at least 3 characters of your first or last name</div>
+                <div class="rc-group-lbl" id="rcGroupLbl">Select your group</div>
+                <div class="rc-group-card" id="rcGroupCard">
+                  <div class="rc-group-name">The Young Family</div>
+                  <div class="rc-group-meta">Family &middot; 3 guests</div>
+                  <div class="rc-group-members">Matilda Young, Henry Young, Florence Young</div>
+                </div>
+                <div class="rc-contact" id="rcContact">Can't find your name? <a>Contact Liam &amp; Mandy</a></div>
+                <button class="rc-next" id="rcNext1">Next &rarr;</button>
+              </div>
+
+              <div class="rc-scene" id="sceneAttend">
+                <div class="rc-not-you">Not you? <a>Change</a></div>
+                <div class="rc-label">Will you be attending?</div>
+                <div class="rc-guest-row">
+                  <div><div class="rc-guest-name">Matilda Young</div><div class="rc-guest-sub" id="gSub1">Tap &#10003; or &#10007;</div></div>
+                  <div class="rc-pills"><span class="rc-pill" id="gYes1">&#10003;</span><span class="rc-pill">&#10007;</span></div>
+                </div>
+                <div class="rc-guest-row">
+                  <div><div class="rc-guest-name">Henry Young</div><div class="rc-guest-sub" id="gSub2">Tap &#10003; or &#10007;</div></div>
+                  <div class="rc-pills"><span class="rc-pill" id="gYes2">&#10003;</span><span class="rc-pill">&#10007;</span></div>
+                </div>
+                <div class="rc-guest-row">
+                  <div><div class="rc-guest-name">Florence Young</div><div class="rc-guest-sub" id="gSub3">Tap &#10003; or &#10007;</div></div>
+                  <div class="rc-pills"><span class="rc-pill" id="gYes3">&#10003;</span><span class="rc-pill">&#10007;</span></div>
+                </div>
+                <button class="rc-next" id="rcNext2" style="margin-top:14px">Next &rarr;</button>
+              </div>
+
+              <div class="rc-scene" id="sceneDining">
+                <div class="rc-fc-name">Matilda Young</div>
+                <div class="rc-diet-row">Dietary requirements <span id="dietArrow">&#8964;</span></div>
+                <div class="rc-diet-grid" id="dietGrid">
+                  <span class="rc-diet-opt"><span class="rc-checkbox on" style="width:12px;height:12px"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M5 13l4 4L19 7"/></svg></span>Vegetarian</span>
+                  <span class="rc-diet-opt"><span class="rc-checkbox" style="width:12px;height:12px"></span>Pescatarian</span>
+                  <span class="rc-diet-opt"><span class="rc-checkbox" style="width:12px;height:12px"></span>Vegan</span>
+                  <span class="rc-diet-opt"><span class="rc-checkbox" style="width:12px;height:12px"></span>Halal</span>
+                  <span class="rc-diet-opt"><span class="rc-checkbox" style="width:12px;height:12px"></span>Kosher</span>
+                  <span class="rc-diet-opt"><span class="rc-checkbox" style="width:12px;height:12px"></span>Lactose-free</span>
+                </div>
+                <div class="rc-fc-name">Henry Young</div>
+                <div class="rc-diet-row" style="border-top:none;padding-top:0">Dietary requirements <span>&#8964;</span></div>
+                <div class="rc-fc-name">Florence Young</div>
+                <div class="rc-check-row">
+                  <span class="rc-checkbox" id="hcBox"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7"/></svg></span>
+                  High chair required
+                </div>
+                <div class="rc-diet-row" style="border-top:none;padding-top:0">Dietary requirements <span>&#8964;</span></div>
+                <button class="rc-next ready" style="margin-top:12px">Next &rarr;</button>
+              </div>
+
+              <div class="rc-scene rc-confirm" id="sceneConfirm">
+                <div class="rc-check-circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div>
+                <div class="rc-confirm-title">See you there!</div>
+                <div class="rc-confirm-sub">Thank you Matilda, Henry &amp; Florence for your RSVP. We'll see you on the big day!</div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+        <div class="dcard-caption">A guest RSVPs</div>
+        <p class="dcard-caption-sub">Find your name, mark who's attending, done in under a minute.</p>
+      </div>
+      <div class="dcard-demo">
+        <div class="dcard-frame">
+          <div class="dc-card" id="demoDashCard">
+            <div class="dc-head">
+              <span class="dc-menu">&#9776;</span>
+              <span class="dc-head-rule"></span>
+              <span class="dc-head-text"><span class="dc-crumb">Overview</span><span class="dc-pagetitle">Dashboard</span></span>
+            </div>
+            <div class="dc-toast" id="dcToast">
+              <span class="dc-toast-check">&#10003;</span>
+              <span class="dc-toast-text"><b>Henry Young</b> just RSVP'd &mdash; Attending! &#127881;</span>
+              <span class="dc-toast-view">View &rarr;</span>
+            </div>
+            <div class="dc-hero">
+              <div class="dc-mono">LM</div>
+              <div class="dc-hero-eyebrow">The wedding of</div>
+              <div class="dc-hero-names">Liam <i>&amp;</i> Mandy</div>
+              <div class="dc-hero-meta">30 Oct 2027 &middot; Ocean View Estates</div>
+              <div class="dc-hero-rule"></div>
+              <div class="dc-hero-count"><b>11</b> months <b>1</b> day to go</div>
+            </div>
+            <div class="dc-stats">
+              <div class="dc-stat"><span class="dc-stat-lbl">Guests</span><span class="dc-stat-val">112</span><span class="dc-stat-sub">112 invited</span></div>
+              <div class="dc-stat" id="dcAttendStat"><span class="dc-stat-lbl">Attending</span><span class="dc-stat-val" id="dcAttendVal">62</span><span class="dc-stat-sub" id="dcAttendSub">55% confirmed</span></div>
+              <div class="dc-stat"><span class="dc-stat-lbl">Planning</span><span class="dc-stat-val">8%</span><span class="dc-stat-sub">2 of 25 tasks</span></div>
+              <div class="dc-stat"><span class="dc-stat-lbl">Budget used</span><span class="dc-stat-val">76%</span><span class="dc-stat-sub">$6,995 paid</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="dcard-caption">You find out instantly</div>
+        <p class="dcard-caption-sub">Every response lands on your dashboard the moment it's sent.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ══ PRICING ══ -->
 <section class="section" id="pricing">
   <div class="section-inner">
@@ -632,6 +762,7 @@ src="https://www.facebook.com/tr?id=REPLACE_WITH_META_PIXEL_ID&ev=PageView&noscr
 </footer>
 
 <script src="/js/landing.js"></script>
+<script src="/js/demo-cards.js"></script>
 </div>
 </div>
 

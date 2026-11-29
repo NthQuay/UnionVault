@@ -1,7 +1,7 @@
-const CACHE = 'union-vault-v515.55';
+const CACHE = 'union-vault-v515.56';
 const SHELL = [
   '/', '/index.html',
-  '/css/fonts.css', '/css/app.css', '/css/landing.css', '/css/setup-wizard.css',
+  '/css/fonts.css', '/css/app.css', '/css/landing.css', '/css/demo-cards.css', '/css/setup-wizard.css',
   '/js/wallpaper.js', '/js/state.js', '/js/utils.js', '/js/navigation.js',
   '/js/dashboard.js', '/js/details.js', '/js/guests.js', '/js/timeline.js',
   '/js/send-sheet.js', '/js/bulk-send.js', '/js/colorpicker.js', '/js/rsvp.js', '/js/checklist.js', '/js/vendors.js',
@@ -12,7 +12,7 @@ const SHELL = [
   '/js/settings.js', '/js/import.js', '/js/attachments.js', '/js/export.js',
   '/js/tags.js', '/js/undo.js', '/js/payments.js', '/js/auth.js',
   '/js/storage.js', '/js/media.js', '/js/welcome.js', '/js/dots.js',
-  '/js/init.js', '/js/logos.js', '/js/sw-register.js', '/js/landing.js'
+  '/js/init.js', '/js/logos.js', '/js/sw-register.js', '/js/landing.js', '/js/demo-cards.js'
 ];
 
 self.addEventListener('install', e => {
