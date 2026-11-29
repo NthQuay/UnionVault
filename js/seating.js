@@ -436,9 +436,15 @@ function _ensureVendorBtnObserver(){
 }
 window.addEventListener('resize', ()=>{ if(document.getElementById('vendor-btn-group')) _fitVendorBtns(); });
 
+// All current search matches, and which one (if any) the user has narrowed to
+// by clicking a single result. Highlighting re-derives from these two on every
+// change instead of being set once, so selecting/deselecting just re-applies it.
+let _seatMatches=[];
+let _seatMatchSelected=null;
+
 function lookupSeatTable(val){
   const el=document.getElementById('seating-lookup-result');
-  // Clear any prior floorplan highlight first
+  _seatMatches=[]; _seatMatchSelected=null;
   _clearSeatFindHighlight();
   if(!el){ return; }
   const q=(val||'').toLowerCase().trim();
@@ -463,24 +469,43 @@ function lookupSeatTable(val){
     }
     return{g,tableName,tid};
   });
+  _seatMatches=results;
 
   el.innerHTML=results.map(({g,tableName})=>`
-    <span style="display:inline-flex;align-items:center;gap:6px;margin-right:12px;margin-bottom:4px">
+    <span class="seat-match-pill" data-gid="${g.id}" onclick="selectSeatMatch('${g.id}')" style="display:inline-flex;align-items:center;gap:6px;margin-right:12px;margin-bottom:4px;padding:2px 4px;border-radius:6px;cursor:pointer">
       <span style="font-weight:500;color:var(--ink)">${g.name}</span>
-      <span style="font-size:12px;color:${tableName?'var(--gold-deep)':'var(--muted)'};background:${tableName?'var(--parchment)':'var(--surface)'};border:1px solid ${tableName?'rgba(196,168,130,.4)':'var(--border)'};padding:2px 8px;border-radius:5px;white-space:nowrap">
+      <span style="font-size:12px;color:${tableName?'var(--green)':'var(--muted)'};background:${tableName?'var(--parchment)':'var(--surface)'};border:1px solid ${tableName?'rgba(74,124,89,.4)':'var(--border)'};padding:2px 8px;border-radius:5px;white-space:nowrap">
         ${tableName?`📍 ${tableName}`:'Unassigned'}
       </span>
     </span>`).join('');
 
-  // On the floorplan, highlight + scroll to the first match (seated seat, else pool chip)
-  if((STATE.settings.seatingLayout||'list')==='floorplan'){
-    const seated=results.find(r=>r.tid);
-    if(seated){ _highlightSeatOnFloor(seated.g.id, seated.tid); }
-    else {
-      const firstUnseated=results.find(r=>!r.tid);
-      if(firstUnseated) _highlightChipInPool(firstUnseated.g.id);
-    }
+  _applySeatMatchHighlights();
+}
+
+// Re-render the floorplan/pool highlight from _seatMatches + _seatMatchSelected.
+// No selection → every visible match lights up. A selection → only that guest does.
+function _applySeatMatchHighlights(){
+  _clearSeatFindHighlight();
+  document.querySelectorAll('.seat-match-pill').forEach(p=>{
+    p.style.background=(_seatMatchSelected&&p.dataset.gid===_seatMatchSelected)?'var(--parchment)':'';
+  });
+  if((STATE.settings.seatingLayout||'list')!=='floorplan') return;
+  const active=_seatMatchSelected
+    ? _seatMatches.filter(r=>r.g.id===_seatMatchSelected)
+    : _seatMatches;
+  let scrolled=false;
+  active.filter(r=>r.tid).forEach(r=>{ _highlightSeatOnFloor(r.g.id,r.tid,!scrolled); scrolled=true; });
+  if(!scrolled){
+    const firstUnseated=active.find(r=>!r.tid);
+    if(firstUnseated) _highlightChipInPool(firstUnseated.g.id);
   }
+}
+
+// Clicking a result narrows the floorplan highlight to just that guest; clicking
+// the already-selected one goes back to highlighting every match.
+function selectSeatMatch(gid){
+  _seatMatchSelected=(_seatMatchSelected===gid)?null:gid;
+  _applySeatMatchHighlights();
 }
 
 // Pulse the matched guest's seat-pip (and their table) and scroll it into view.
@@ -491,11 +516,12 @@ function _clearSeatFindHighlight(){
   document.querySelectorAll('.seat-chip.chip-found').forEach(c=>c.classList.remove('chip-found'));
   if(_seatFindTimer){ clearTimeout(_seatFindTimer); _seatFindTimer=null; }
 }
-function _highlightSeatOnFloor(gid,tid){
+function _highlightSeatOnFloor(gid,tid,doScroll=true){
   const tableEl=document.getElementById('ftab-'+tid);
   if(tableEl) tableEl.classList.add('table-found');
   const seatEl=document.querySelector('.floor-seat[data-gid="'+gid+'"]');
   if(seatEl) seatEl.classList.add('seat-found');
+  if(!doScroll) return;
   const target=seatEl||tableEl;
   if(target&&target.scrollIntoView){
     try{ target.scrollIntoView({behavior:'smooth',block:'center',inline:'center'}); }catch(e){ target.scrollIntoView(); }

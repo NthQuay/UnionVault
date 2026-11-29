@@ -1726,17 +1726,18 @@ body.dark .floor-zoom-ctrl{box-shadow:0 2px 12px rgba(0,0,0,.5)}
 .floor-canvas.floor-locked-all .floor-seat{cursor:default}
 .floor-canvas.floor-locked .floor-decor .decor-x{display:none!important}
 .floor-table:active{cursor:grabbing}
-@keyframes seatFindPulse{0%{box-shadow:0 0 0 0 rgba(201,161,74,.6)}70%{box-shadow:0 0 0 13px rgba(201,161,74,0)}100%{box-shadow:0 0 0 0 rgba(201,161,74,0)}}
-.floor-seat.seat-found{background:var(--gold)!important;animation:seatFindPulse 1.3s ease-out infinite;z-index:6;outline:2px solid var(--gold-deep);outline-offset:1px}
+@keyframes seatFindPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--green) 60%,transparent)}70%{box-shadow:0 0 0 13px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.floor-seat.seat-found{background:var(--green)!important;animation:seatFindPulse 1.3s ease-out infinite;z-index:6;outline:2px solid color-mix(in srgb,var(--green) 75%,black);outline-offset:1px}
 /* Free placement (v139): empty chairs are drop targets. They are invisible until a
    drag starts, then they wake — so the floorplan stays calm when you are not moving
    anyone. `.seat-drop-hot` is the one under the cursor. */
 .floor-canvas.seat-dragging .floor-seat-empty{border-color:var(--gold)!important;border-style:dashed!important;border-width:2px!important}
 .floor-canvas.seat-dragging .floor-seat-empty.seat-drop-hot{background:var(--parchment)!important;border-style:solid!important;border-color:var(--gold-deep)!important;transform:scale(1.18);z-index:7}
 .floor-canvas.seat-dragging .floor-seat[data-gid].seat-drop-hot{outline:2px solid var(--gold-deep);outline-offset:2px;z-index:7}
-.floor-table.table-found .ftbl-scale > div[style*="border"]{border-color:var(--gold-deep)!important}
-@keyframes chipFindPulse{0%{box-shadow:0 0 0 0 rgba(201,161,74,.55)}70%{box-shadow:0 0 0 11px rgba(201,161,74,0)}100%{box-shadow:0 0 0 0 rgba(201,161,74,0)}}
-.seat-chip.chip-found{background:var(--gold)!important;border-color:var(--gold-deep)!important;color:#fff!important;font-weight:600;animation:chipFindPulse 1.3s ease-out infinite}
+.floor-table.table-found .ftbl-scale > div[style*="border"]{border-color:color-mix(in srgb,var(--green) 75%,black)!important}
+@keyframes chipFindPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--green) 55%,transparent)}70%{box-shadow:0 0 0 11px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.seat-chip.chip-found{background:var(--green)!important;border-color:color-mix(in srgb,var(--green) 75%,black)!important;color:#fff!important;font-weight:600;animation:chipFindPulse 1.3s ease-out infinite}
+.seat-match-pill{transition:background .15s}
 .modal-warn-ico{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;background:rgba(192,57,43,.14);color:var(--red,#C0392B)}
 body.dark .modal-warn-ico{background:rgba(224,128,128,.16);color:#E08080}
 .floor-decor{position:absolute;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
