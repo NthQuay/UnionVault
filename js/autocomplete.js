@@ -146,7 +146,7 @@ function _acPick(inputId, name){
 // can land a launch late — and there was previously NO way to tell which build was
 // actually running. Diagnosing "I uploaded it but nothing changed" meant hunting for
 // whether a feature happened to appear. Bump this with every release.
-const APP_BUILD='v515.73';
+const APP_BUILD='v515.74';
 const APP_BUILD_DATE='2026-11-29';
 function _seatingPrintHtml(forPreview){
   const ev=STATE.event||{};
@@ -1428,6 +1428,7 @@ function confirmDeleteTable(id){
   if(typeof _floorCommitUndo==='function') _floorCommitUndo(_undoSnapshot()); // Ctrl+Z works too, not just the toast
   _undoableDelete(_label, ()=>{
     STATE.tables=STATE.tables.filter(x=>x.id!==id); delete STATE.seating[id];
+    if(typeof _floorDissolveSingletonGroups==='function') _floorDissolveSingletonGroups();
   }, 'seating');
 }
 

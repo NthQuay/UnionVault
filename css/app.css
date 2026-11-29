@@ -1901,6 +1901,11 @@ body.dark .floor-zoom-ctrl{box-shadow:0 2px 12px rgba(0,0,0,.5)}
 /* Multi-select: a persistent ring (not the pulsing seat/chip "found" animation —
    this is a held state, not a momentary flash). */
 .floor-table.floor-selected,.floor-decor.floor-selected{outline:2px solid var(--gold-deep);outline-offset:3px;border-radius:6px}
+/* Grouping: a persistent shared outline (unlike the transient .floor-selected ring
+   above), drawn under the tables/areas themselves so it never blocks a drag. */
+.floor-group-outline{position:absolute;border:1.5px dashed var(--gt-fam);border-radius:14px;background:rgba(91,123,160,.08);pointer-events:none;z-index:1}
+.floor-ungroup-chip{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--gt-fam);color:#fff;font-size:10.5px;font-weight:600;font-family:'Inter',sans-serif;border:none;border-radius:99px;padding:3px 10px;cursor:pointer;pointer-events:auto;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.floor-link-badge{position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--gt-fam);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.25);pointer-events:none;z-index:5}
 @keyframes seatFindPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--green) 60%,transparent)}70%{box-shadow:0 0 0 13px transparent}100%{box-shadow:0 0 0 0 transparent}}
 .floor-seat.seat-found{background:var(--green)!important;animation:seatFindPulse 1.3s ease-out infinite;z-index:6;outline:2px solid color-mix(in srgb,var(--green) 75%,black);outline-offset:1px}
 /* Free placement (v139): empty chairs are drop targets. They are invisible until a

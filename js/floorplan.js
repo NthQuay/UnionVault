@@ -141,8 +141,12 @@ function toggleFloorSelectMode(){
   navigate('seating');
 }
 function _floorToggleSelect(kind,id){
-  const key=_floorSelKey(kind,id);
-  if(_floorSelected.has(key)) _floorSelected.delete(key); else _floorSelected.add(key);
+  // Tapping any member of a group selects/deselects the whole group together,
+  // so a group acts as one unit even while building a fresh multi-selection.
+  const gid=_floorItemGroup(kind,id);
+  const keys=gid ? _floorGroupMemberKeys(gid) : [_floorSelKey(kind,id)];
+  const allIn=keys.every(k=>_floorSelected.has(k));
+  keys.forEach(k=> allIn ? _floorSelected.delete(k) : _floorSelected.add(k));
   navigate('seating');
 }
 function _floorClearSelection(){
@@ -156,6 +160,71 @@ function _floorSelectedItems(){
     const obj=kind==='table' ? (STATE.tables||[]).find(x=>x.id===id) : (STATE.settings.floorDecor||[]).find(x=>x.id===id);
     return obj?{kind,id,obj}:null;
   }).filter(Boolean);
+}
+
+// ── Grouping (tables & areas) ───────────────────────────────────────────────
+// A group is just a shared `.group` id stamped onto each member's table/decor
+// object — persisted like any other floorplan property, so it survives a
+// reload, unlike the transient _floorSelected set. Grouping two or more
+// selected items is how you create one; dragging any member afterward moves
+// every other member by the same delta (see _floorPointerDown/Move/Up).
+function _floorItemObj(kind,id){ return kind==='table' ? (STATE.tables||[]).find(x=>x.id===id) : (STATE.settings.floorDecor||[]).find(x=>x.id===id); }
+function _floorItemGroup(kind,id){ const o=_floorItemObj(kind,id); return o&&o.group||null; }
+function _floorGroupMembers(gid){
+  return [
+    ...(STATE.tables||[]).filter(t=>t.group===gid).map(obj=>({kind:'table',id:obj.id,obj})),
+    ...(STATE.settings.floorDecor||[]).filter(d=>d.group===gid).map(obj=>({kind:'decor',id:obj.id,obj})),
+  ];
+}
+function _floorGroupMemberKeys(gid){ return _floorGroupMembers(gid).map(({kind,id})=>_floorSelKey(kind,id)); }
+function _floorGroupSelection(){
+  const items=_floorSelectedItems(); if(items.length<2) return;
+  _floorCommitUndo(_undoSnapshot());
+  const gid='g'+Date.now()+Math.floor(Math.random()*1000);
+  items.forEach(({obj})=>{ obj.group=gid; });
+  _floorSelected.clear();
+  _floorSelectMode=false;
+  saveToStorage(); navigate('seating');
+}
+function _floorUngroupAt(gid){
+  _floorCommitUndo(_undoSnapshot());
+  _floorGroupMembers(gid).forEach(({obj})=>{ delete obj.group; });
+  saveToStorage(); navigate('seating');
+}
+// Rotation-aware centre + half-extents for one table or decor item, in canvas
+// coordinates — the same shape _floorConflicts' boxOf already computes for
+// tables, generalised to cover decor too so a group's outline can span either kind.
+function _floorItemBox(kind,obj){
+  if(kind==='table'){
+    const s=_tableSize(obj), c=_tableCenter(obj), ab=_rotatedAABB(s.w,s.h,obj.rotation||0);
+    return {cx:c.x, cy:c.y, hw:ab.w/2, hh:ab.h/2};
+  }
+  const def=DECOR_DEFS[obj.type]||{w:120,h:56}; const w=obj.w||def.w, h=obj.h||def.h;
+  const ab=_rotatedAABB(w,h,obj.rotation||0);
+  return {cx:(obj.x||0)+w/2, cy:(obj.y||0)+h/2, hw:ab.w/2, hh:ab.h/2};
+}
+function _floorGroupBBox(gid){
+  const members=_floorGroupMembers(gid).map(({kind,obj})=>_floorItemBox(kind,obj));
+  if(!members.length) return null;
+  const PAD=14;
+  const left=Math.min(...members.map(m=>m.cx-m.hw))-PAD;
+  const top=Math.min(...members.map(m=>m.cy-m.hh))-PAD;
+  const right=Math.max(...members.map(m=>m.cx+m.hw))+PAD;
+  const bottom=Math.max(...members.map(m=>m.cy+m.hh))+PAD;
+  return {left,top,width:right-left,height:bottom-top};
+}
+// Drawn once per distinct group id present, UNDER the tables/areas themselves
+// (pointer-events:none on the outline so it never blocks a drag), with a small
+// "Ungroup" chip floating above it — the single-tap way to split a group back
+// apart without re-entering Select mode.
+function _floorGroupOutlinesHtml(){
+  const gids=[...new Set([...(STATE.tables||[]).map(t=>t.group),...(STATE.settings.floorDecor||[]).map(d=>d.group)].filter(Boolean))];
+  return gids.map(gid=>{
+    const b=_floorGroupBBox(gid); if(!b) return '';
+    return `<div class="floor-group-outline" style="left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px">
+      <button type="button" class="floor-ungroup-chip" onclick="_floorUngroupAt('${gid}')" title="Split this group apart">Ungroup</button>
+    </div>`;
+  }).join('');
 }
 // Arrow-key nudge — 1px per press, 10px with Shift. Keyboard-only alternative
 // to dragging, which is the fiddliest part of floorplan editing on touch.
@@ -188,12 +257,17 @@ function _floorDuplicateSelection(){
   const items=_floorSelectedItems(); if(!items.length) return;
   _floorCommitUndo(_undoSnapshot());
   const newKeys=[];
+  // Copies of a grouped selection stay grouped with each other, under a fresh
+  // id — never reusing the original group's id, so the two groups move independently.
+  const newGroupIds={};
+  const newGroupFor=oldGid=>{ if(!oldGid) return null; if(!newGroupIds[oldGid]) newGroupIds[oldGid]='g'+Date.now()+Math.floor(Math.random()*1000); return newGroupIds[oldGid]; };
   items.forEach(({kind,id},i)=>{
     if(kind==='table'){
       const t=(STATE.tables||[]).find(x=>x.id===id); if(!t) return;
       const nt=JSON.parse(JSON.stringify(t));
       nt.id='t'+Date.now()+i+Math.floor(Math.random()*1000);
       nt.x=(t.x||0)+24; nt.y=(t.y||0)+24;
+      if(t.group) nt.group=newGroupFor(t.group);
       delete nt.headLeft; delete nt.headRight;
       STATE.tables.push(nt);
       STATE.seating[nt.id]=[]; // a seated guest can't sit at two tables — the copy starts empty
@@ -203,6 +277,7 @@ function _floorDuplicateSelection(){
       const nd=JSON.parse(JSON.stringify(d));
       nd.id='d'+Date.now()+i+Math.floor(Math.random()*1000);
       nd.x=(d.x||0)+24; nd.y=(d.y||0)+24;
+      if(d.group) nd.group=newGroupFor(d.group);
       STATE.settings.floorDecor.push(nd);
       newKeys.push(_floorSelKey('decor',nd.id));
     }
@@ -218,7 +293,18 @@ function _floorDeleteSelection(){
     else { STATE.settings.floorDecor=(STATE.settings.floorDecor||[]).filter(x=>x.id!==id); }
   });
   _floorSelected.clear();
+  _floorDissolveSingletonGroups();
   saveToStorage(); navigate('seating');
+}
+// A group that's down to one member (the rest deleted, or duplicated away) isn't
+// a group any more — drop its .group so a lone item doesn't sit inside its own
+// outline forever.
+function _floorDissolveSingletonGroups(){
+  const gids=[...new Set([...(STATE.tables||[]).map(t=>t.group),...(STATE.settings.floorDecor||[]).map(d=>d.group)].filter(Boolean))];
+  gids.forEach(gid=>{
+    const members=_floorGroupMembers(gid);
+    if(members.length<2) members.forEach(({obj})=>{ delete obj.group; });
+  });
 }
 // Single-item convenience wrapper so modal "Duplicate" buttons don't need the
 // multi-select machinery — used by the per-table/per-area edit modals.
@@ -1385,6 +1471,7 @@ function _floorTableHtml(t,style,cf,sep){
   /* ftbl-rot is a separate inner wrapper that carries the rotation transform.
      floor-table itself stays transform-free so left/top drag never fights GPU compositing. */
   const _selCls=_floorSelected.has(_floorSelKey('table',t.id))?' floor-selected':'';
+  const _groupBadge=t.group?'<span class="floor-link-badge" title="Grouped — drag any member to move them together"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span>':'';
   return `<div class="floor-table${_selCls}" data-kind="table" data-id="${t.id}" id="ftab-${t.id}"
     style="left:${t.x||0}px;top:${t.y||0}px;width:${w}px;height:${h}px"
     ondragover="event.preventDefault()" ondrop="_floorDropOnTable(event,'${t.id}')">
@@ -1394,6 +1481,7 @@ function _floorTableHtml(t,style,cf,sep){
     </div>
     ${conflict?_conflictBadge():''}
     ${separated?_separationBadge():''}
+    ${_groupBadge}
     <span class="floor-resize" data-id="${t.id}" data-kind="table" title="Drag to resize"><svg width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M9 3 L3 9 M9 6.5 L6.5 9"/></svg></span>
   </div>`;
 }
@@ -1437,12 +1525,14 @@ function _floorDecorHtml(d){
   const g=_decorGeom(d), def=g.def, w=g.w, h=g.h, icon=g.icon, rot=g.rot, lblTransform=g.lblTransform;
   const rotHandle=`<span class="floor-rotate" data-id="${d.id}" data-kind="decor" title="Drag to rotate" style="position:absolute;left:${Math.round(w/2)-10}px;top:-34px;width:20px;height:20px;border-radius:50%;background:var(--cream);border:1.5px solid var(--gold-deep);display:flex;align-items:center;justify-content:center;cursor:grab;font-size:12px;color:var(--gold-deep);user-select:none;z-index:4">↺</span><span style="position:absolute;left:${Math.round(w/2)-0.5}px;top:-26px;width:1px;height:20px;background:var(--border);opacity:.5;pointer-events:none"></span>`;
   const _selCls=_floorSelected.has(_floorSelKey('decor',d.id))?' floor-selected':'';
+  const _groupBadge=d.group?'<span class="floor-link-badge" style="left:-7px;right:auto" title="Grouped — drag any member to move them together"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span>':'';
   return `<div class="floor-decor${_selCls}" data-kind="decor" data-id="${d.id}" id="fdec-${d.id}"
     style="left:${d.x||0}px;top:${d.y||0}px;width:${w}px;height:${h}px">
     <div class="fdec-rot" style="position:absolute;left:0;top:0;width:${w}px;height:${h}px;transform:rotate(${rot}deg);transform-origin:center center">
       ${_decorBody(d,def,w,h,icon,lblTransform)}
       ${rotHandle}
     </div>
+    ${_groupBadge}
     ${def.isText?`<span class="decor-edit" onpointerdown="if(!(event.ctrlKey||event.metaKey))event.stopPropagation()" onclick="event.stopPropagation();openFloorTextEditor('${d.id}')" title="Edit text" style="position:absolute;top:-7px;right:13px;width:16px;height:16px;border-radius:50%;background:var(--panel,var(--cream));border:1px solid var(--border);color:var(--gold-deep);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:5"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>`:''}
     <span class="decor-x" onpointerdown="if(!(event.ctrlKey||event.metaKey))event.stopPropagation()" onclick="event.stopPropagation();removeDecor('${d.id}')" style="position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--panel,var(--cream));border:1px solid var(--border);color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:11px;cursor:pointer;z-index:5">×</span>
     <span class="floor-resize" data-id="${d.id}" data-kind="decor" title="Drag to resize"><svg width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M9 3 L3 9 M9 6.5 L6.5 9"/></svg></span>
@@ -1584,6 +1674,7 @@ function removeDecor(id){
   if(_floorLayoutLocked()) return;
   _floorCommitUndo(_undoSnapshot());
   STATE.settings.floorDecor=(STATE.settings.floorDecor||[]).filter(d=>d.id!==id);
+  _floorDissolveSingletonGroups();
   saveToStorage(); navigate('seating');
 }
 // Tap-to-open modal for an area — the alternative to dragging its (small,
@@ -1737,10 +1828,20 @@ function _floorPointerDown(e){
   let rotation=0;
   if(kind==='decor'){ const dc=(STATE.settings.floorDecor||[]).find(x=>x.id===id); rotation=(dc&&dc.rotation)||0; }
   else { const t=(STATE.tables||[]).find(x=>x.id===id); rotation=(t&&t.rotation)||0; }
+  // A grouped table/area drags its whole group. Other members' elements and
+  // starting positions are captured now (not re-queried per pointermove) so a
+  // move can mutate their style.left/top directly without touching the DOM
+  // tree — rebuilding/re-rendering mid-drag would drop this element's pointer
+  // capture after the very first move event.
+  const gid=_floorItemGroup(kind,id);
+  const groupMembers=gid ? _floorGroupMembers(gid).filter(m=>!(m.kind===kind&&m.id===id)).map(m=>{
+    const mEl=document.getElementById((m.kind==='table'?'ftab-':'fdec-')+m.id);
+    return mEl?{kind:m.kind,id:m.id,el:mEl,origLeft:parseFloat(mEl.style.left)||0,origTop:parseFloat(mEl.style.top)||0}:null;
+  }).filter(Boolean) : [];
   _floorDrag={ mode:'move', el, kind, id,
     startX:e.clientX, startY:e.clientY,
     origLeft:parseFloat(el.style.left)||0, origTop:parseFloat(el.style.top)||0,
-    rotation, preSnap:_undoSnapshot(),
+    rotation, preSnap:_undoSnapshot(), groupMembers,
     cw:_floorCW||cr.width, ch:_floorCH||cr.height, moved:false };
   try{ el.setPointerCapture(e.pointerId); }catch(_){}
   e.preventDefault();
@@ -1859,6 +1960,14 @@ function _floorPointerMove(e){
     nt=Math.max(minT, Math.min(snapped.cy-h/2, maxT));
   }
   d.el.style.left=nl+'px'; d.el.style.top=nt+'px';
+  // Move every other grouped member by this element's ACTUAL (clamped/snapped)
+  // delta, not the raw pointer delta — and without re-clamping each one against
+  // the canvas itself, so the group's relative layout never shifts even if that
+  // lets a member sit slightly past where it'd stop on its own.
+  if(d.groupMembers&&d.groupMembers.length){
+    const gdx=nl-d.origLeft, gdy=nt-d.origTop;
+    d.groupMembers.forEach(m=>{ m.el.style.left=(m.origLeft+gdx)+'px'; m.el.style.top=(m.origTop+gdy)+'px'; });
+  }
 }
 // ── Guest seat drag (move/swap a guest between chairs on the floorplan) ──
 // Free placement (v139): while a guest is in flight, wake the empty chairs.
@@ -2133,8 +2242,20 @@ function _floorPointerUp(e){
   const nl=Math.round(parseFloat(d.el.style.left)||0), nt=Math.round(parseFloat(d.el.style.top)||0);
   if(d.moved){
     _floorCommitUndo(d.preSnap);
-    if(d.kind==='table'){ const t=STATE.tables.find(x=>x.id===d.id); if(t){ t.x=nl; t.y=nt; } saveToStorage(); navigate('seating'); }
-    else { const dec=(STATE.settings.floorDecor||[]).find(x=>x.id===d.id); if(dec){ dec.x=nl; dec.y=nt; } saveToStorage(); }
+    const hasGroup=d.groupMembers&&d.groupMembers.length;
+    if(d.kind==='table'){ const t=STATE.tables.find(x=>x.id===d.id); if(t){ t.x=nl; t.y=nt; } }
+    else { const dec=(STATE.settings.floorDecor||[]).find(x=>x.id===d.id); if(dec){ dec.x=nl; dec.y=nt; } }
+    // Commit every other grouped member's final position too — their DOM was only
+    // moved visually during the drag (see _floorPointerMove), never written to STATE.
+    (d.groupMembers||[]).forEach(m=>{
+      const mnl=Math.round(parseFloat(m.el.style.left)||0), mnt=Math.round(parseFloat(m.el.style.top)||0);
+      const obj=_floorItemObj(m.kind,m.id);
+      if(obj){ obj.x=mnl; obj.y=mnt; }
+    });
+    saveToStorage();
+    // Decor alone can skip the re-render (nothing else depends on its position),
+    // but a table move — or any grouped move, so the shared outline redraws — needs it.
+    if(d.kind==='table' || hasGroup) navigate('seating');
   } else if(_floorSelectMode){
     _floorToggleSelect(d.kind,d.id);
   } else if(d.kind==='table'){
@@ -2708,6 +2829,7 @@ function renderSeatingFloor(c,actions){
     <span style="font-weight:600">${_floorSelected.size} selected</span>
     <span style="color:var(--muted)">Arrow keys to nudge · Shift for 10px</span>
     <span style="margin-left:auto;display:flex;gap:6px">
+      <button class="btn btn-outline btn-sm" ${_floorSelected.size<2?'disabled style="opacity:.45;cursor:not-allowed"':''} onclick="_floorGroupSelection()" title="Group — drag any one of them afterward to move them all together">Group</button>
       <button class="btn btn-outline btn-sm" onclick="_floorDuplicateSelection()">Duplicate</button>
       <button class="btn btn-outline btn-sm" style="color:var(--red-deep);border-color:var(--red-deep)" onclick="_floorDeleteSelection()">Delete</button>
       <button class="btn btn-outline btn-sm" onclick="_floorClearSelection()">Clear</button>
@@ -2717,6 +2839,7 @@ function renderSeatingFloor(c,actions){
     <div id="floor-vp-col" style="${_showPoolSidebar?`flex:0 0 ${_vpAvailW}px;width:${_vpAvailW}px;position:relative`:'flex:1 1 0%'};min-width:0">
       <div id="floor-viewport" style="${_initVpStyle};position:relative">
         <div id="floor-canvas" class="floor-canvas${STATE.settings.floorGrid?' grid-on':''}${_floorLayoutLocked()?' floor-locked':''}${_floorAllLocked()?' floor-locked-all':''}" data-cw="${canvasW}" data-ch="${canvasH}" style="${_initCanvasStyle}" ondragover="event.preventDefault()">
+          ${_floorGroupOutlinesHtml()}
           ${(STATE.settings.floorDecor||[]).map(_floorDecorHtml).join('')}
           ${(STATE.tables||[]).map(t=>_floorTableHtml(t,style,cf,sep)).join('')}
           ${!STATE.tables||!STATE.tables.length?`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px">No tables yet — use <span style="color:var(--gold-deep);margin:0 4px">Add</span> to begin.</div>`:''}
