@@ -107,6 +107,145 @@ const FLOOR_ZOOM_MIN=1, FLOOR_ZOOM_MAX=4;
 let _floorPanelDrag=null, _floorPanelDocWired=false;
 const FLOOR_VP_MIN=300;
 
+// ── Floorplan undo (silent stack, Ctrl/Cmd+Z or the Undo button) ────────────
+// Separate from the app-wide toast-based delete-undo (js/undo.js): a drag,
+// a nudge, a stepper tap are far too frequent for a 6s toast every time, so
+// this is a quiet capped stack instead — same snapshot shape, no UI until
+// Undo is actually pressed.
+let _floorUndoStack=[];
+const _FLOOR_UNDO_MAX=20;
+function _floorCommitUndo(snap){
+  if(!snap) return;
+  _floorUndoStack.push(snap);
+  if(_floorUndoStack.length>_FLOOR_UNDO_MAX) _floorUndoStack.shift();
+}
+function _floorUndo(){
+  const snap=_floorUndoStack.pop();
+  if(!snap) return;
+  _undoRestoreSnapshot(snap);
+  saveToStorage();
+  navigate('seating');
+  if(typeof _showInfoToast==='function') _showInfoToast('Undone', null, null);
+}
+
+// ── Multi-select (tables & areas) ───────────────────────────────────────────
+// Off by default so the floorplan's existing tap-to-manage-seats behaviour is
+// unchanged; turning Select on repurposes a plain tap into toggling selection
+// instead, so several tables/areas can be nudged, duplicated or deleted together.
+let _floorSelectMode=false;
+let _floorSelected=new Set(); // keys: 'table:<id>' | 'decor:<id>'
+function _floorSelKey(kind,id){ return kind+':'+id; }
+function toggleFloorSelectMode(){
+  _floorSelectMode=!_floorSelectMode;
+  if(!_floorSelectMode) _floorSelected.clear();
+  navigate('seating');
+}
+function _floorToggleSelect(kind,id){
+  const key=_floorSelKey(kind,id);
+  if(_floorSelected.has(key)) _floorSelected.delete(key); else _floorSelected.add(key);
+  navigate('seating');
+}
+function _floorClearSelection(){
+  if(!_floorSelected.size) return;
+  _floorSelected.clear();
+  navigate('seating');
+}
+function _floorSelectedItems(){
+  return [..._floorSelected].map(key=>{
+    const i=key.indexOf(':'), kind=key.slice(0,i), id=key.slice(i+1);
+    const obj=kind==='table' ? (STATE.tables||[]).find(x=>x.id===id) : (STATE.settings.floorDecor||[]).find(x=>x.id===id);
+    return obj?{kind,id,obj}:null;
+  }).filter(Boolean);
+}
+// Arrow-key nudge — 1px per press, 10px with Shift. Keyboard-only alternative
+// to dragging, which is the fiddliest part of floorplan editing on touch.
+function _floorNudgeSelection(dx,dy){
+  const items=_floorSelectedItems(); if(!items.length) return;
+  _floorCommitUndo(_undoSnapshot());
+  items.forEach(({obj})=>{ obj.x=(obj.x||0)+dx; obj.y=(obj.y||0)+dy; });
+  saveToStorage(); navigate('seating');
+}
+function _floorDuplicateOne(kind,id){
+  _floorCommitUndo(_undoSnapshot());
+  if(kind==='table'){
+    const t=(STATE.tables||[]).find(x=>x.id===id); if(!t) return null;
+    const nt=JSON.parse(JSON.stringify(t));
+    nt.id='t'+Date.now()+Math.floor(Math.random()*1000);
+    nt.x=(t.x||0)+24; nt.y=(t.y||0)+24;
+    delete nt.headLeft; delete nt.headRight;
+    STATE.tables.push(nt);
+    STATE.seating[nt.id]=[]; // a seated guest can't sit at two tables — the copy starts empty
+    return {kind,id:nt.id};
+  }
+  const d=(STATE.settings.floorDecor||[]).find(x=>x.id===id); if(!d) return null;
+  const nd=JSON.parse(JSON.stringify(d));
+  nd.id='d'+Date.now()+Math.floor(Math.random()*1000);
+  nd.x=(d.x||0)+24; nd.y=(d.y||0)+24;
+  STATE.settings.floorDecor.push(nd);
+  return {kind,id:nd.id};
+}
+function _floorDuplicateSelection(){
+  const items=_floorSelectedItems(); if(!items.length) return;
+  _floorCommitUndo(_undoSnapshot());
+  const newKeys=[];
+  items.forEach(({kind,id},i)=>{
+    if(kind==='table'){
+      const t=(STATE.tables||[]).find(x=>x.id===id); if(!t) return;
+      const nt=JSON.parse(JSON.stringify(t));
+      nt.id='t'+Date.now()+i+Math.floor(Math.random()*1000);
+      nt.x=(t.x||0)+24; nt.y=(t.y||0)+24;
+      delete nt.headLeft; delete nt.headRight;
+      STATE.tables.push(nt);
+      STATE.seating[nt.id]=[]; // a seated guest can't sit at two tables — the copy starts empty
+      newKeys.push(_floorSelKey('table',nt.id));
+    } else {
+      const d=(STATE.settings.floorDecor||[]).find(x=>x.id===id); if(!d) return;
+      const nd=JSON.parse(JSON.stringify(d));
+      nd.id='d'+Date.now()+i+Math.floor(Math.random()*1000);
+      nd.x=(d.x||0)+24; nd.y=(d.y||0)+24;
+      STATE.settings.floorDecor.push(nd);
+      newKeys.push(_floorSelKey('decor',nd.id));
+    }
+  });
+  _floorSelected=new Set(newKeys); // the copies become the selection, ready to nudge into place
+  saveToStorage(); navigate('seating');
+}
+function _floorDeleteSelection(){
+  const items=_floorSelectedItems(); if(!items.length) return;
+  _floorCommitUndo(_undoSnapshot());
+  items.forEach(({kind,id})=>{
+    if(kind==='table'){ STATE.tables=STATE.tables.filter(x=>x.id!==id); delete STATE.seating[id]; }
+    else { STATE.settings.floorDecor=(STATE.settings.floorDecor||[]).filter(x=>x.id!==id); }
+  });
+  _floorSelected.clear();
+  saveToStorage(); navigate('seating');
+}
+// Single-item convenience wrapper so modal "Duplicate" buttons don't need the
+// multi-select machinery — used by the per-table/per-area edit modals.
+function _floorDuplicateAndEdit(kind,id){
+  const r=_floorDuplicateOne(kind,id); if(!r) return;
+  saveToStorage(); navigate('seating');
+  if(kind==='table') openTableSeatManager(r.id); else openDecorManager(r.id);
+}
+// Keyboard: arrow-nudge, Ctrl/Cmd+D duplicate, Delete/Backspace remove, Ctrl/Cmd+Z undo,
+// Escape clears the selection. Scoped to the Seating page and never while typing.
+function _floorKeydown(e){
+  if(_currentPage!=='seating') return;
+  const tag=(document.activeElement&&document.activeElement.tagName)||'';
+  if(tag==='INPUT'||tag==='TEXTAREA'||document.activeElement&&document.activeElement.isContentEditable) return;
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'){ e.preventDefault(); _floorUndo(); return; }
+  if(!_floorSelected.size) return;
+  const step=e.shiftKey?10:1;
+  if(e.key==='ArrowUp'){ e.preventDefault(); _floorNudgeSelection(0,-step); }
+  else if(e.key==='ArrowDown'){ e.preventDefault(); _floorNudgeSelection(0,step); }
+  else if(e.key==='ArrowLeft'){ e.preventDefault(); _floorNudgeSelection(-step,0); }
+  else if(e.key==='ArrowRight'){ e.preventDefault(); _floorNudgeSelection(step,0); }
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'){ e.preventDefault(); _floorDuplicateSelection(); }
+  else if(e.key==='Delete'||e.key==='Backspace'){ e.preventDefault(); _floorDeleteSelection(); }
+  else if(e.key==='Escape'){ _floorClearSelection(); }
+}
+if(!window._floorKeydownWired){ window._floorKeydownWired=true; document.addEventListener('keydown',_floorKeydown); }
+
 function setSeatingLayout(v){ STATE.settings.seatingLayout=v; saveToStorage(); navigate('seating'); }
 function setSeatingTableStyle(v){ STATE.settings.seatingTableStyle=v; saveToStorage(); navigate('seating'); setTimeout(()=>{ const m=document.getElementById('seat-cog-menu'); if(m){ m.style.display='block'; _seatAttachCogCloser(); } }, 40); }
 
@@ -169,6 +308,17 @@ function _seatPillName(g,mode){
 // Back-compat: old callers that flipped names on/off now cycle off→last→off.
 function toggleSeatNames(){ setSeatNameMode(_seatNameMode()==='off'?'last':'off'); }
 function toggleSeatDietKey(){ STATE.settings.seatingHideDietKey=!STATE.settings.seatingHideDietKey; saveToStorage(); navigate('seating'); _seatReopenCog(); }
+// Whether unassigned-pool chips show each guest's dietary requirements (icons, to
+// the right of their name). The key exists only to explain those icons, so turning
+// this off takes the key with it — see toggleSeatDiet.
+function _seatDietOn(){ return !(STATE.settings&&STATE.settings.seatingHideDiet); }
+function toggleSeatDiet(){
+  if(!STATE.settings) STATE.settings={};
+  const turningOff=_seatDietOn();
+  STATE.settings.seatingHideDiet=turningOff;
+  if(turningOff) STATE.settings.seatingHideDietKey=true;
+  saveToStorage(); navigate('seating'); _seatReopenCog();
+}
 function _seatStickyBar(layout){
   const sw=_seatLayoutSwitchHtml(layout);
   const search=`<div style="position:relative;flex:1;min-width:160px;max-width:300px">
@@ -314,8 +464,11 @@ const FLOOR_GRID=32;
 function _floorSnapCenter(cx,cy){
   return { cx: Math.round(cx/FLOOR_GRID)*FLOOR_GRID, cy: Math.round(cy/FLOOR_GRID)*FLOOR_GRID };
 }
-function toggleFloorSnap(){ STATE.settings.floorSnap=!STATE.settings.floorSnap; saveToStorage(); navigate('seating'); }
-function toggleFloorGrid(){ STATE.settings.floorGrid=!STATE.settings.floorGrid; saveToStorage(); navigate('seating'); }
+// Both toggles live inside the "More tools" menu now, so flipping one must not
+// close it — reopen it after the navigate() rebuild, same as setSeatingTableStyle
+// does for the display-options cog.
+function toggleFloorSnap(){ STATE.settings.floorSnap=!STATE.settings.floorSnap; saveToStorage(); navigate('seating'); _floorReopenMoreMenu(); }
+function toggleFloorGrid(){ STATE.settings.floorGrid=!STATE.settings.floorGrid; saveToStorage(); navigate('seating'); _floorReopenMoreMenu(); }
 // ── Floorplan lock (3-state) ─────────────────────────────────────────────────
 // 'none'   → fully editable.
 // 'layout' → tables & areas frozen (move/resize/rotate disabled); guests still seatable.
@@ -459,6 +612,17 @@ function _floorSeparatedCouples(){
   }
   return out;
 }
+// All guest ids involved in any still-flagged separated pair/family, regardless of
+// which of their 2+ tables is currently rendering — lets _floorTableHtml work out,
+// per table, exactly which SEATED guest is the flagged one (see _floorPipSeparatedGids).
+function _floorSepFlaggedGids(sep){
+  const out=new Set();
+  (sep&&sep.pairs||[]).forEach(p=>{
+    if(p.groupKind==='family') (p.members||[]).forEach(m=>{ if(m&&m.id) out.add(m.id); });
+    else { if(p.a) out.add(p.a.id); if(p.b) out.add(p.b.id); }
+  });
+  return out;
+}
 // Toggle: flag families split across tables (couples are always flagged). Off by default.
 function _seatFamilySepOn(){ return !!(STATE.settings && STATE.settings.flagSeparatedFamilies); }
 function _toggleFamilySep(){
@@ -476,35 +640,179 @@ function _setFloorConflictTables(n){
   navigate('seating');
   _seatReopenCog();
 }
-function _seatingSeparatedBanner(sep){
-  if(!sep.pairs.length) return '';
+// ── Combined seating alerts banner (conflicts + separated couples/families) ──
+// One collapsible banner in place of the two separate ones. Each row keeps its own
+// colour-coded type dot (red = keep-apart conflict, purple = separated) so merging
+// them doesn't lose the distinction, and an Actions dropdown (the shared
+// dots-dropdown/toggleDots system) offers real "move the flagged guest to a table
+// that would clear the flag" options — greyed out with "no room" where the
+// candidate table is full — instead of a single bare Ignore button.
+let _seatAlertsOpen=true; // disclosure state only; resets open on every page load
+function _seatToggleAlertsOpen(){ _seatAlertsOpen=!_seatAlertsOpen; navigate('seating'); }
+function _seatAlertsBannerOn(){ return !(STATE.settings&&STATE.settings.hideSeatingAlerts); }
+function _toggleSeatAlertsBanner(){
+  if(!STATE.settings) STATE.settings={};
+  STATE.settings.hideSeatingAlerts=_seatAlertsBannerOn();
+  saveToStorage(); navigate('seating'); _seatReopenCog();
+}
+// Which table (if any) a guest currently occupies — walks STATE.tables rather than
+// trusting STATE.seating's own keys, so a stale/removed table id can't mislead it.
+function _seatTableOfGuest(gid){
+  for(const t of (STATE.tables||[])){ if(_seatIds(t.id).includes(gid)) return t.id; }
+  return null;
+}
+// Move options for a separated couple/family: for a couple, both directions (A to
+// B's table, B to A's table); for a family, moving each straggler to wherever the
+// majority of the group already sits. Each option is room-checked against the
+// target table's actual capacity.
+function _seatMoveOptsSeparated(p){
+  const freeAt=tid=>{ const t=STATE.tables.find(x=>x.id===tid); return t?Math.max(0,t.seats-_seatCount(tid)):0; };
+  const tname=tid=>{ const t=STATE.tables.find(x=>x.id===tid); return t?t.name:'?'; };
+  if(p.groupKind==='family'){
+    const countByTid={};
+    p.members.forEach(m=>{ const tid=_seatTableOfGuest(m.id); if(tid) countByTid[tid]=(countByTid[tid]||0)+1; });
+    const majority=Object.keys(countByTid).sort((a,b)=>countByTid[b]-countByTid[a])[0];
+    if(!majority) return [];
+    const stragglers=p.members.filter(m=>_seatTableOfGuest(m.id)!==majority);
+    let free=freeAt(majority);
+    return stragglers.map(m=>{
+      const ok=free>0; if(ok) free--;
+      return {label:`Move ${m.name} → ${tname(majority)}`, sub:ok?'joins the rest':'no room', disabled:!ok,
+        onclick:ok?`_seatMoveGuestToTable('${m.id}','${majority}')`:null};
+    });
+  }
+  const [ta,tb]=p.tableIds, freeA=freeAt(ta), freeB=freeAt(tb);
+  return [
+    {label:`Move ${p.b.name} → ${tname(ta)}`, sub:freeA>0?`joins ${p.a.name} · room for ${freeA}`:'no room', disabled:freeA<=0,
+      onclick:freeA>0?`_seatMoveGuestToTable('${p.b.id}','${ta}')`:null},
+    {label:`Move ${p.a.name} → ${tname(tb)}`, sub:freeB>0?`joins ${p.b.name} · room for ${freeB}`:'no room', disabled:freeB<=0,
+      onclick:freeB>0?`_seatMoveGuestToTable('${p.a.id}','${tb}')`:null},
+  ];
+}
+// "Safe" distance checks for a keep-apart conflict, one per view: List view's own
+// flag is index-adjacency only (_seatingConflicts), Floorplan's is a real on-canvas
+// gap (_floorConflicts). Each mirrors whichever check actually produced the
+// conflict, so a suggested table is genuinely guaranteed not to flag again.
+function _seatListDistanceOk(candidateTid,partnerTid){
+  const order=STATE.tables.map(t=>t.id);
+  const ci=order.indexOf(candidateTid), pi=order.indexOf(partnerTid);
+  if(ci<0||pi<0) return {ok:false,tables:0};
+  const d=Math.abs(ci-pi);
+  return {ok:d>1, tables:d};
+}
+function _seatFloorDistanceOk(candidateTid,partnerTid){
+  const ct=STATE.tables.find(x=>x.id===candidateTid), pt=STATE.tables.find(x=>x.id===partnerTid);
+  if(!ct||!pt) return {ok:false,tables:0};
+  const boxOf=t=>{ const s=_tableSize(t), ab=_rotatedAABB(s.w,s.h,t.rotation||0), c=_tableCenter(t); return {cx:c.x,cy:c.y,hw:ab.w/2,hh:ab.h/2}; };
+  const ba=boxOf(ct), bb=boxOf(pt);
+  const gapX=Math.max(0, Math.abs(ba.cx-bb.cx) - (ba.hw+bb.hw));
+  const gapY=Math.max(0, Math.abs(ba.cy-bb.cy) - (ba.hh+bb.hh));
+  const gap=Math.hypot(gapX,gapY);
+  const unitA=Math.min(ba.hw,ba.hh)*2, unitB=Math.min(bb.hw,bb.hh)*2;
+  const unit=Math.max(unitA,unitB)||1;
+  const allowance=_floorConflictRange()*unit;
+  return {ok:gap>=allowance, tables:Math.max(1,Math.round(gap/unit))};
+}
+function _seatMoveOptsConflict(conf,mode){
+  const distanceOk = mode==='floor' ? _seatFloorDistanceOk : _seatListDistanceOk;
+  const freeAt=tid=>{ const t=STATE.tables.find(x=>x.id===tid); return t?Math.max(0,t.seats-_seatCount(tid)):0; };
+  const opts=[];
+  const consider=(mover,partner)=>{
+    const partnerTid=_seatTableOfGuest(partner.id);
+    const moverTid=_seatTableOfGuest(mover.id);
+    if(!partnerTid) return;
+    (STATE.tables||[]).forEach(t=>{
+      if(t.id===moverTid) return;
+      const d=distanceOk(t.id,partnerTid);
+      if(!d.ok) return;
+      opts.push({mover,table:t,free:freeAt(t.id),tables:d.tables});
+    });
+  };
+  consider(conf.a,conf.b);
+  consider(conf.b,conf.a);
+  opts.sort((x,y)=>x.tables-y.tables || y.free-x.free);
+  return opts.slice(0,3).map(o=>({
+    label:`Move ${o.mover.name} → ${o.table.name}`,
+    sub:`${o.tables} table${o.tables===1?'':'s'} away · ${o.free>0?'room for '+o.free:'no room'}`,
+    disabled:o.free<=0,
+    onclick:o.free>0?`_seatMoveGuestToTable('${o.mover.id}','${o.table.id}')`:null
+  }));
+}
+// Place a guest (seated or unassigned) at another table's first free chair, clearing
+// any head-seat marker and their old chair first. Shared by every "move to Table X"
+// action in the alerts banner.
+function _seatMoveGuestToTable(gid,toTid){
+  const g=STATE.guests&&STATE.guests.find(x=>x.id===gid); if(!g) return;
+  const tt=STATE.tables.find(x=>x.id===toTid); if(!tt) return;
+  if(_seatCount(toTid)>=tt.seats) return; // full — caller should already have checked
+  const fromTid=_seatTableOfGuest(gid);
+  if(fromTid===toTid) return;
+  if(fromTid){
+    const ft=STATE.tables.find(x=>x.id===fromTid);
+    if(ft){ if(ft.headLeft===gid) ft.headLeft=null; if(ft.headRight===gid) ft.headRight=null; }
+    _seatClear(fromTid,gid);
+    _seatTrim(fromTid);
+  }
+  _seatFirstFree(toTid,gid);
+  saveToStorage();
+  navigate('seating');
+}
+function _seatingAlertsBanner(cf,sep,mode){
+  if(!_seatAlertsBannerOn()) return '';
   const esc=_escHtml;
-  const nCouple=sep.pairs.filter(p=>p.groupKind!=='family').length;
-  const nFamily=sep.pairs.filter(p=>p.groupKind==='family').length;
-  const parts=[];
-  if(nCouple) parts.push(`${nCouple} couple${nCouple>1?'s':''}`);
-  if(nFamily) parts.push(nFamily>1?`${nFamily} families`:`1 family`);
-  const heading=`${parts.join(', ')} separated`;
-  const ignoreBtn=(key)=>`<button onclick="event.stopPropagation();_seatIgnoreSeparation('${key}')" title="Ignore this flag — hides it from the banner and removes the table markers" style="display:inline-flex;align-items:center;gap:4px;background:none;border:.5px solid rgba(154,79,149,.4);color:var(--sep-ink);font-size:11px;font-weight:600;font-family:inherit;border-radius:7px;padding:4px 9px;cursor:pointer;flex-shrink:0"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10 10 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9 9 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>Ignore</button>`;
+  const items=[];
+  (cf.conflicts||[]).forEach(c=>items.push({type:'conflict',key:'c:'+c.key,data:c}));
+  (sep.pairs||[]).forEach(p=>items.push({type:'separated',key:'s:'+p.key,data:p}));
+  if(!items.length) return '';
   const tn=(tid,fb)=>{ const t=STATE.tables.find(x=>x.id===tid); return esc(t?t.name:fb); };
-  const rows=sep.pairs.map(p=>{
-    let label;
-    if(p.groupKind==='family'){
-      const tables=p.tableIds.map(t=>tn(t,'?')).join(', ');
-      label=`<b>${esc(p.famName)}</b> — split across ${tables}`;
+  const dot=type=>type==='conflict'
+    ? `<span style="width:16px;height:16px;border-radius:50%;background:var(--red);color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px">!</span>`
+    : `<span style="width:16px;height:16px;border-radius:50%;border:1.5px solid var(--sep-ink);color:var(--sep-ink);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg></span>`;
+  const menuItem=o=>`<button class="seat-alert-item" ${o.disabled?'disabled':''} ${o.onclick?`onclick="closeDots();${o.onclick}"`:''}><b>${esc(o.label)}</b><span>${esc(o.sub)}</span></button>`;
+  const rows=items.map((it,i)=>{
+    const menuId='seat-alert-menu-'+i;
+    let label, opts, focusKey, ignoreFn, ignoreLabel;
+    if(it.type==='conflict'){
+      const c=it.data;
+      label=`<b>${esc(c.a.name)}</b> &amp; <b>${esc(c.b.name)}</b> ${c.kind==='same'?'are at the same table':'are at neighbouring tables'} (${tn(c.tableIds[0],'?')}${c.kind==='same'?'':' &amp; '+tn(c.tableIds[1],'?')}).`;
+      opts=_seatMoveOptsConflict(c,mode);
+      focusKey=null;
+      ignoreFn=`_seatIgnoreConflict('${c.key}')`; ignoreLabel='Ignore this conflict';
     } else {
-      label=`<b>${esc(p.a.name)}</b> &amp; <b>${esc(p.b.name)}</b> — ${tn(p.tableIds[0],'?')} &amp; ${tn(p.tableIds[1],'?')}`;
+      const p=it.data;
+      label=p.groupKind==='family'
+        ? `<b>${esc(p.famName)}</b> — split across ${p.tableIds.map(t=>tn(t,'?')).join(', ')}`
+        : `<b>${esc(p.a.name)}</b> &amp; <b>${esc(p.b.name)}</b> — ${tn(p.tableIds[0],'?')} &amp; ${tn(p.tableIds[1],'?')}`;
+      opts=_seatMoveOptsSeparated(p);
+      focusKey=p.key;
+      ignoreFn=`_seatIgnoreSeparation('${p.key}')`; ignoreLabel='Ignore this flag';
     }
-    return `<div class="sep-row" onclick="_seatFocusCouple('${p.key}')" title="Click to find these tables on the floorplan" style="display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;background:rgba(154,79,149,.06);border:.5px solid transparent;cursor:pointer">
-      <span style="flex:1">${label}</span>${ignoreBtn(p.key)}
+    const menu=`<div class="dots-dropdown hidden" id="${menuId}">
+      ${opts.map(menuItem).join('')}
+      ${opts.length?'<div style="height:1px;background:var(--border);margin:4px 0"></div>':''}
+      <button onclick="closeDots();${ignoreFn}">${ignoreLabel}</button>
+    </div>`;
+    return `<div style="display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border-radius:8px;background:var(--surface)">
+      ${dot(it.type)}
+      <span style="flex:1;${focusKey?'cursor:pointer':''}" ${focusKey?`onclick="_seatFocusCouple('${focusKey}')" title="Click to find these tables on the floorplan"`:''}>${label}</span>
+      <div style="position:relative;flex-shrink:0">
+        <button onclick="toggleDots(event,'${menuId}')" title="Actions" style="display:inline-flex;align-items:center;gap:4px;background:none;border:.5px solid var(--border);color:var(--ink);font-size:11px;font-weight:600;font-family:inherit;border-radius:7px;padding:4px 9px;cursor:pointer">Actions <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+        ${menu}
+      </div>
     </div>`;
   }).join('');
-  return `<div style="background:rgba(154,79,149,.09);border:.5px solid rgba(154,79,149,.38);color:var(--ink);border-radius:10px;padding:11px 13px;margin-bottom:16px;font-size:12.5px;line-height:1.5">
-    <div style="display:flex;gap:9px;align-items:center;margin-bottom:9px">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sep-ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" y1="8" x2="23" y2="14"/><line x1="23" y1="8" x2="17" y2="14"/></svg>
-      <b>${heading}</b>
+  const nConf=items.filter(it=>it.type==='conflict').length;
+  const nSep=items.filter(it=>it.type==='separated').length;
+  const open=_seatAlertsOpen;
+  const countLabel=`${nConf?nConf+' conflict'+(nConf>1?'s':''):''}${nConf&&nSep?', ':''}${nSep?nSep+' separated':''}`;
+  return `<div style="background:var(--parchment);border:.5px solid var(--border);border-radius:10px;margin-bottom:16px;overflow:hidden">
+    <div onclick="_seatToggleAlertsOpen()" style="display:flex;align-items:center;gap:9px;padding:11px 13px;cursor:pointer;user-select:none">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;transition:transform .15s;transform:rotate(${open?90:0}deg)"><path d="m9 6 6 6-6 6"/></svg>
+      <b style="flex:1;font-size:12.5px">Seating alerts</b>
+      <span style="font-size:11px;color:var(--muted)">${countLabel}</span>
+      <span style="background:var(--gold-deep);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px">${items.length}</span>
     </div>
-    <div style="display:flex;flex-direction:column;gap:6px">${rows}</div>
+    ${open?`<div style="padding:0 9px 9px;display:flex;flex-direction:column;gap:5px">${rows}</div>`:''}
   </div>`;
 }
 // Ignore a separation flag: persist the couple's pair-key, re-render so the banner row
@@ -583,6 +891,13 @@ function _seatCogMenuHtml(style, layout){
       <div style="position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;top:2.5px;left:${seatingAttendingOnly?'16px':'2.5px'};transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)"></div>
     </div>
   </label>`;
+  // Seating alerts banner toggle (both views) — the combined conflicts/separated banner.
+  const alertsOn=_seatAlertsBannerOn();
+  const alertsToggle=`<label style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--ink);margin-bottom:11px;cursor:pointer;user-select:none" title="Show or hide the combined seating-conflicts/separated-couples banner">Show seating alerts banner
+    <div onclick="event.preventDefault();_toggleSeatAlertsBanner()" style="width:32px;height:18px;border-radius:9px;background:${alertsOn?'var(--gold)':'var(--border)'};position:relative;transition:background .2s;flex-shrink:0;cursor:pointer">
+      <div style="position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;top:2.5px;left:${alertsOn?'16px':'2.5px'};transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)"></div>
+    </div>
+  </label>`;
   // Unassigned pool — group by couple/family toggle
   const groupPoolOn=!(STATE.settings&&STATE.settings.seatFlatPool);
   const groupPoolToggle=`<label style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--ink);margin-bottom:11px;cursor:pointer;user-select:none" title="Group couples and families together in the unassigned guests panel">Group couples &amp; families
@@ -597,10 +912,18 @@ function _seatCogMenuHtml(style, layout){
       <div style="position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;top:2.5px;left:${showKidsOn?'16px':'2.5px'};transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)"></div>
     </div>
   </label>`;
-  // Display section — Show dietary key toggle (both views).
-  const dietToggle=`<label style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--ink);margin-bottom:11px;cursor:pointer;user-select:none" title="Show or hide the dietary requirements key in the toolbar">Show dietary key
-    <div onclick="event.preventDefault();toggleSeatDietKey()" style="width:32px;height:18px;border-radius:9px;background:${!keyHidden?'var(--gold)':'var(--border)'};position:relative;transition:background .2s;flex-shrink:0;cursor:pointer">
-      <div style="position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;top:2.5px;left:${!keyHidden?'16px':'2.5px'};transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)"></div>
+  // Display section — Show dietary requirements (pool chips) and Show dietary key
+  // (toolbar legend), both views. The key only explains the requirement icons, so
+  // it's disabled whenever the parent toggle is off — see toggleSeatDiet.
+  const dietOn=_seatDietOn();
+  const dietReqToggle=`<label style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--ink);margin-bottom:11px;cursor:pointer;user-select:none" title="Show each unassigned guest's dietary requirements as icons, to the right of their name">Show dietary requirements
+    <div onclick="event.preventDefault();toggleSeatDiet()" style="width:32px;height:18px;border-radius:9px;background:${dietOn?'var(--gold)':'var(--border)'};position:relative;transition:background .2s;flex-shrink:0;cursor:pointer">
+      <div style="position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;top:2.5px;left:${dietOn?'16px':'2.5px'};transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)"></div>
+    </div>
+  </label>`;
+  const dietToggle=`<label style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:${dietOn?'var(--ink)':'var(--muted)'};margin-bottom:11px;cursor:${dietOn?'pointer':'not-allowed'};user-select:none" title="${dietOn?'Show or hide the dietary requirements key in the toolbar':'Turn on “Show dietary requirements” first — the key has nothing to explain while it’s off'}">Show dietary key
+    <div ${dietOn?`onclick="event.preventDefault();toggleSeatDietKey()"`:''} style="width:32px;height:18px;border-radius:9px;background:${(!keyHidden&&dietOn)?'var(--gold)':'var(--border)'};position:relative;transition:background .2s;flex-shrink:0;cursor:${dietOn?'pointer':'not-allowed'};opacity:${dietOn?'1':'.55'}">
+      <div style="position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;top:2.5px;left:${(!keyHidden&&dietOn)?'16px':'2.5px'};transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)"></div>
     </div>
   </label>`;
   // Zoom-buttons toggle (floorplan only). Gestures (pinch / Ctrl+scroll) always work;
@@ -637,8 +960,10 @@ function _seatCogMenuHtml(style, layout){
   return `<div id="seat-cog-menu" style="display:none;position:absolute;top:calc(100% + 6px);right:0;z-index:60;width:225px;background:var(--cream);border:1px solid var(--border);border-radius:11px;box-shadow:0 4px 24px rgba(26,26,24,.12);padding:13px 15px;text-align:left">
     <div style="font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-deep);margin-bottom:8px">Display</div>
     ${attendingToggle}
+    ${alertsToggle}
     ${groupPoolToggle}
     ${showKidsToggle}
+    ${dietReqToggle}
     ${dietToggle}
     ${famSepToggle}
     ${zoomToggle}
@@ -680,6 +1005,52 @@ function _seatAttachCogCloser(){
 function _seatReopenCog(){
   setTimeout(()=>{ const m=document.getElementById('seat-cog-menu'); if(m){ m.style.display='block'; _seatAttachCogCloser(); } }, 40);
 }
+
+// ── Floorplan toolbar "More tools" menu — Snap/Grid/Select, collapsed into one
+// popover so the toolbar row fits on a phone instead of wrapping to a second
+// line. Same open/close/outside-click pattern as the seating display-options cog.
+function _floorToggleMoreMenu(e){
+  if(e) e.stopPropagation();
+  const m=document.getElementById('floor-more-menu');
+  if(!m) return;
+  const showing=m.style.display!=='none' && m.style.display!=='';
+  if(!showing) _closeFloatingMenus('floor-more-menu');
+  m.style.display=showing?'none':'block';
+  if(!showing) _floorAttachMoreCloser();
+}
+function _floorAttachMoreCloser(){
+  const close=(ev)=>{
+    const menu=document.getElementById('floor-more-menu');
+    const wrap=document.getElementById('floor-more-wrap');
+    if(menu && wrap && !wrap.contains(ev.target)){ menu.style.display='none'; document.removeEventListener('click',close); }
+  };
+  setTimeout(()=>document.addEventListener('click',close),0);
+}
+function _floorReopenMoreMenu(){
+  setTimeout(()=>{ const m=document.getElementById('floor-more-menu'); if(m){ m.style.display='block'; _floorAttachMoreCloser(); } }, 40);
+}
+function _floorMoreMenuHtml(){
+  const snapOn=!!STATE.settings.floorSnap, gridOn=!!STATE.settings.floorGrid;
+  const locked=_floorLayoutLocked();
+  const sw=(on,onclick,disabled)=>`<div onclick="${disabled?'':onclick}" style="width:32px;height:18px;border-radius:9px;background:${on?'var(--gold)':'var(--border)'};position:relative;transition:background .2s;flex-shrink:0;cursor:${disabled?'not-allowed':'pointer'};opacity:${disabled?'.5':'1'}">
+    <div style="position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;top:2.5px;left:${on?'16px':'2.5px'};transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)"></div>
+  </div>`;
+  return `<div id="floor-more-menu" style="display:none;position:absolute;top:calc(100% + 6px);right:0;z-index:60;width:196px;background:var(--cream);border:1px solid var(--border);border-radius:11px;box-shadow:0 4px 24px rgba(26,26,24,.12);padding:6px;text-align:left">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 7px;font-size:12.5px;color:var(--ink);${locked?'opacity:.5':''}">
+      <span style="display:flex;align-items:center;gap:8px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted);flex-shrink:0"><path d="M5 3v16a2 2 0 0 0 2 2h16"/><path d="M5 7h4"/><path d="M5 11h4"/><path d="M5 15h4"/><path d="M11 19v-4"/><path d="M15 19v-4"/><path d="M19 19v-4"/></svg>Snap to grid</span>
+      ${sw(snapOn,'toggleFloorSnap()',locked)}
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 7px;font-size:12.5px;color:var(--ink)">
+      <span style="display:flex;align-items:center;gap:8px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted);flex-shrink:0"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>Show grid</span>
+      ${sw(gridOn,'toggleFloorGrid()',false)}
+    </div>
+    <div style="height:1px;background:var(--border);margin:4px 2px"></div>
+    <button onclick="toggleFloorSelectMode()" ${locked?'disabled style="opacity:.45;cursor:not-allowed"':''} style="display:flex;align-items:center;gap:8px;width:100%;background:none;border:none;color:var(--ink);font-size:12.5px;font-family:inherit;cursor:pointer;padding:8px 7px;text-align:left;border-radius:8px">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted);flex-shrink:0"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+      Select multiple
+    </button>
+  </div>`;
+}
 // Name-tag overlay collector. When active, _pip pushes its name pill HTML (already
 // positioned in CANVAS coordinates, accounting for the table's translate+rotate) into
 // this array instead of emitting it inline. The caller then renders them all in one
@@ -688,6 +1059,12 @@ function _seatReopenCog(){
 // offset via _seatNameTagOrigin before rendering that table's pips.
 let _seatNameTagSink=null;     // null = inline (default); array = collect
 let _seatNameTagOrigin=null;   // {x,y,rot,w,h,scale} of the table currently rendering
+// Per-guest conflict/separation dots (floorplan pips only). Set fresh by _floorTableHtml
+// right before it renders each table's pips, so _pip() can flag the SPECIFIC seated
+// guest — not just the table corner, which is all _conflictBadge()/_separationBadge()
+// give you and is genuinely ambiguous on a table with several guests.
+let _floorPipConflictGids=new Set();
+let _floorPipSeparatedGids=new Set();
 function _pip(x,y,on,init,gid,rot,stagger,tid,si,up){
   const fs=Math.max(8,Math.round(SEAT_PIP*0.35));
   // Keep guest initials upright regardless of table rotation: the pip lives inside the
@@ -707,6 +1084,18 @@ function _pip(x,y,on,init,gid,rot,stagger,tid,si,up){
   // correct in both portrait and the 90°-rotated landscape page. EDITOR path keeps the
   // initial inside the rotated pip with a -rot counter-rotation.
   const _printInit = on && init && _seatNameTagSink && _seatNameTagOrigin;
+  // Conflict/separation dot for THIS specific guest (editor view only — print has no
+  // need for it). Conflict wins if a guest is somehow flagged both ways at once.
+  let _flagKind=null; // null | 'conflict' | 'separated'
+  if(on&&gid&&!_printInit){
+    if(_floorPipConflictGids.has(gid)) _flagKind='conflict';
+    else if(_floorPipSeparatedGids.has(gid)) _flagKind='separated';
+  }
+  const _flagDot = _flagKind==='conflict'
+    ? `<span title="Keep-apart conflict" style="position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--red);border:1.5px solid var(--cream);z-index:4;pointer-events:none"></span>`
+    : _flagKind==='separated'
+    ? `<span title="Separated from partner/family" style="position:absolute;top:-3px;left:-3px;width:9px;height:9px;border-radius:50%;background:var(--sep-ink);border:1.5px solid var(--cream);z-index:4;pointer-events:none"></span>`
+    : '';
   const inner = (on && init && !_printInit)
     ? `<span class="sp-pip-init" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Inter,sans-serif;font-size:${fs}px;font-weight:700;color:${_initColor};letter-spacing:-0.5px;line-height:1;${cr}">${init}</span>`
     : '';
@@ -817,7 +1206,7 @@ function _pip(x,y,on,init,gid,rot,stagger,tid,si,up){
     : (_rsvpWarn==='declined' ? 'background:rgba(180,60,60,.20);border:1.5px dashed rgba(180,60,60,.55)'
       : _rsvpWarn==='awaiting' ? 'background:rgba(160,130,70,.32);border:1.5px dashed #A08246'
       : 'background:var(--gold-deep);border:1.5px solid var(--border)');
-  return `<span${drag} style="position:absolute;left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${SEAT_PIP}px;height:${SEAT_PIP}px;border-radius:50%;${cur}${_pipFill}"${on?' data-pipon="1"':''}>${inner}</span>${nameTag}`;
+  return `<span${drag} style="position:absolute;left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${SEAT_PIP}px;height:${SEAT_PIP}px;border-radius:50%;${cur}${_pipFill}"${on?' data-pipon="1"':''}>${inner}${_flagDot}</span>${nameTag}`;
 }
 function _pipC(cx,cy,on,init,gid,rot,stagger,tid,si,up){ const h=SEAT_PIP/2; return _pip(cx-h,cy-h,on,init,gid,rot,stagger,tid,si,up); }
 function _pipsRound(n,filled,S,inits,gids,rot,tid){
@@ -943,6 +1332,12 @@ function _floorTableHtml(t,style,cf,sep){
   const filled=_seatCount(t.id);
   const conflict=cf.tableHas.has(t.id);
   const separated=!!(sep&&sep.tableHas.has(t.id));
+  // Per-guest flags for THIS table's pips, read by _pip() via the module-level sets —
+  // see the comment by their declaration for why this isn't just the table badge.
+  _floorPipConflictGids=new Set();
+  if(cf&&cf.chipFlag){ const pre=t.id+'|'; cf.chipFlag.forEach(k=>{ if(k.indexOf(pre)===0) _floorPipConflictGids.add(k.slice(pre.length)); }); }
+  _floorPipSeparatedGids=new Set();
+  if(separated){ const all=_floorSepFlaggedGids(sep); _seatIds(t.id).forEach(gid=>{ if(all.has(gid)) _floorPipSeparatedGids.add(gid); }); }
   const inner=(style==='ring')?_floorRing(t,shape,filled,conflict):_floorPips(t,shape,filled,conflict);
   const rot=t.rotation||0;
   // The handle normally floats above the table on a short stalk. A bridal table seating
@@ -955,7 +1350,8 @@ function _floorTableHtml(t,style,cf,sep){
   const rotHandle=`<span class="floor-rotate" data-id="${t.id}" title="Drag to rotate" style="position:absolute;left:${Math.round(w/2)-10}px;top:${_hTop}px;width:20px;height:20px;border-radius:50%;background:var(--cream);border:1.5px solid var(--gold-deep);display:flex;align-items:center;justify-content:center;cursor:grab;font-size:12px;color:var(--gold-deep);user-select:none;z-index:3">↺</span><span style="position:absolute;left:${Math.round(w/2)-0.5}px;top:${_sTop}px;width:1px;height:20px;background:var(--border);opacity:.5;pointer-events:none"></span>`;
   /* ftbl-rot is a separate inner wrapper that carries the rotation transform.
      floor-table itself stays transform-free so left/top drag never fights GPU compositing. */
-  return `<div class="floor-table" data-kind="table" data-id="${t.id}" id="ftab-${t.id}"
+  const _selCls=_floorSelected.has(_floorSelKey('table',t.id))?' floor-selected':'';
+  return `<div class="floor-table${_selCls}" data-kind="table" data-id="${t.id}" id="ftab-${t.id}"
     style="left:${t.x||0}px;top:${t.y||0}px;width:${w}px;height:${h}px"
     ondragover="event.preventDefault()" ondrop="_floorDropOnTable(event,'${t.id}')">
     <div class="ftbl-rot" style="position:absolute;left:0;top:0;width:${w}px;height:${h}px;transform:rotate(${rot}deg);transform-origin:center center">
@@ -1006,7 +1402,8 @@ function _decorGeom(d){
 function _floorDecorHtml(d){
   const g=_decorGeom(d), def=g.def, w=g.w, h=g.h, icon=g.icon, rot=g.rot, lblTransform=g.lblTransform;
   const rotHandle=`<span class="floor-rotate" data-id="${d.id}" data-kind="decor" title="Drag to rotate" style="position:absolute;left:${Math.round(w/2)-10}px;top:-34px;width:20px;height:20px;border-radius:50%;background:var(--cream);border:1.5px solid var(--gold-deep);display:flex;align-items:center;justify-content:center;cursor:grab;font-size:12px;color:var(--gold-deep);user-select:none;z-index:4">↺</span><span style="position:absolute;left:${Math.round(w/2)-0.5}px;top:-26px;width:1px;height:20px;background:var(--border);opacity:.5;pointer-events:none"></span>`;
-  return `<div class="floor-decor" data-kind="decor" data-id="${d.id}" id="fdec-${d.id}"
+  const _selCls=_floorSelected.has(_floorSelKey('decor',d.id))?' floor-selected':'';
+  return `<div class="floor-decor${_selCls}" data-kind="decor" data-id="${d.id}" id="fdec-${d.id}"
     style="left:${d.x||0}px;top:${d.y||0}px;width:${w}px;height:${h}px">
     <div class="fdec-rot" style="position:absolute;left:0;top:0;width:${w}px;height:${h}px;transform:rotate(${rot}deg);transform-origin:center center">
       ${_decorBody(d,def,w,h,icon,lblTransform)}
@@ -1151,8 +1548,72 @@ openFloorTextEditor=function(id){
 
 function removeDecor(id){
   if(_floorLayoutLocked()) return;
+  _floorCommitUndo(_undoSnapshot());
   STATE.settings.floorDecor=(STATE.settings.floorDecor||[]).filter(d=>d.id!==id);
   saveToStorage(); navigate('seating');
+}
+// Tap-to-open modal for an area — the alternative to dragging its (small,
+// fiddly-on-touch) resize/rotate handles directly on the canvas, same idea as
+// openTableSeatManager for tables.
+function openDecorManager(id){
+  const d=(STATE.settings.floorDecor||[]).find(x=>x.id===id); if(!d) return;
+  const def=DECOR_DEFS[d.type]||{};
+  const curRot=(((d.rotation||0)%360)+360)%360;
+  const body=`
+    <div style="display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap">
+      <div><div class="form-label">Width</div>
+        <div style="display:inline-flex;align-items:center;gap:6px">
+          <button class="btn btn-outline btn-sm" onclick="_mgrDecorResize('${d.id}','w',-10)" title="Narrower">−</button>
+          <span style="font-weight:600;min-width:40px;text-align:center">${Math.round(d.w||0)}</span>
+          <button class="btn btn-outline btn-sm" onclick="_mgrDecorResize('${d.id}','w',10)" title="Wider">+</button>
+        </div>
+      </div>
+      <div><div class="form-label">Height</div>
+        <div style="display:inline-flex;align-items:center;gap:6px">
+          <button class="btn btn-outline btn-sm" onclick="_mgrDecorResize('${d.id}','h',-10)" title="Shorter">−</button>
+          <span style="font-weight:600;min-width:40px;text-align:center">${Math.round(d.h||0)}</span>
+          <button class="btn btn-outline btn-sm" onclick="_mgrDecorResize('${d.id}','h',10)" title="Taller">+</button>
+        </div>
+      </div>
+      <div><div class="form-label">Rotation</div>
+        <div style="display:inline-flex;align-items:center;gap:7px">
+          <button class="btn btn-sm" onclick="_mgrDecorRotate45('${d.id}')" title="Tap to rotate 45°"
+            style="display:inline-flex;align-items:center;gap:7px;font-weight:600;border:1px solid var(--gold-deep);color:var(--gold-deep);background:rgba(201,161,74,.10)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            ${curRot}°
+          </button>
+          <button class="btn btn-outline btn-sm" onclick="_mgrDecorResetRotation('${d.id}')" title="Reset rotation to 0°" aria-label="Reset rotation to 0°"
+            style="display:inline-flex;align-items:center;justify-content:center;padding:0;width:31px;height:31px">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9 9 0 0 0-6.36 2.64L3 8"/><line x1="3" y1="3" x2="3" y2="8"/><line x1="3" y1="8" x2="8" y2="8"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>`;
+  const footer=`<button class="btn btn-outline btn-sm" onclick="closeModalDirect();_floorDuplicateAndEdit('decor','${d.id}')" title="Duplicate this area">Duplicate</button>
+    <button class="btn btn-outline btn-sm" style="color:var(--red-deep);border-color:var(--red-deep)" onclick="closeModalDirect();removeDecor('${d.id}')">Delete</button>
+    <button class="btn btn-primary" onclick="closeModalDirect()">Done</button>`;
+  openModal(_escHtml(def.label||'Area'), body, footer);
+}
+function _mgrDecorResize(id,dim,delta){
+  const d=(STATE.settings.floorDecor||[]).find(x=>x.id===id); if(!d) return;
+  _floorCommitUndo(_undoSnapshot());
+  const cur=dim==='w'?(d.w||120):(d.h||56);
+  const next=Math.max(dim==='w'?40:30, Math.min(700, Math.round(cur+delta)));
+  if(dim==='w') d.w=next; else d.h=next;
+  saveToStorage(); navigate('seating'); openDecorManager(id);
+}
+function _mgrDecorRotate45(id){
+  const d=(STATE.settings.floorDecor||[]).find(x=>x.id===id); if(!d) return;
+  _floorCommitUndo(_undoSnapshot());
+  d.rotation=(((d.rotation||0)+45)%360+360)%360;
+  saveToStorage(); navigate('seating'); openDecorManager(id);
+}
+function _mgrDecorResetRotation(id){
+  const d=(STATE.settings.floorDecor||[]).find(x=>x.id===id); if(!d) return;
+  if((d.rotation||0)===0) return;
+  _floorCommitUndo(_undoSnapshot());
+  d.rotation=0;
+  saveToStorage(); navigate('seating'); openDecorManager(id);
 }
 function openAddDecor(){
   const order=['text','door','doubledoor','threshold','dance','stage','entrance','bar','lectern','cake','gift','photo','buffet','restroom'];
@@ -1245,7 +1706,7 @@ function _floorPointerDown(e){
   _floorDrag={ mode:'move', el, kind, id,
     startX:e.clientX, startY:e.clientY,
     origLeft:parseFloat(el.style.left)||0, origTop:parseFloat(el.style.top)||0,
-    rotation,
+    rotation, preSnap:_undoSnapshot(),
     cw:_floorCW||cr.width, ch:_floorCH||cr.height, moved:false };
   try{ el.setPointerCapture(e.pointerId); }catch(_){}
   e.preventDefault();
@@ -1265,7 +1726,7 @@ function _floorResizeDown(e){
   _floorDrag={ mode:(kind==='table'?'tscale':'resize'), el, kind, id,
     startX:e.clientX, startY:e.clientY,
     origW:el.offsetWidth, origH:el.offsetHeight,
-    left:parseFloat(el.style.left)||0, top:parseFloat(el.style.top)||0,
+    left:parseFloat(el.style.left)||0, top:parseFloat(el.style.top)||0, preSnap:_undoSnapshot(),
     cw:_floorCW||cr.width, ch:_floorCH||cr.height };
   if(kind==='table'){
     const t=STATE.tables.find(x=>x.id===id)||{}; const base=_tableBaseSize(t);
@@ -1406,6 +1867,65 @@ function _floorSeatDown(e){
   try{ pip.setPointerCapture(e.pointerId); }catch(_){}
   e.preventDefault();
 }
+// Same drag, started from an UNASSIGNED pool chip instead of a seated pip. Pool chips
+// also carry the old HTML5 draggable/ondragstart attributes (dragSeat/dragGroup —
+// autocomplete.js), which is how dragging onto the List view's table rows still works;
+// but HTML5 drag-and-drop has no touch equivalent in the spec at all, so a phone/tablet
+// guest — or, as reported, Chrome DevTools' "mobile device" mode, which also swaps mouse
+// input for touch — could never drag an unassigned guest onto a chair here. This reuses
+// the exact same _floorDrag 'seat' state machine _floorSeatDown/_floorSeatUp already
+// drive (ghost, hit-testing, drop handling), just with no source table: fromTid stays
+// null because a pool guest isn't being moved FROM anywhere.
+function _floorPoolSeatDown(e){
+  // Pool chips keep their existing HTML5 draggable/ondragstart attributes too (for
+  // List view, and because it already works fine for a mouse) — only take over here
+  // for touch, where that native drag never fires at all. Letting a mouse's pointerdown
+  // fall through avoids running both drag systems at once for the same gesture.
+  if(e.pointerType!=='touch') return;
+  if(e.ctrlKey||e.metaKey) return;
+  if(_floorActiveTouches()>=2){ _floorAbortDrag(); return; }
+  if(_floorAllLocked()) return;
+  e.stopPropagation();
+  const chip=e.currentTarget;
+  const gid=chip.dataset.gid; if(!gid) return;
+  const g=STATE.guests&&STATE.guests.find(x=>x.id===gid);
+  const ghost=document.createElement('div');
+  ghost.className='floor-seat-ghost';
+  ghost.textContent=g?initials(g.name):'';
+  ghost.style.cssText='position:fixed;z-index:4000;width:'+SEAT_PIP+'px;height:'+SEAT_PIP+'px;border-radius:50%;background:var(--gold-deep);color:#fff;display:flex;align-items:center;justify-content:center;font-size:'+Math.max(8,Math.round(SEAT_PIP*0.35))+'px;font-weight:700;font-family:Inter,sans-serif;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.3);opacity:.92';
+  ghost.style.left=(e.clientX-SEAT_PIP/2)+'px';
+  ghost.style.top=(e.clientY-SEAT_PIP/2)+'px';
+  document.body.appendChild(ghost);
+  chip.style.opacity='0.3';
+  _floorDrag={mode:'seat',gid,fromTid:null,pip:chip,ghost,startX:e.clientX,startY:e.clientY,moved:false};
+  try{ chip.setPointerCapture(e.pointerId); }catch(_){}
+  e.preventDefault();
+}
+// Pointer-drag equivalent of dragGroup() — a whole couple/family block dragged as one
+// unit from the pool. See _floorPoolSeatDown above for why this exists alongside the
+// HTML5 drag attributes rather than instead of them.
+function _floorPoolGroupDown(e){
+  if(e.pointerType!=='touch') return; // see _floorPoolSeatDown — mouse keeps using HTML5 DnD
+  if(e.ctrlKey||e.metaKey) return;
+  if(_floorActiveTouches()>=2){ _floorAbortDrag(); return; }
+  if(_floorAllLocked()) return;
+  e.stopPropagation();
+  const wrap=e.currentTarget;
+  let ids; try{ ids=JSON.parse(wrap.dataset.ids||'[]'); }catch(_){ ids=null; }
+  if(!ids||!ids.length) return;
+  const lead=STATE.guests&&STATE.guests.find(x=>x.id===ids[0]);
+  const ghost=document.createElement('div');
+  ghost.className='floor-seat-ghost';
+  ghost.textContent=lead?initials(lead.name):'';
+  ghost.style.cssText='position:fixed;z-index:4000;width:'+SEAT_PIP+'px;height:'+SEAT_PIP+'px;border-radius:50%;background:var(--gold-deep);color:#fff;display:flex;align-items:center;justify-content:center;font-size:'+Math.max(8,Math.round(SEAT_PIP*0.35))+'px;font-weight:700;font-family:Inter,sans-serif;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.3);opacity:.92';
+  ghost.style.left=(e.clientX-SEAT_PIP/2)+'px';
+  ghost.style.top=(e.clientY-SEAT_PIP/2)+'px';
+  document.body.appendChild(ghost);
+  wrap.style.opacity='0.5';
+  _floorDrag={mode:'seat',groupIds:ids,fromTid:null,pip:wrap,ghost,startX:e.clientX,startY:e.clientY,moved:false};
+  try{ wrap.setPointerCapture(e.pointerId); }catch(_){}
+  e.preventDefault();
+}
 // Remove any orphaned seat-drag ghost(s) from <body> and reset an in-progress seat
 // drag, so a half-finished drag can't leave a stuck pip behind (e.g. after a page change
 // interrupts the gesture). Safe to call anytime — does nothing if there's nothing to clear.
@@ -1441,13 +1961,38 @@ function _floorSeatUp(d,e){
   }
   const tgt=_seatTargetAt(e.clientX,e.clientY,null);
   if(!tgt){ navigate('seating'); return; } // dropped on empty canvas → no change
+  // POOL GROUP (couple/family) dragged by POINTER — see _floorPoolGroupDown. Always
+  // pool-origin (a seated group can't be re-grabbed as a unit), so there is no "from"
+  // table to evict from. Mirrors _chairDrop's/dropOnTable's existing dragGroupIds
+  // branches: lead takes the exact chair aimed at (evicting whoever was there), the
+  // rest fill the table's next free seats.
+  if(d.groupIds && d.groupIds.length){
+    const ids=d.groupIds, lead=ids[0], rest=ids.slice(1);
+    if(tgt.kind==='pool'){ navigate('seating'); return; } // still unseated → no-op
+    const toTid = tgt.kind==='table' ? tgt.tid : tgt.tid;
+    if(!toTid){ navigate('seating'); return; }
+    if(tgt.kind==='seat'||tgt.kind==='emptySeat'){
+      const occupant=(tgt.kind==='seat')?tgt.gid:null;
+      if(occupant && occupant!==lead){
+        const tt=STATE.tables.find(x=>x.id===toTid);
+        if(tt){ if(tt.headLeft===occupant) tt.headLeft=null; if(tt.headRight===occupant) tt.headRight=null; }
+        _seatClear(toTid,occupant);
+      }
+      _seatAt(toTid,tgt.idx,lead);
+    } else {
+      _seatFirstFree(toTid,lead);
+    }
+    rest.forEach(gid=>{ if(!_seatIds(toTid).includes(gid)) _seatFirstFree(toTid,gid); });
+    saveToStorage(); navigate('seating'); return;
+  }
   const gid=d.gid, fromTid=d.fromTid;
   // Helper: is this guest a head-seat marker on its source table?
   const _clearHeadIf=(tid,g)=>{ const tt=STATE.tables.find(x=>x.id===tid); if(!tt) return; if(tt.headLeft===g) tt.headLeft=null; if(tt.headRight===g) tt.headRight=null; };
   if(tgt.kind==='pool'){
     // Dropped on the Unassigned box → remove the guest, LEAVING THE CHAIR EMPTY.
-    _clearHeadIf(fromTid,gid);
-    _seatClear(fromTid,gid); _seatTrim(fromTid);
+    // (A pool-origin drag — fromTid null — means there's nothing to clear; guarding
+    // on fromTid also keeps a null table id from ever reaching STATE.seating.)
+    if(fromTid){ _clearHeadIf(fromTid,gid); _seatClear(fromTid,gid); _seatTrim(fromTid); }
     saveToStorage(); navigate('seating'); return;
   }
   if(tgt.kind==='emptySeat'){
@@ -1460,7 +2005,7 @@ function _floorSeatUp(d,e){
     if(fromTid) _seatTrim(fromTid);
     saveToStorage(); navigate('seating'); return;
   }
-  if(tgt.kind==='seat'&&tgt.gid&&tgt.gid!==gid){
+  if(tgt.kind==='seat'&&tgt.gid&&tgt.gid!==gid&&fromTid){
     // SWAP the two guests between their chairs (and tables). Index-based, so it is
     // already correct with holes — each guest lands in the other's exact chair.
     const otherGid=tgt.gid, otherTid=tgt.tid||fromTid;
@@ -1473,6 +2018,15 @@ function _floorSeatUp(d,e){
       const swapHead=(tid,oldG,newG)=>{ const tt=STATE.tables.find(x=>x.id===tid); if(!tt) return; if(tt.headLeft===oldG) tt.headLeft=newG; if(tt.headRight===oldG) tt.headRight=newG; };
       swapHead(fromTid,gid,otherGid); swapHead(otherTid,otherGid,gid);
     }
+  } else if(tgt.kind==='seat'&&tgt.gid&&tgt.gid!==gid&&!fromTid){
+    // Pool-origin guest dropped on an OCCUPIED chair: there's no seat of their own to
+    // swap into, so this evicts the occupant to the pool and takes their chair —
+    // the same behaviour _chairDrop's HTML5-drag path already gives a mouse user.
+    const tid=tgt.tid, occupant=tgt.gid;
+    const tt=STATE.tables.find(x=>x.id===tid);
+    if(tt){ if(tt.headLeft===occupant) tt.headLeft=null; if(tt.headRight===occupant) tt.headRight=null; }
+    _seatClear(tid,occupant);
+    _seatAt(tid,tgt.idx,gid);
   } else {
     const toTid=tgt.tid;
     if(!toTid||toTid===fromTid){ navigate('seating'); return; } // same table, body → no chair chosen
@@ -1507,7 +2061,7 @@ function _floorRotateDown(e){
   const centerX=er.left+er.width/2, centerY=er.top+er.height/2;
   const startAngle=Math.atan2(e.clientY-centerY, e.clientX-centerX)*180/Math.PI;
   const obj=(kind==='decor'?(STATE.settings.floorDecor||[]):STATE.tables).find(x=>x.id===id)||{};
-  _floorDrag={mode:'rotate',kind,id,el,rotEl,startAngle,origRot:obj.rotation||0,centerX,centerY,currentRot:obj.rotation||0};
+  _floorDrag={mode:'rotate',kind,id,el,rotEl,startAngle,origRot:obj.rotation||0,centerX,centerY,currentRot:obj.rotation||0,preSnap:_undoSnapshot()};
   try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(_){}
   e.preventDefault();
 }
@@ -1516,6 +2070,7 @@ function _floorPointerUp(e){
   const d=_floorDrag; _floorDrag=null;
   if(d.mode==='seat'){ _floorSeatUp(d,e||{clientX:d.startX,clientY:d.startY}); return; }
   if(d.mode==='rotate'){
+    _floorCommitUndo(d.preSnap);
     if(d.kind==='decor'){
       const dec=(STATE.settings.floorDecor||[]).find(x=>x.id===d.id);
       if(dec) dec.rotation=Math.round(d.currentRot||0);
@@ -1526,12 +2081,14 @@ function _floorPointerUp(e){
     saveToStorage(); navigate('seating'); return;
   }
   if(d.mode==='tscale'){
+    _floorCommitUndo(d.preSnap);
     const t=STATE.tables.find(x=>x.id===d.id);
     if(t){ t.scale=Math.round((d.s||d.origScale)*100)/100; }
     saveToStorage(); navigate('seating');
     return;
   }
   if(d.mode==='resize'){
+    _floorCommitUndo(d.preSnap);
     const nw=Math.round(parseFloat(d.el.style.width)||d.origW);
     const nh=Math.round(parseFloat(d.el.style.height)||d.origH);
     const dec=(STATE.settings.floorDecor||[]).find(x=>x.id===d.id);
@@ -1541,13 +2098,23 @@ function _floorPointerUp(e){
   }
   const nl=Math.round(parseFloat(d.el.style.left)||0), nt=Math.round(parseFloat(d.el.style.top)||0);
   if(d.moved){
+    _floorCommitUndo(d.preSnap);
     if(d.kind==='table'){ const t=STATE.tables.find(x=>x.id===d.id); if(t){ t.x=nl; t.y=nt; } saveToStorage(); navigate('seating'); }
     else { const dec=(STATE.settings.floorDecor||[]).find(x=>x.id===d.id); if(dec){ dec.x=nl; dec.y=nt; } saveToStorage(); }
+  } else if(_floorSelectMode){
+    _floorToggleSelect(d.kind,d.id);
   } else if(d.kind==='table'){
     openTableSeatManager(d.id);
+  } else if(d.kind==='decor'){
+    openDecorManager(d.id);
   }
 }
 function _wireFloor(){
+  // Belt-and-suspenders: a seat-drag ghost is a position:fixed element on <body>,
+  // outside the re-rendered canvas, so a prior interaction that ended without a
+  // clean pointerup/pointercancel can leave one behind indefinitely. Every re-render
+  // of this view is a safe moment to sweep for one.
+  _floorClearStrayGhosts();
   document.querySelectorAll('#floor-canvas .floor-table, #floor-canvas .floor-decor').forEach(el=>{
     el.addEventListener('pointerdown',_floorPointerDown);
   });
@@ -1559,6 +2126,14 @@ function _wireFloor(){
   });
   document.querySelectorAll('#floor-canvas .floor-seat').forEach(p=>{
     p.addEventListener('pointerdown',_floorSeatDown);
+  });
+  // Pool chips/groups — touch-capable pointer drag alongside their existing HTML5
+  // draggable attributes (see _floorPoolSeatDown/_floorPoolGroupDown).
+  document.querySelectorAll('#seating-pool .seat-chip').forEach(c=>{
+    c.addEventListener('pointerdown',_floorPoolSeatDown);
+  });
+  document.querySelectorAll('#seating-pool .pool-group').forEach(g=>{
+    g.addEventListener('pointerdown',_floorPoolGroupDown);
   });
   const _panelHandle=document.getElementById('floor-panel-resize');
   if(_panelHandle) _panelHandle.addEventListener('pointerdown',_floorPanelResizeDown);
@@ -1764,6 +2339,12 @@ function _applyFloorTransform(){
 // Zoom around a focal point (vx,vy = coordinates within the viewport).
 function _floorZoomAt(factor, vx, vy){
   const vp=document.getElementById('floor-viewport'); if(!vp) return;
+  // A zoom button tap or ctrl+wheel can land while a seat is mid-drag (its ghost
+  // is a position:fixed element outside the canvas, so it doesn't rescale with
+  // everything else and is left looking "stuck" wherever the pointer last was).
+  // Pinch-zoom already aborts the drag on the second touch landing; do the same
+  // here so every zoom path clears it.
+  if(_floorDrag && _floorDrag.mode==='seat') _floorAbortDrag();
   const prev=_floorUserZoom;
   let next=Math.max(FLOOR_ZOOM_MIN, Math.min(FLOOR_ZOOM_MAX, prev*factor));
   if(Math.abs(next-prev)<0.0001) return;
@@ -1779,6 +2360,7 @@ function _floorZoomBtn(dir){
   _floorZoomAt(dir>0?1.25:1/1.25, vp.clientWidth/2, vp.clientHeight/2);
 }
 function _floorZoomReset(){
+  if(_floorDrag && _floorDrag.mode==='seat') _floorAbortDrag();
   _floorUserZoom=1; _floorPanX=0; _floorPanY=0; _applyFloorTransform();
 }
 
@@ -1841,6 +2423,13 @@ function openTableSeatManager(id){
           <button class="btn btn-outline btn-sm" onclick="_mgrSetSeats('${t.id}',1)">+</button>
         </div>
       </div>
+      <div><div class="form-label">Size</div>
+        <div style="display:inline-flex;align-items:center;gap:6px">
+          <button class="btn btn-outline btn-sm" onclick="_mgrSetScale('${t.id}',-0.1)" title="Smaller">−</button>
+          <span style="font-weight:600;min-width:44px;text-align:center">${Math.round(tScale*100)}%</span>
+          <button class="btn btn-outline btn-sm" onclick="_mgrSetScale('${t.id}',0.1)" title="Bigger">+</button>
+        </div>
+      </div>
       <div><div class="form-label">Rotation</div>
         <div style="display:inline-flex;align-items:center;gap:7px">
           <button class="btn btn-sm" onclick="_mgrRotate45('${t.id}')" title="Tap to rotate 45°"
@@ -1859,7 +2448,8 @@ function openTableSeatManager(id){
     ${headSection}
     <div class="form-label" style="margin-top:6px;margin-bottom:3px">Seated (${filled})${filled>1?' <span style="font-weight:400;text-transform:none;color:var(--muted);font-size:11px">— drag to reorder</span>':''}</div>
     <div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:2px">${seatedChips}</div>`;
-  const footer=`<button class="btn btn-outline btn-sm" style="color:var(--red-deep);border-color:var(--red-deep)" onclick="closeModalDirect();deleteTable('${t.id}')">Delete Table</button>
+  const footer=`<button class="btn btn-outline btn-sm" onclick="closeModalDirect();_floorDuplicateAndEdit('table','${t.id}')" title="Duplicate this table (seats start empty)">Duplicate</button>
+    <button class="btn btn-outline btn-sm" style="color:var(--red-deep);border-color:var(--red-deep)" onclick="closeModalDirect();deleteTable('${t.id}')">Delete Table</button>
     <button class="btn btn-primary" onclick="closeModalDirect()">Done</button>`;
   openModal(_escHtml(t.name||'Table')+' — Seating', body, footer);
   const mb=document.getElementById('modal-box'); if(mb) mb.classList.add('seat-mgr-compact');
@@ -1898,12 +2488,14 @@ function _mgrChipDrop(e){
 function _mgrChipDragEnd(e){ try{ e.currentTarget.style.opacity=''; }catch(_){} _mgrChipDrag=null; }
 function _mgrRotate45(tid){
   const t=STATE.tables.find(x=>x.id===tid); if(!t) return;
+  _floorCommitUndo(_undoSnapshot());
   t.rotation=(((t.rotation||0)+45)%360+360)%360;
   saveToStorage(); navigate('seating'); openTableSeatManager(tid);
 }
 function _mgrResetRotation(tid){
   const t=STATE.tables.find(x=>x.id===tid); if(!t) return;
   if((t.rotation||0)===0) return;
+  _floorCommitUndo(_undoSnapshot());
   t.rotation=0;
   saveToStorage(); navigate('seating'); openTableSeatManager(tid);
 }
@@ -1927,6 +2519,17 @@ function _mgrSetSeats(tid,delta){
   // still doesn't fit, the picker lets the user choose who leaves — consistent
   // with the Edit Seats dialog.
   _applySeatCount(tid, v, ()=>{ navigate('seating'); openTableSeatManager(tid); });
+}
+// Size stepper — the modal alternative to dragging the (small, fiddly-on-touch) resize
+// handle on the canvas. Same 0.6–2.6 bounds as that drag (see _floorPointerMove/tscale).
+function _mgrSetScale(tid,delta){
+  const t=STATE.tables.find(x=>x.id===tid); if(!t) return;
+  const cur=t.scale||1;
+  const next=Math.round(Math.min(2.6,Math.max(0.6,cur+delta))*100)/100;
+  if(next===cur) return;
+  _floorCommitUndo(_undoSnapshot());
+  t.scale=next;
+  saveToStorage(); navigate('seating'); openTableSeatManager(tid);
 }
 function _mgrMatchAllScale(tid){
   const t=STATE.tables.find(x=>x.id===tid); if(!t) return;
@@ -2047,24 +2650,34 @@ function renderSeatingFloor(c,actions){
   c.innerHTML=`
   ${_seatStickyBar('floorplan')}
   ${_unseatedBannerHtml()}
-  ${_seatingConflictBanner(cf)}
-  ${_seatingSeparatedBanner(sep)}
+  ${_seatingAlertsBanner(cf,sep,'floor')}
   <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:12px">
+    <button class="snap-toggle" onclick="_floorUndo()" title="Undo the last move, resize, rotate, duplicate or delete (Ctrl/⌘+Z)" ${_floorUndoStack.length?'':'disabled style="opacity:.45;cursor:not-allowed"'} style="margin-right:auto">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+      Undo
+    </button>
     <button class="btn btn-outline btn-sm" onclick="openAddDecor()" ${_floorLayoutLocked()?'disabled style="display:inline-flex;align-items:center;gap:5px;opacity:.45;cursor:not-allowed"':'style="display:inline-flex;align-items:center;gap:5px"'}>
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
       Add Area
     </button>
-    <button class="snap-toggle ${STATE.settings.floorSnap?'on':''}" onclick="toggleFloorSnap()" title="Snap tables &amp; areas to the grid while dragging" ${_floorLayoutLocked()?'disabled style="opacity:.45;cursor:not-allowed"':''}>
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v16a2 2 0 0 0 2 2h16"/><path d="M5 7h4"/><path d="M5 11h4"/><path d="M5 15h4"/><path d="M11 19v-4"/><path d="M15 19v-4"/><path d="M19 19v-4"/></svg>
-      Snap
-    </button>
-    <button class="snap-toggle ${STATE.settings.floorGrid?'on':''}" onclick="toggleFloorGrid()" title="Show or hide the alignment grid">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
-      Grid
-    </button>
     ${_floorLockBtnHtml()}
-    <span style="font-size:11.5px;color:var(--muted);margin-left:auto;text-align:right">${_floorLayoutLocked()?(_floorAllLocked()?'Locked — nothing can be moved · zoom &amp; pan still work':'Tables &amp; areas locked · guests can still be seated'):'<span class="floor-hint-full">Drag tables to arrange · Ctrl + scroll to zoom · Ctrl + drag to move the plan</span><span class="floor-hint-short">Drag tables to arrange</span>'}</span>
+    <span id="floor-more-wrap" style="position:relative;display:inline-flex;align-items:center">
+      <button class="snap-toggle" onclick="_floorToggleMoreMenu(event)" title="Snap, grid &amp; multi-select" aria-label="More tools" aria-haspopup="true" style="padding-left:9px;padding-right:9px">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="19" cy="12" r="2.6"/></svg>
+      </button>
+      ${_floorMoreMenuHtml()}
+    </span>
+    <span style="font-size:11.5px;color:var(--muted);width:100%;text-align:right">${_floorLayoutLocked()?(_floorAllLocked()?'Locked — nothing can be moved · zoom &amp; pan still work':'Tables &amp; areas locked · guests can still be seated'):'<span class="floor-hint-full">Drag tables to arrange · Ctrl + scroll to zoom · Ctrl + drag to move the plan</span><span class="floor-hint-short">Drag tables to arrange</span>'}</span>
   </div>
+  ${_floorSelectMode&&_floorSelected.size?`<div style="display:flex;align-items:center;gap:10px;margin:-6px 0 12px;padding:8px 12px;background:var(--parchment);border:.5px solid var(--gold);border-radius:9px;font-size:12.5px">
+    <span style="font-weight:600">${_floorSelected.size} selected</span>
+    <span style="color:var(--muted)">Arrow keys to nudge · Shift for 10px</span>
+    <span style="margin-left:auto;display:flex;gap:6px">
+      <button class="btn btn-outline btn-sm" onclick="_floorDuplicateSelection()">Duplicate</button>
+      <button class="btn btn-outline btn-sm" style="color:var(--red-deep);border-color:var(--red-deep)" onclick="_floorDeleteSelection()">Delete</button>
+      <button class="btn btn-outline btn-sm" onclick="_floorClearSelection()">Clear</button>
+    </span>
+  </div>`:''}
   <div id="floor-and-pool" style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
     <div id="floor-vp-col" style="${_showPoolSidebar?`flex:0 0 ${_vpAvailW}px;width:${_vpAvailW}px;position:relative`:'flex:1 1 0%'};min-width:0">
       <div id="floor-viewport" style="${_initVpStyle};position:relative">
@@ -2084,33 +2697,31 @@ function renderSeatingFloor(c,actions){
     </div>
     ${_showPoolSidebar?`<div id="floor-pool-sidebar" style="flex:1 1 200px;min-width:200px;position:sticky;top:56px;max-height:calc(100vh - 80px);overflow-y:auto">
       <div class="card" style="margin-bottom:0">
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
-          <div class="section-eyebrow" style="margin-bottom:0;font-size:11px">Unassigned Guests</div>
-          <div style="position:relative;flex:1;min-width:0">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;left:7px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input id="seating-search" class="form-input" placeholder="Search…" style="padding:4px 28px 4px 24px;font-size:11.5px;height:27px;width:100%"
-              oninput="filterSeatingPool(this.value)" onkeydown="if(event.key==='Escape'){this.value='';filterSeatingPool('')}"/>
-            <button type="button" onclick="filterSeatingPool('');const _se=document.getElementById('seating-search');if(_se){_se.value='';_se.focus()}" title="Clear" style="position:absolute;right:5px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--muted);padding:0;line-height:0;display:flex;align-items:center"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-          </div>
+        <div class="section-eyebrow" style="margin-bottom:8px;font-size:11px">Unassigned Guests</div>
+        <div style="position:relative;margin-bottom:10px">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;left:7px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="seating-search" class="form-input" placeholder="Search…" style="padding:4px 28px 4px 24px;font-size:11.5px;height:27px;width:100%"
+            oninput="filterSeatingPool(this.value)" onkeydown="if(event.key==='Escape'){this.value='';filterSeatingPool('')}"/>
+          <button type="button" onclick="filterSeatingPool('');const _se=document.getElementById('seating-search');if(_se){_se.value='';_se.focus()}" title="Clear" style="position:absolute;right:5px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--muted);padding:0;line-height:0;display:flex;align-items:center"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>
-        <div id="seating-pool" ondragover="event.preventDefault()" ondrop="returnToPool(event)" style="min-height:44px;display:flex;flex-wrap:wrap;gap:6px;padding:2px">
-          ${_poolGroupsHtml(unseated)}
+        <div id="seating-pool" ondragover="event.preventDefault()" ondrop="returnToPool(event)" style="min-height:44px;display:flex;flex-direction:column;padding:2px 4px">
+          ${_poolSectionedHtml(unseated)}
         </div>
       </div>
     </div>`:''}
   </div>
   ${!_showPoolSidebar?`<div class="card">
-    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">
-      <div class="section-eyebrow" style="margin-bottom:0">Unassigned Guests</div>
-      <div style="position:relative;flex:1;min-width:140px;max-width:260px;margin-left:auto">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;left:8px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="seating-search" class="form-input" placeholder="Search…" style="padding:5px 36px 5px 28px;font-size:12px;height:30px"
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <div class="section-eyebrow" style="margin-bottom:0;flex-shrink:0">Unassigned Guests</div>
+      <div style="position:relative;flex:1;min-width:0">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;left:8px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="seating-search" class="form-input" placeholder="Search…" style="padding:5px 28px 5px 26px;font-size:12px;height:28px;width:100%"
           oninput="filterSeatingPool(this.value)" onkeydown="if(event.key==='Escape'){this.value='';filterSeatingPool('')}"/>
         <button type="button" onclick="filterSeatingPool('');const _se=document.getElementById('seating-search');if(_se){_se.value='';_se.focus()}" title="Clear" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--muted);padding:0;line-height:0;display:flex;align-items:center"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
     </div>
-    <div id="seating-pool" ondragover="event.preventDefault()" ondrop="returnToPool(event)" style="min-height:44px;display:flex;flex-wrap:wrap;gap:6px;padding:4px">
-      ${_poolGroupsHtml(unseated)}
+    <div id="seating-pool" ondragover="event.preventDefault()" ondrop="returnToPool(event)" style="min-height:44px;max-height:320px;overflow-y:auto;display:flex;flex-direction:column;padding:4px">
+      ${_poolSectionedHtml(unseated)}
     </div>
   </div>`:''}` ;
 

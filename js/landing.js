@@ -92,6 +92,8 @@ async function _lpSignIn() {
       // Different user (or pre-fix data with no uv_uid) — wipe local data and reload.
       // The boot sequence will detect _sbSession + !alreadySetUp and auto-load from cloud.
       try{ localStorage.removeItem(STORAGE_KEY); }catch(_){}
+      try{ localStorage.removeItem('uv_library_user'); }catch(_){}
+      try{ if(typeof wzClearDraft === 'function') wzClearDraft(); }catch(_){}
       try{ localStorage.setItem('uv_uid', r.user.id); }catch(_){}
       window._uvWipeInProgress = true; // prevent beforeunload saveToStorage() re-writing contaminated STATE
       location.reload();
@@ -114,6 +116,9 @@ async function _lpSignIn() {
       ['guests','checklist','vendors','quotes','checklistCategories','checklistDrafts','checklistCatOrder','tables','timeline','timelines','timelineCats','families','invites'].forEach(function(k){ if(cloudChk.saved[k]) STATE[k]=cloudChk.saved[k]; });
       ['budget','seating','inspo','visionboard','wishingwell','website','events','tagDefs','inviteMeta','groupRejects','invitation','dashWidgetOrder','dashLayout','dashHiddenWidgets','activeTimelineId'].forEach(function(k){ if(cloudChk.saved[k]) STATE[k]=cloudChk.saved[k]; });
       saveToStorage();
+      // The cloud merge just above is the authoritative copy — this path never calls
+      // _autoSyncCheckOnBoot, so nothing else would clear the boot-race guard.
+      _autoSyncBootPending=false;
       if(typeof updateTopbarSub !== 'undefined') updateTopbarSub();
       if(typeof navigate !== 'undefined') navigate('dashboard');
       // Only skip setup if partner names were actually entered (guards against blank auto-saved state)
@@ -122,13 +127,17 @@ async function _lpSignIn() {
         window._autoSyncState='saved'; window._autoSyncLastSaved=Date.now();
         if(typeof _syncStatusRefresh !== 'undefined') _syncStatusRefresh();
         setTimeout(_mediaCloudSync, 800);
-      } else {
+      } else if(!(typeof wzHasDraft === 'function' && wzHasDraft())){
         _showSetupModal();
       }
     } else {
-      // No cloud data — show setup
+      // No cloud data — show setup. Nothing to protect (no real cloud copy exists yet),
+      // and nothing else on this path would clear the boot-race guard.
+      _autoSyncBootPending=false;
       if(typeof navigate !== 'undefined') navigate('dashboard');
-      _showSetupModal();
+      // A saved wizard draft means they left the wizard on purpose — keep them on
+      // the dashboard, where the resume banner offers to pick it back up.
+      if(!(typeof wzHasDraft === 'function' && wzHasDraft())) _showSetupModal();
     }
   } else {
     // alreadySetUp=true and uv_uid matched: same user, local data is valid.
@@ -140,34 +149,39 @@ async function _lpSignIn() {
 async function _lpSignUp() {
   var email = (document.getElementById('auth-up-email').value || '').trim();
   var pw = document.getElementById('auth-up-pw').value || '';
-  var pw2 = document.getElementById('auth-up-pw2').value || '';
   var errEl = document.getElementById('lp-up-err');
   var btn = document.getElementById('lp-up-btn');
-  errEl.style.display = 'none'; errEl.style.color = '#c0392b';
+  errEl.style.display = 'none'; errEl.style.color = '#c0392b'; errEl.style.background = 'rgba(192,57,43,0.08)';
   if(!email || !pw){ errEl.textContent = 'Please fill in all fields.'; errEl.style.display = ''; return; }
   if(pw.length < 8){ errEl.textContent = 'Password must be at least 8 characters.'; errEl.style.display = ''; return; }
-  if(pw !== pw2){ errEl.textContent = "Passwords don't match."; errEl.style.display = ''; return; }
   btn.disabled = true; btn.textContent = 'Creating account…';
   var r = await _sbSignUp(email, pw);
   btn.disabled = false; btn.textContent = 'Create free account';
   if(!r.ok){ errEl.textContent = r.error; errEl.style.display = ''; return; }
-  errEl.style.color = 'var(--gold-deep,#8B6E3A)';
+  errEl.style.color = '#27ae60'; errEl.style.background = 'rgba(39,174,96,0.08)';
   errEl.textContent = '✓ Account created! Check your email to verify, then sign in.';
   errEl.style.display = '';
   btn.disabled = true;
+  // Ad-platform conversion events — the signal that lets Meta/TikTok optimise
+  // delivery toward people who actually sign up, not just people who click.
+  // No-ops harmlessly if a pixel is blocked or its ID hasn't been set yet.
+  try{ if(typeof fbq === 'function') fbq('track', 'CompleteRegistration'); }catch(_){}
+  try{ if(typeof ttq !== 'undefined' && ttq.track) ttq.track('CompleteRegistration'); }catch(_){}
 }
 
 function _lpContinueOffline() {
   document.getElementById('welcome-overlay').classList.add('hidden');
   if(typeof updateTopbarSub !== 'undefined') updateTopbarSub();
   if(typeof navigate !== 'undefined') navigate('dashboard');
-  // First-time user (no setup data yet) → show setup modal
-  if(!alreadySetUp) _showSetupModal();
+  // First-time user (no setup data yet) → show setup modal, unless they already
+  // left a wizard draft behind on purpose (dashboard's resume banner covers that).
+  if(!alreadySetUp && !(typeof wzHasDraft === 'function' && wzHasDraft())) _showSetupModal();
 }
 
 function _showSetupModal() {
   var m = document.getElementById('setup-modal-overlay');
   if(m) m.classList.remove('hidden');
+  if(typeof wzApplyDraftIfAny === 'function') wzApplyDraftIfAny();
 }
 
 // Enter key submits active form

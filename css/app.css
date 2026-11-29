@@ -578,7 +578,7 @@ body.dark .table-card.table-arrange-mode{border-color:rgba(168,152,128,.4);backg
      reflow, because the guest site is responsive.
      The whole thing is capped at 1520px so the site never renders wider than a real
      browser would show it. */
-  .wb-shell{max-width:1400px;display:grid;grid-template-columns:300px minmax(0,1fr) 360px;gap:20px;align-items:start}
+  .wb-shell{max-width:1400px;display:grid;grid-template-columns:300px minmax(0,1fr) 360px;gap:20px;align-items:start;position:relative}
   .wb-pane{display:block}
   /* At 340px the source chip has nowhere to go — not inline (no room) and not on its own
      line (it would push the row too tall for a list this dense). The SUBLINE is the live
@@ -669,6 +669,9 @@ body.dark .wb-src{background:rgba(196,168,130,.15);color:#C3B69E}
   border:2px solid #fff;background:rgba(255,255,255,.22);
   box-shadow:0 0 0 1px rgba(0,0,0,.4), 0 1px 4px rgba(0,0,0,.3);
   transform:translate(-50%,-50%);pointer-events:none;z-index:4}
+/* Mirrors the guest site's .hero-scrim — the Darken slider previews here too, not just
+   on the live pane and the published site. */
+.wb-hero-scrim-prev{position:absolute;inset:0;pointer-events:none;z-index:2}
 /* ── The Section Composer block list (v126) ── */
 .wb-blocks{margin-top:4px}
 .wb-blk{border:1px solid var(--border);border-radius:9px;background:var(--cream);margin-bottom:7px;transition:opacity .15s,border-color .15s}
@@ -713,6 +716,48 @@ body.dark .wb-add-menu{box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .wb-add-item:hover{background:var(--surface)}
 .wb-add-item:hover svg{color:var(--gold-deep)}
 body.dark .wb-add-item:hover svg{color:var(--gold)}
+/* Font picker — a native <select> can't render each <option> in its own font on mobile,
+   so this is a button + anchored dropdown instead, styled like .form-input/.wb-add-menu. */
+.wb-font-wrap{position:relative}
+.wb-font-trig{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;text-align:left}
+.wb-font-trig svg{flex-shrink:0;color:var(--muted);transition:transform .15s}
+.wb-font-trig[aria-expanded="true"] svg{transform:rotate(180deg)}
+.wb-font-menu{position:fixed;z-index:9999;max-height:260px;overflow-y:auto;background:var(--cream);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+body.dark .wb-font-menu{box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.wb-font-menu[hidden]{display:none}
+.wb-font-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;font-size:16px;color:var(--ink);background:transparent;border:none;border-bottom:1px solid var(--border);padding:11px 14px;cursor:pointer;transition:background .12s}
+.wb-font-item:last-child{border-bottom:none}
+.wb-font-item:hover{background:var(--surface)}
+.wb-font-item svg{flex-shrink:0;color:var(--gold-deep);visibility:hidden}
+body.dark .wb-font-item svg{color:var(--gold)}
+.wb-font-item.sel svg{visibility:visible}
+/* Inspiration's "Jump to" row — was a wrapping multi-row block of pills; now a single
+   horizontally-scrolling strip that stays stuck to the top of the page while scrolling,
+   so a section is always one tap away. Opaque background on the OUTER wrapper (matching
+   the page, not the pill-row's own --surface) so scrolled content doesn't show through
+   around its rounded corners once it's stuck. */
+.insp-jump-sticky{position:sticky;top:0;z-index:5;background:var(--cream);margin-bottom:14px;padding-bottom:4px}
+.insp-jump-scroll{display:flex;align-items:center;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:12px 14px;background:var(--surface);border-radius:12px;border:1px solid var(--border)}
+.insp-jump-scroll::-webkit-scrollbar{display:none}
+/* On a phone, .card/.palette-section's generous 24-28px top padding reads as a big dead
+   gap before a heading that's already visually distinct on its own (serif, larger size).
+   Only the top is tightened — left/right/bottom stay as they are everywhere else. */
+@media(max-width:600px){
+  #main-content[data-page="inspo"] .card{padding-top:14px}
+  #main-content[data-page="inspo"] .palette-section{padding-top:14px}
+}
+.wb-font-divider{font-family:'Inter',sans-serif;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);background:var(--surface);padding:7px 14px;border-bottom:1px solid var(--border)}
+/* Preview pin — the Theme panel's Preview card can stick to the top of the scrollable
+   panel so it stays visible while adjusting settings further down. Default background
+   matches the mobile modal (.modal is --cream); the desktop inline column is --surface. */
+.wb-spec-pin-wrap{margin-bottom:14px;background:var(--cream)}
+.wb-editor-col .wb-spec-pin-wrap{background:var(--surface)}
+.wb-spec-pin-wrap.pinned{position:sticky;top:-1px;z-index:5;padding-bottom:10px;margin-bottom:4px}
+.wb-spec-pin-btn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;border:none;background:transparent;color:var(--muted);cursor:pointer;transition:all .15s;flex-shrink:0}
+.wb-spec-pin-btn:hover{background:var(--sw-bg);color:var(--gold-deep)}
+body.dark .wb-spec-pin-btn:hover{color:var(--gold)}
+.wb-spec-pin-btn.on{background:var(--gold);color:#fff;transform:rotate(-35deg)}
+.wb-spec-pin-btn.on:hover{background:var(--gold-deep);color:#fff}
 .wb-slot-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
 .wb-slot-lbl{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .wb-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:5px}
@@ -826,6 +871,11 @@ body.dark .nav-seat-count{background:var(--gold);color:#1B1A1E}
 .topbar-actions .btn{height:30px;padding-top:0;padding-bottom:0;box-sizing:border-box}
 /* Guest toolbar: collapse button labels to icon-only when the group is narrow */
 .gbtn-group.icons-only .gbtn-label{display:none}
+/* Kills .btn's transition while the JS fitter (_fitGuestBtnsImpl) is measuring a pass,
+   so a just-toggled class's min-width/padding/gap resolves to its final value instantly
+   instead of being read mid-animation — a stale mid-transition measurement is what was
+   causing the view-toggle button to flicker between its icon and short label. */
+.gbtn-group.fit-measuring .gbtn,.gfilter-group.fit-measuring .gfilter-chip{transition:none!important}
 /* View-toggle buttons (List view / Card view) share a fixed footprint so the toolbar
    doesn't shift when toggling between the two ("Card" is naturally wider than "List").
    89px matches the slimmer List-view button. Tighter side padding lets the wider
@@ -896,12 +946,20 @@ body.dark .nav-seat-count{background:var(--gold);color:#1B1A1E}
     padding-right: max(28px, calc(28px + (100% - 1800px) / 2));
   }
 }
-/* Event Details: stack to single column below 960px */
+/* Event Details: staggered image/content rows, alternating sides, image falls back to a
+   plain full-width card if its file 404s (onerror adds .det-img-missing) or the user has
+   turned images off in the page's own options menu (then .det-row-plain is used instead). */
+.det-row-wrap{margin-bottom:28px}
+.det-row{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:stretch}
+.det-row>div{min-width:0}
+.det-img-box{border-radius:14px;overflow:hidden;background:var(--surface);min-height:220px;position:relative}
+.det-img-box img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.det-row-wrap.det-img-missing .det-row{grid-template-columns:1fr}
+.det-row-wrap.det-img-missing .det-img-box{display:none}
+.det-row-plain{margin-bottom:28px}
 @media(max-width:959px){
-  .details-two-col{grid-template-columns:1fr !important}
-  /* The hidden eyebrow spacer only exists to align the two headings on desktop; remove it
-     when stacked so there's no empty gap above "Ceremony details". */
-  .cer-eyebrow-spacer{display:none !important}
+  .det-row{grid-template-columns:1fr !important}
+  .det-img-box{aspect-ratio:21/9;min-height:0;order:-1}
 }
 /* RSVP cards per row: forced counts (3/4) collapse to auto-fit on narrow screens */
 .rsvp-card-grid{align-items:stretch}
@@ -1062,6 +1120,104 @@ body.dark .vbm-expiry-row input[type=date]{background:var(--surface);color:var(-
 .prs-page-sub{font-size:14px;color:var(--muted);margin-top:5px}
 .prs-page-brand{margin-top:40px;padding-top:16px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);text-align:center}
 body.dark .prs-panel,.prs-page{background:var(--cream)!important}
+
+/* ── Public Wedding Tips Library (free-account gate) ─────────────────── */
+/* This page's background never actually switches to dark (no sign-in boot sequence
+   runs here to apply body.dark), so every crest below stays on the dark-ink/light-bg
+   logo variant regardless of the visitor's device theme. */
+.pub-tips-brand{margin-top:44px;padding-top:18px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);text-align:center}
+.pub-tips-brand a{color:inherit;text-decoration:none}
+
+/* Gate hero */
+.pub-hero{position:relative;min-height:480px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#000}
+.pub-hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;opacity:.85}
+.pub-hero::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,16,12,.35) 0%,rgba(20,16,12,.55) 55%,rgba(20,16,12,.9) 100%)}
+.pub-hero-inner{position:relative;z-index:2;text-align:center;color:#fff;padding:44px 20px;max-width:640px;margin:0 auto}
+.pub-hero-crest{height:42px;width:auto;display:block;margin:0 auto 18px}
+.pub-hero-eyebrow{font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:#E8D9BE;margin-bottom:12px}
+.pub-hero-title{font-family:'Cormorant Garamond',serif;font-size:40px;font-weight:600;line-height:1.1;margin-bottom:14px;text-shadow:0 2px 24px rgba(0,0,0,.25)}
+.pub-hero-sub{font-size:14.5px;color:rgba(255,255,255,.88);max-width:460px;margin:0 auto 22px;line-height:1.6;font-weight:300}
+.pub-hero-cta{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#D8BD8C,#B8976A);color:#2b2318;border:none;border-radius:999px;padding:14px 28px;font-size:14px;font-weight:700;text-decoration:none;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+
+/* Gate body */
+.pub-gate-wrap{max-width:460px;margin:0 auto;padding:40px 24px 0}
+.pub-gate-preview{display:flex;gap:10px;margin-bottom:12px;justify-content:center}
+.pub-gate-chip{position:relative;width:70px;height:70px;border-radius:12px;overflow:hidden;filter:blur(1.5px)}
+.pub-gate-chip img{width:100%;height:100%;object-fit:cover;opacity:.55}
+.pub-gate-lock{position:absolute;inset:0;background:rgba(20,16,12,.38);display:flex;align-items:center;justify-content:center;color:#fff}
+.pub-gate-preview-note{text-align:center;font-size:11.5px;color:var(--muted);margin-bottom:30px;font-weight:500}
+.pub-founder-note{max-width:460px;margin:0 auto 32px;text-align:center}
+.pub-founder-eyebrow{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-deep);margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:8px}
+.pub-founder-line{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:17px;line-height:1.5;color:var(--ink)}
+.pub-gate-form-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:26px 24px;max-width:460px;margin:0 auto}
+
+/* Unlocked: mini header (no repeated hero) */
+.pub-lib-minihead{display:flex;flex-direction:column;align-items:center;gap:8px;padding:30px 20px 24px;text-align:center}
+.pub-lib-mini-crest{height:36px;width:auto;display:block}
+.pub-lib-mini-wordmark{font-size:12.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+
+.pub-welcome-banner{max-width:1120px;margin:0 auto 16px;padding:0 24px}
+.pub-welcome-pill{background:linear-gradient(135deg,#F4E8D4,var(--parchment));border:1px solid var(--border);border-radius:14px;padding:13px 20px;font-size:13.5px;font-weight:600;color:var(--ink);text-align:center}
+
+.pub-wizard-cta{max-width:1120px;margin:0 auto 16px;padding:0 24px}
+.pub-wizard-cta-inner{display:flex;align-items:center;gap:22px;background:linear-gradient(135deg,#2B2520,#3E342A);border-radius:22px;padding:30px 32px;color:#fff;flex-wrap:wrap}
+.pub-wizard-cta-txt{flex:1;min-width:240px}
+.pub-wizard-cta-eyebrow{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#D8BD8C;margin-bottom:8px}
+.pub-wizard-cta-title{font-family:'Cormorant Garamond',serif;font-size:23px;font-weight:600;margin-bottom:6px}
+.pub-wizard-cta-sub{font-size:13px;color:rgba(255,255,255,.72);max-width:440px}
+.pub-wizard-cta-actions{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0}
+.pub-wizard-cta-btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#D8BD8C,#B8976A);color:#2b2318;border:none;border-radius:999px;padding:13px 26px;font-size:13.5px;font-weight:700;text-decoration:none;white-space:nowrap}
+.pub-lib-trust-strip{display:flex;justify-content:center;gap:48px;flex-wrap:wrap;padding:24px 20px;background:var(--surface);margin:0 auto 16px;max-width:1120px;border-radius:14px}
+.pub-lib-trust-item{text-align:center}
+.pub-lib-trust-num{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--gold-deep)}
+.pub-lib-trust-lbl{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-top:2px}
+
+.pub-lib-section-head{text-align:center;max-width:600px;margin:36px auto 0;padding:0 24px}
+.pub-lib-section-eyebrow{font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-deep);margin-bottom:10px}
+.pub-lib-section-title{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600;margin-bottom:10px}
+.pub-lib-section-sub{font-size:14px;color:var(--muted)}
+
+.pub-lib-body{max-width:1120px;margin:0 auto;padding:24px 24px 40px}
+.pub-lib-body .tip-search-wrap{margin-left:auto;margin-right:auto}
+
+/* Desktop/tablet photo-card grid */
+.pub-lib-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.pub-lib-card{border-radius:18px;overflow:hidden;background:#fff;border:1px solid var(--border);box-shadow:0 4px 18px rgba(74,63,53,.06);transition:transform .2s,box-shadow .2s;cursor:pointer;text-align:left;font-family:inherit;display:block;padding:0}
+.pub-lib-card:hover{transform:translateY(-4px);box-shadow:0 14px 34px rgba(74,63,53,.14)}
+.pub-lib-card-img-wrap{position:relative;aspect-ratio:4/3;overflow:hidden;display:block;border-radius:18px 18px 0 0;background:linear-gradient(135deg,var(--parchment),var(--cream))}
+.pub-lib-card-img-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+.pub-lib-card-icon-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--gold-deep);opacity:.45}
+.pub-lib-card-count{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.55);color:#fff;font-size:10.5px;font-weight:600;padding:4px 10px;border-radius:999px}
+.pub-lib-card-body{padding:18px 20px 20px;display:block}
+.pub-lib-card-title{display:block;font-family:'Cormorant Garamond',serif;font-size:19px;font-weight:600;margin-bottom:6px;color:var(--ink)}
+.pub-lib-card-sub{display:block;font-size:12.5px;color:var(--muted);line-height:1.5;margin-bottom:12px;min-height:38px}
+.pub-lib-card-link{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;color:var(--gold-deep)}
+
+/* Mobile: the same .pub-lib-card markup re-flows into bigger alternating left/right
+   rows instead of the desktop card grid — see the max-width:640px rules below. */
+@media(max-width:860px){
+  .pub-lib-grid{grid-template-columns:repeat(2,1fr)}
+  .pub-hero-title{font-size:32px}
+  .pub-hero{min-height:420px}
+}
+@media(max-width:640px){
+  .pub-lib-grid{display:flex;flex-direction:column}
+  .pub-lib-card{display:flex;align-items:center;gap:16px;border:none;border-radius:0;box-shadow:none;border-bottom:1px solid var(--border);padding:20px 0}
+  .pub-lib-card:first-child{padding-top:4px}
+  .pub-lib-card:nth-of-type(even){flex-direction:row-reverse}
+  .pub-lib-card:hover{transform:none;box-shadow:none}
+  .pub-lib-card-img-wrap{width:132px;height:132px;flex-shrink:0;border-radius:16px;aspect-ratio:auto;box-shadow:0 4px 14px rgba(74,63,53,.12)}
+  .pub-lib-card-body{flex:1;min-width:0;padding:0}
+  .pub-lib-card-sub{min-height:0}
+  .pub-wizard-cta-inner{flex-direction:column;align-items:flex-start}
+  .pub-wizard-cta-actions{align-items:flex-start;width:100%}
+  .pub-wizard-cta-btn{width:100%;justify-content:center;text-align:center}
+  .pub-lib-trust-strip{gap:26px;border-radius:0}
+}
+@media(max-width:380px){
+  .pub-lib-card-img-wrap{width:96px;height:96px}
+  .pub-lib-card-title{font-size:16.5px}
+}
 .edit-layout-btn{color:#A8A29A;border-color:#EBE4DA}
 .edit-layout-btn:hover{color:var(--gold-deep);border-color:var(--gold)}
 body.dark .edit-layout-btn{color:#74727A;border-color:#2A2A30}
@@ -1189,6 +1345,13 @@ body.dark .sel-chevron{background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
 .modal-body{padding:12px 28px 28px;display:flex;flex-direction:column;gap:16px}
 .modal-footer{padding:0 28px 24px;display:flex;gap:10px;justify-content:flex-end}
 .modal-footer:empty{padding:0}
+/* Website builder section-editor panels, on mobile (openModal is also their modal, unlike
+   the desktop inline column where the footer already sits outside the scrolling body as
+   its own flex sibling — see .wb-ec-footer). Without this, Save/Close scroll away with the
+   rest of the panel's fields on a long section, the same gap the Preview pin just fixed
+   for the Theme panel's specimen. Stays within the footer's own normal (padded) width —
+   no edge-to-edge bleed — so nothing here can push wider than the modal itself. */
+.modal.wb-panel-modal .modal-footer:not(:empty){position:sticky;bottom:0;z-index:2;background:var(--cream);padding-top:12px;padding-bottom:20px;border-top:1px solid var(--border)}
 .bi-stack-paid{white-space:nowrap}
 @media (max-width:560px){.bi-stack-paid{white-space:normal;max-width:120px;line-height:1.3}}
 .modal.seat-mgr-compact .modal-header{padding:14px 22px 0}
@@ -1232,6 +1395,13 @@ body.dark .sel-chevron{background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
 .dots-dropdown button:hover{background:var(--surface)}
 .dots-dropdown button.danger{color:var(--red)}
 .dots-dropdown button.danger:hover{background:#fee2e2}
+/* Two-line "move to Table X" items in the seating-alerts banner's Actions menu. */
+.dots-dropdown button.seat-alert-item{flex-direction:column;align-items:flex-start;gap:1px;padding:8px 12px}
+.dots-dropdown button.seat-alert-item b{font-size:12.5px;font-weight:600;color:var(--ink)}
+.dots-dropdown button.seat-alert-item span{font-size:10.5px;color:var(--muted)}
+.dots-dropdown button.seat-alert-item:disabled{cursor:not-allowed;opacity:.5}
+.dots-dropdown button.seat-alert-item:disabled:hover{background:none}
+.dots-dropdown button.seat-alert-item:disabled span{color:var(--red)}
 
 /* PROGRESS */
 .progress-bar{height:5px;background:var(--parchment);border-radius:3px;overflow:hidden}
@@ -1675,24 +1845,21 @@ body.dark .budget-subitem-box{background:#26262C;border:none}
 .table-card.table-arrange-mode{cursor:grab;border-style:dashed;border-color:var(--gold);background:var(--parchment)}
 .table-card.table-arrange-mode:active{cursor:grabbing}
 .table-title{font-family:'Cormorant Garamond',serif;font-size:17px;font-weight:500;color:var(--ink);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
-.seat-chip{display:inline-flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;margin:3px;cursor:grab;user-select:none}
+.seat-chip{display:inline-flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;margin:3px;cursor:grab;user-select:none;touch-action:none}
 .seat-chip:active{cursor:grabbing;opacity:.7}
 .seat-chip-grip{color:var(--muted);font-size:11px;letter-spacing:-1px;margin-right:1px;cursor:grab}
 .seat-chip-drag.drag-over{border-color:var(--gold-deep);box-shadow:0 0 0 1px var(--gold-deep)}
-/* ── Pool groups (couple / family blocks in unassigned panel) ─────── */
-.pool-group{border:1.5px solid var(--border);border-radius:9px;padding:6px 8px 5px;background:var(--surface);margin-bottom:6px;width:100%;box-sizing:border-box;cursor:grab;user-select:none;transition:border-color .15s}
+/* ── Unassigned-guests pool: one continuous list, not wrapped pills. Couples/
+   families use the same bracket-and-icon connector as the Guest List/RSVP
+   tracker (see _gtConnectorHtml) instead of a separate boxed card. ────── */
+#seating-pool{display:flex;flex-direction:column;align-items:stretch}
+#seating-pool .seat-chip{display:flex;width:100%;margin:0;padding:7px 6px;border:none;border-radius:0;background:transparent}
+#seating-pool .seat-chip.pool-row-div{border-bottom:.5px solid var(--border)}
+#seating-pool .seat-chip:active{opacity:.6}
+.pool-group{position:relative;padding-left:20px;cursor:grab;user-select:none;touch-action:none;border-radius:6px}
 .pool-group:active{cursor:grabbing;opacity:.75}
-.pool-group.pg-couple{border-color:#c5b8e0}
-.pool-group.pg-family{border-color:#a8c4a0}
-.pool-group.pg-drag-over{border-color:var(--gold-deep);box-shadow:0 0 0 1px var(--gold-deep)}
-body.dark .pool-group{background:#1e1e24}
-body.dark .pool-group.pg-couple{border-color:#7a5f96}
-body.dark .pool-group.pg-family{border-color:#4e7a58}
-.pool-group-hd{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:5px;pointer-events:none}
-.pool-group-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pool-group-seat-btn{font-size:10px;font-weight:600;font-family:inherit;padding:2px 7px;border-radius:5px;border:1px solid var(--border);background:var(--cream);color:var(--gold-deep);cursor:pointer;flex-shrink:0;pointer-events:auto;white-space:nowrap}
-.pool-group-chips{display:flex;flex-wrap:wrap;gap:4px;pointer-events:auto}
-.pool-group-chips .seat-chip{margin:0}
+.pool-group.pg-drag-over{box-shadow:inset 0 0 0 1.5px var(--gold-deep)}
+.pool-group-rows{display:flex;flex-direction:column;pointer-events:auto}
 /* ── Seating Floorplan ─────────────────────────────────────────────── */
 .floor-canvas{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;overflow-anchor:none;transform-origin:0 0}
 .floor-canvas.zooming{will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden}
@@ -1722,10 +1889,18 @@ body.dark .floor-zoom-ctrl{box-shadow:0 2px 12px rgba(0,0,0,.5)}
 .floor-canvas.floor-locked .floor-table,.floor-canvas.floor-locked .floor-decor{cursor:default}
 .floor-canvas.floor-locked .floor-resize,.floor-canvas.floor-locked .floor-rotate{display:none!important}
 .floor-canvas.floor-locked .floor-table:hover .floor-resize,.floor-canvas.floor-locked .floor-decor:hover .floor-resize{opacity:0}
+/* Without this, a touch-drag on a chair can race the browser's own pinch/pan
+   gesture recognition — if the browser wins, it can take the touch over without
+   ever sending the pointerup/pointercancel the drag cleanup relies on, leaving
+   its ghost stuck on screen (most visible right after a zoom). */
+.floor-seat{touch-action:none}
 /* Fully locked: guests can't be dragged either (tap still opens the table manager). */
 .floor-canvas.floor-locked-all .floor-seat{cursor:default}
 .floor-canvas.floor-locked .floor-decor .decor-x{display:none!important}
 .floor-table:active{cursor:grabbing}
+/* Multi-select: a persistent ring (not the pulsing seat/chip "found" animation —
+   this is a held state, not a momentary flash). */
+.floor-table.floor-selected,.floor-decor.floor-selected{outline:2px solid var(--gold-deep);outline-offset:3px;border-radius:6px}
 @keyframes seatFindPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--green) 60%,transparent)}70%{box-shadow:0 0 0 13px transparent}100%{box-shadow:0 0 0 0 transparent}}
 .floor-seat.seat-found{background:var(--green)!important;animation:seatFindPulse 1.3s ease-out infinite;z-index:6;outline:2px solid color-mix(in srgb,var(--green) 75%,black);outline-offset:1px}
 /* Free placement (v139): empty chairs are drop targets. They are invisible until a
@@ -1777,13 +1952,26 @@ body.dark .ftxt-caps{color:var(--gold)}
 .pngbw [data-pipon="1"]{background:transparent!important;border:1.5px solid #6f6f6f!important}
 .pngbw .sp-pip-init{color:#4a4a4a!important}
 .pngbw .decor-zone,.pngbw .floor-name-tag{filter:grayscale(1)}
-.floor-resize{position:absolute;right:-6px;bottom:-6px;width:15px;height:15px;border-radius:4px;background:var(--panel,var(--cream));border:1px solid var(--border);color:var(--muted);cursor:nwse-resize;opacity:0;transition:opacity .15s;display:flex;align-items:center;justify-content:center;touch-action:none;z-index:3}
-.floor-table:hover .floor-resize,.floor-decor:hover .floor-resize{opacity:1}
-.floor-rotate,.floor-rotate+span{opacity:0;transition:opacity .15s}
-.floor-table:hover .floor-rotate,.floor-table:hover .floor-rotate+span,.floor-decor:hover .floor-rotate,.floor-decor:hover .floor-rotate+span{opacity:1}
+.floor-resize{position:absolute;right:-6px;bottom:-6px;width:15px;height:15px;border-radius:4px;background:var(--panel,var(--cream));border:1px solid var(--border);color:var(--muted);cursor:nwse-resize;opacity:.6;transition:opacity .15s;display:flex;align-items:center;justify-content:center;touch-action:none;z-index:3}
+.floor-rotate,.floor-rotate+span{transition:opacity .15s}
+/* Mouse/stylus: hover-reveal, as before. Touch has no :hover to reveal them with, so
+   they stay at a faint-but-tappable opacity (set above/inline) at all times instead —
+   same idle/on-contact split already used for the guest-list edit pencil. */
+@media (hover:hover),(pointer:fine){
+  .floor-resize{opacity:0}
+  .floor-table:hover .floor-resize,.floor-decor:hover .floor-resize{opacity:1}
+  .floor-rotate,.floor-rotate+span{opacity:0}
+  .floor-table:hover .floor-rotate,.floor-table:hover .floor-rotate+span,.floor-decor:hover .floor-rotate,.floor-decor:hover .floor-rotate+span{opacity:1}
+}
 .floor-panel-resize{position:absolute;top:0;bottom:0;right:-15px;width:15px;display:flex;align-items:center;justify-content:center;cursor:col-resize;touch-action:none;z-index:5}
 .floor-panel-resize-grip{width:4px;height:36px;border-radius:3px;background:var(--border);transition:background .15s,height .15s}
 .floor-panel-resize:hover .floor-panel-resize-grip,.floor-panel-resize.dragging .floor-panel-resize-grip{background:var(--gold-deep);height:52px}
+/* Website builder's section-list resize handle — same grip visual as .floor-panel-resize,
+   but positioned with `left` (not `right`) since it sits on .wb-shell itself (a grid
+   container whose first column's width is user-adjustable) rather than on the column it
+   resizes, which has overflow:hidden and would clip a right:-15px child. */
+.wb-panel-resize{position:absolute;top:0;bottom:0;width:20px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;cursor:col-resize;touch-action:none;z-index:5}
+.wb-panel-resize:hover .floor-panel-resize-grip,.wb-panel-resize.dragging .floor-panel-resize-grip{background:var(--gold-deep);height:52px}
 .seat-seg{display:inline-flex;border:.5px solid #E3D7C4;border-radius:9px;overflow:hidden;background:#FBF8F3}
 body.dark .seat-seg{border-color:#6E6450;background:#24242A}
 .seat-seg button{border:none;background:none;cursor:pointer;font-family:'Inter',sans-serif;font-size:11px;font-weight:500;color:var(--muted);padding:6px 9px;display:inline-flex;align-items:center;gap:4px;transition:all .15s}
@@ -2167,6 +2355,9 @@ body.dark .gt-mp-av{background:rgba(196,168,130,.16);color:var(--gold)}
   #topbar-actions{flex-shrink:0}
   /* The title block reserves 150px, which pushed the cog off a 360px screen once the buttons stopped shrinking; the Budget title only needs ~80px. */
   .topbar:has(#bg-add-btn) > div[style*="min-width:150px"]{min-width:80px!important}
+  /* Same fix, same cause: "Inspiration" + its two actions (Board, Add) don't fit the
+     150px-reserved title block on a 360px phone, so Add gets pushed off-screen. */
+  .topbar:has(#inspo-add-btn) > div[style*="min-width:150px"]{min-width:80px!important}
   #bg-reports-btn,#bg-inv-btn,#bg-add-btn{flex-shrink:0;height:38px;min-width:40px}
   #bg-reports-btn.bg-icon-only,#bg-inv-btn.bg-icon-only,#bg-add-btn.bg-icon-only{width:40px!important;min-width:40px}
 }
@@ -2775,6 +2966,18 @@ body.dark .vlu-msgcomp .snd{color:var(--ink)}
 .setup-modal-title em{font-style:italic;color:var(--gold-deep)}
 .setup-modal-sub{font-size:13.5px;color:var(--muted);margin-bottom:26px;line-height:1.6}
 
+/* ── RSVP live-update banner (badge + banner for an incoming RSVP) ── */
+#rsvp-live-banner{transform:translateY(-100%);opacity:0;transition:transform .32s cubic-bezier(.22,.8,.3,1),opacity .32s ease}
+#rsvp-live-banner.in{transform:translateY(0);opacity:1}
+
+/* ── RSVP live-update: large centred Response Summary modal ── */
+.rsvp-summary-modal-overlay{position:fixed;inset:0;z-index:9999;background:rgba(26,22,18,.5);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .22s ease}
+.rsvp-summary-modal-overlay.in{opacity:1}
+.rsvp-summary-modal-card{background:var(--cream);border-radius:20px;padding:40px 44px 34px;max-width:480px;width:100%;box-shadow:0 30px 70px rgba(0,0,0,.28),0 0 0 1px var(--border);position:relative;transform:scale(.94) translateY(8px);transition:transform .28s cubic-bezier(.22,.8,.3,1)}
+.rsvp-summary-modal-overlay.in .rsvp-summary-modal-card{transform:scale(1) translateY(0)}
+.rsvp-summary-modal-close{position:absolute;top:16px;right:16px;background:none;border:none;color:var(--muted);cursor:pointer;padding:6px;border-radius:8px;display:flex}
+.rsvp-summary-modal-close:hover{background:var(--surface);color:var(--ink)}
+
 /* ── SUBSCRIPTION: Upgrade Modal ── */
 .uv-upgrade-overlay{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;animation:uvFadeIn .2s ease}
 @keyframes uvFadeIn{from{opacity:0}to{opacity:1}}
@@ -2805,6 +3008,25 @@ body.dark .nav-item button.nav-locked::after{background-image:url("data:image/sv
 .uv-upgrade-card-dash .uv-dash-title{font-family:'Cormorant Garamond',Georgia,serif;font-size:20px;color:var(--ink);margin-bottom:4px}
 .uv-upgrade-card-dash .uv-dash-sub{font-size:12.5px;color:var(--muted);margin-bottom:14px}
 .uv-upgrade-card-dash button{background:var(--gold);color:#fff;border:none;padding:10px 24px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer}
+
+/* ── Setup Wizard: resume-progress banner ── */
+.uv-wrb{position:relative;display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--gold);border-radius:12px;padding:14px 46px 14px 16px;margin-bottom:16px}
+.uv-wrb-icon{flex-shrink:0;width:34px;height:34px;border-radius:50%;background:rgba(184,150,62,.14);color:var(--gold-deep);display:flex;align-items:center;justify-content:center}
+.uv-wrb-text{flex:1;min-width:0}
+.uv-wrb-title{font-family:'Cormorant Garamond',Georgia,serif;font-size:16px;color:var(--ink);line-height:1.25}
+.uv-wrb-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.uv-wrb-track{width:70px;height:5px;border-radius:3px;background:var(--border);overflow:hidden;flex-shrink:0}
+.uv-wrb-fill{height:100%;background:var(--gold);border-radius:3px}
+.uv-wrb-btn{background:var(--gold);color:#fff;border:none;padding:9px 18px;border-radius:9px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.uv-wrb-btn:hover{background:var(--gold-deep)}
+.uv-wrb-x{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;border:none;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.uv-wrb-x:hover{background:var(--parchment);color:var(--ink)}
+body.dark .uv-wrb-icon{background:rgba(184,150,62,.22)}
+@media (max-width:460px){
+  .uv-wrb{flex-wrap:wrap;padding:14px 38px 14px 14px}
+  .uv-wrb-track{display:none}
+  .uv-wrb-btn{margin-left:48px}
+}
 
 /* ── SUBSCRIPTION: Price pills (landing) ── */
 .price-duration-pills{display:flex;gap:6px;justify-content:center;margin:12px 0 4px;flex-wrap:wrap}
@@ -2945,7 +3167,7 @@ body.dark .rte-menu{background:#1F1F24;box-shadow:0 12px 28px rgba(0,0,0,.45)}
 .rte-sizemenu .rte-sz-intro{font-style:italic;font-weight:500}
 .rte-ed.is-empty{position:relative}
 .rte-ed.is-empty::before{content:attr(data-ph);position:absolute;left:14px;right:14px;top:12px;color:var(--muted);opacity:.7;pointer-events:none}
-.rte-tok{display:inline-block;background:var(--parchment);color:var(--gold-deep);border:1px solid var(--gold-med,var(--border));border-radius:6px;padding:0 6px;font-size:.88em;font-weight:600;font-style:normal;line-height:1.5;white-space:nowrap;user-select:all;vertical-align:baseline}
+.rte-tok{display:inline-block;background:var(--parchment);color:var(--gold-deep);border:1px solid var(--gold-med,var(--border));border-radius:6px;padding:0 6px;font-size:.88em;line-height:1.5;white-space:nowrap;user-select:all;vertical-align:baseline}
 body.dark .rte-tok{background:rgba(196,168,130,.16);border-color:rgba(196,168,130,.3);color:var(--gold)}
 .rte-btnrow{text-align:center;margin:10px 0!important}
 .rte-btn{display:inline-flex;align-items:center;gap:6px;border:1.5px dashed var(--gold);color:var(--gold-deep);background:var(--parchment);border-radius:8px;padding:5px 8px 5px 14px;font-size:13px;font-weight:600;user-select:none}
@@ -3195,7 +3417,6 @@ body.dark .vendor-lookup-soon .vls-mark{color:rgba(195,182,158,.7);border-color:
   .det-main-card .det-rsvp-count{min-height:36px;padding:0;align-items:center}
   .det-main-card .det-rsvp-count b{font-size:20px}
 }
-.details-two-col>div{min-width:0}
 /* Event Details → Guest count (Estimated / RSVP count) */
 .det-guests-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 .uv-seg-sm button{padding:3px 10px;font-size:11px}
@@ -3247,3 +3468,64 @@ html.uvcp-lock,html.uvcp-lock body{overflow:hidden}
 .uv-terms-banner .utb-agree{background:var(--gold);color:#fff;border:none;border-radius:8px;padding:7px 16px;font:600 12.5px var(--font-body,'Inter',sans-serif);cursor:pointer}
 .uv-terms-banner .utb-agree:hover{background:var(--gold-deep)}
 @media (max-width:560px){.uv-terms-banner{flex-wrap:wrap}.uv-terms-banner .utb-txt{flex-basis:calc(100% - 40px)}.uv-terms-banner .utb-btns{width:100%;justify-content:flex-end}}
+
+/* ── Wedding Tips Library ─────────────────────────────────────────── */
+.tip-cat-icon{flex-shrink:0;width:40px;height:40px;border-radius:50%;background:var(--parchment);color:var(--gold-deep);display:flex;align-items:center;justify-content:center}
+.tip-cat-icon-lg{width:48px;height:48px}
+.tip-back{display:inline-flex;align-items:center;gap:5px;background:none;border:none;color:var(--gold-deep);font-size:12.5px;font-weight:500;font-family:inherit;cursor:pointer;padding:0;margin-bottom:16px}
+.tip-back:hover{text-decoration:underline}
+.tip-detail-hd{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.tip-row-list{display:flex;flex-direction:column;gap:0;max-width:640px}
+.tip-row{display:flex;gap:14px;padding:16px 0;border-top:.5px solid var(--border)}
+.tip-row:first-child{border-top:none}
+/* Sub-group header for a category that merges what used to be two or three separate
+   categories (see _tipsDetailHtml) — most categories never set a tip's `group`, so this
+   never appears for them. */
+.tip-group-lbl{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-deep);margin-top:20px}
+.tip-group-lbl:first-child{margin-top:0}
+.tip-group-lbl+.tip-row{border-top:none}
+.tip-row-num{flex-shrink:0;width:26px;height:26px;border-radius:50%;background:var(--parchment);color:var(--gold-deep);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.tip-row-body{flex:1;min-width:0}
+.tip-row-lead{font-size:14.5px;font-weight:600;color:var(--ink);margin-bottom:3px}
+.tip-row-text{font-size:13px;color:var(--muted);line-height:1.55}
+.tip-row-link{display:inline-flex;align-items:center;gap:5px;margin-top:9px;background:var(--parchment);border:1px solid var(--gold);color:var(--gold-deep);font-size:12px;font-weight:600;font-family:inherit;border-radius:7px;padding:6px 12px;cursor:pointer}
+.tip-row-link:hover{background:var(--gold);color:#fff;border-color:var(--gold)}
+.tip-next{display:inline-flex;align-items:center;gap:7px;margin-top:24px;background:var(--surface);border:1px solid var(--border);color:var(--ink);font-size:13px;font-weight:500;font-family:inherit;border-radius:9px;padding:11px 16px;cursor:pointer;max-width:640px;width:100%;justify-content:space-between}
+.tip-next:hover{border-color:var(--gold)}
+.tip-row.tip-row-hit{background:rgba(196,168,130,.16);border-radius:8px;transition:background 1.4s ease}
+body.dark .tip-cat-icon,body.dark .tip-row-num{background:rgba(196,168,130,.14)}
+body.dark .tip-row-link{background:rgba(196,168,130,.12)}
+
+/* Editorial topic list + search */
+.tip-search-wrap{position:relative;max-width:640px;margin-bottom:28px}
+.tip-search-wrap input{width:100%;padding:13px 16px 13px 42px;border:1px solid var(--border);border-radius:30px;background:var(--surface);font-family:inherit;font-size:14px;color:var(--ink)}
+.tip-search-wrap input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(196,168,130,.18)}
+.tip-search-icon{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.tip-search-empty{padding:30px 4px;color:var(--muted);font-size:13.5px}
+.tip-search-cat{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gold-deep);background:var(--parchment);border-radius:20px;padding:2px 9px;margin-bottom:6px}
+.tip-search-hit{cursor:pointer;border-radius:8px;transition:background .12s}
+.tip-search-hit:hover{background:var(--parchment)}
+body.dark .tip-search-cat{background:rgba(196,168,130,.14)}
+.tip-ed-list{display:flex;flex-direction:column;gap:0;max-width:960px}
+.tip-ed-row{display:flex;align-items:center;gap:40px;padding:34px 0;border-bottom:.5px solid var(--border);cursor:pointer;background:none;border-left:none;border-right:none;border-top:none;text-align:left;font-family:inherit;width:100%}
+.tip-ed-row:first-child{padding-top:4px}
+.tip-ed-row:last-child{border-bottom:none}
+.tip-ed-row:nth-child(even){flex-direction:row-reverse}
+.tip-ed-media{flex:0 0 38%;position:relative;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,var(--parchment),var(--cream))}
+.tip-ed-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease}
+.tip-ed-icon-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--gold-deep);opacity:.45}
+.tip-ed-content{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.tip-ed-num{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--gold-deep);margin-bottom:10px}
+.tip-ed-title{font-family:'Cormorant Garamond',serif;font-size:27px;font-weight:600;color:var(--ink);line-height:1.18;margin-bottom:10px;transition:color .15s}
+.tip-ed-tagline{font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:16px;max-width:400px}
+.tip-ed-meta{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--gold-deep)}
+.tip-ed-row:hover .tip-ed-title{color:var(--gold-deep)}
+.tip-ed-row:hover .tip-ed-media img{transform:scale(1.04)}
+.tip-ed-row:hover .tip-ed-media{box-shadow:var(--shadow)}
+@media (max-width:760px){
+  .tip-ed-row,.tip-ed-row:nth-child(even){flex-direction:column;align-items:stretch;gap:16px;padding:24px 0}
+  .tip-ed-media{flex:none;width:100%;aspect-ratio:16/10}
+  .tip-ed-title{font-size:23px}
+}
+/* Vendor detail view: hover hint on the photo tile (upload/change). */
+.vdet-photo-hover:hover{opacity:1!important}

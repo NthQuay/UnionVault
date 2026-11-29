@@ -146,7 +146,7 @@ function _acPick(inputId, name){
 // can land a launch late — and there was previously NO way to tell which build was
 // actually running. Diagnosing "I uploaded it but nothing changed" meant hunting for
 // whether a feature happened to appear. Bump this with every release.
-const APP_BUILD='v514.4';
+const APP_BUILD='v515.72';
 const APP_BUILD_DATE='2026-11-29';
 function _seatingPrintHtml(forPreview){
   const ev=STATE.event||{};
@@ -169,11 +169,24 @@ function _seatingPrintHtml(forPreview){
   // do not. So the side/bottom tag-bands must be reserved against the table extents,
   // not against decor — otherwise an empty reserve band is added past a right-edge
   // decor item, which is exactly the blank strip we're removing.
-  let tMinL=Infinity, tMaxR=-Infinity, tMaxB=-Infinity;
-  tables.forEach(t=>{ const s=_tableSize(t); const l=t.x||0, top=t.y||0, r=l+s.w, b=top+s.h; minL=Math.min(minL,l); minT=Math.min(minT,top); maxR=Math.max(maxR,r); maxB=Math.max(maxB,b); tMinL=Math.min(tMinL,l); tMaxR=Math.max(tMaxR,r); tMaxB=Math.max(tMaxB,b); });
+  let tMinL=Infinity, tMinT=Infinity, tMaxR=-Infinity, tMaxB=-Infinity;
+  tables.forEach(t=>{ const s=_tableSize(t); const l=t.x||0, top=t.y||0, r=l+s.w, b=top+s.h; minL=Math.min(minL,l); minT=Math.min(minT,top); maxR=Math.max(maxR,r); maxB=Math.max(maxB,b); tMinL=Math.min(tMinL,l); tMinT=Math.min(tMinT,top); tMaxR=Math.max(tMaxR,r); tMaxB=Math.max(tMaxB,b); });
   (STATE.settings.floorDecor||[]).forEach(d=>{ const def=DECOR_DEFS[d.type]||{w:120,h:56}; const w=d.w||def.w, h=d.h||def.h; minL=Math.min(minL,d.x||0); minT=Math.min(minT,d.y||0); maxR=Math.max(maxR,(d.x||0)+w); maxB=Math.max(maxB,(d.y||0)+h); });
   if(!isFinite(minL)){ minL=0; minT=0; maxR=320; maxB=300; }
-  if(!isFinite(tMinL)){ tMinL=minL; tMaxR=maxR; tMaxB=maxB; }
+  if(!isFinite(tMinL)){ tMinL=minL; tMinT=minT; tMaxR=maxR; tMaxB=maxB; }
+  // A decor item placed well away from the actual table cluster (a door marked at the
+  // venue's real entrance, say) otherwise balloons this crop and shrinks the WHOLE
+  // plan to a speck surrounded by blank space — the tables are what a seating print is
+  // for, so bound the crop to a generous margin around the table extent (one full
+  // cluster-width/height past each edge) instead of an unlimited one. Decor within
+  // that margin still prints in its real place; a lone outlier past it is left off
+  // this crop rather than dictating the scale for everything else.
+  if(isFinite(tMinL)){
+    const tW=Math.max(1,tMaxR-tMinL), tH=Math.max(1,tMaxB-tMinT);
+    const margin=0.4;
+    minL=Math.max(minL, tMinL-tW*margin); minT=Math.max(minT, tMinT-tH*margin);
+    maxR=Math.min(maxR, tMaxR+tW*margin); maxB=Math.min(maxB, tMaxB+tH*margin);
+  }
   // Guest name badges hang BELOW the bottom row of chairs (the seat-pip name tags),
   // extending past the table's own height. Reserve room for them so the bottom row
   // isn't clipped. The same name tags also overhang the LEFT and RIGHT edges (chairs
@@ -201,7 +214,7 @@ function _seatingPrintHtml(forPreview){
   // BELOW the heading. We then vertically centre the plan in that area and scale it as
   // large as possible to fill the page.
   const ROT_W=forPreview?940:740;   // usable page width (the rotated plan's width)
-  const ROT_H=forPreview?700:900;   // usable page height below the heading (the plan's length)
+  const ROT_H=forPreview?700:840;   // usable page height below the heading (the plan's length) — trimmed from 900 to leave clearance for the fixed print footer
   let scale;
   if(twoPage){
     scale=Math.min(ROT_W/ch, ROT_H/cw, 6.0);
@@ -370,8 +383,14 @@ const _SEATING_PRINT_CSS=`
   .sp-sub{color:#B4AFA4}
   .sp-section-label{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#9A7B2E;border-bottom:1px solid #E7DECF;padding-bottom:5px;margin:18px 0 10px}
   .sp-floor-wrap{position:relative;width:100%;border:1px solid #E7DECF;border-radius:8px;background:#FBF8F3;overflow:hidden;padding:6px}
-  .sp-list{column-count:2;column-gap:18px}
-  @media (max-width:560px){.sp-list{column-count:1}}
+  /* A grid, not CSS multi-column: column-count's cross-page fragmentation is a known
+     Chromium print bug — content that ends close to a page boundary inside a
+     multicol block can trigger a spurious extra blank page afterward. Grid doesn't
+     have that failure mode. Row-major order (left, right, left, right down the
+     page) instead of the old column-major "newspaper" order, which is a fine
+     reading order for a numbered table list either way. */
+  .sp-list{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}
+  @media (max-width:560px){.sp-list{grid-template-columns:1fr}}
   .sp-tcard{break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid;border:1px solid #E7DECF;border-radius:8px;padding:9px 12px 10px;margin-bottom:9px;background:#fff}
   .sp-tname{font-family:'Cormorant Garamond',Georgia,serif;font-size:16px;font-weight:600;color:#3A352F;display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #F0E9DC;padding-bottom:4px;margin-bottom:5px}
   .sp-cnt{font-family:'Inter',sans-serif;font-size:11px;font-weight:500;color:#9A9389}
@@ -391,8 +410,16 @@ const _SEATING_PRINT_CSS=`
      printable area, and keeps the floorplan block from splitting across a page boundary —
      which previously left page 2 blank and pushed the table list onto page 3. */
   @media print{
-    .sp-doc:not(.sp-2page){padding:14mm}
+    .sp-doc:not(.sp-2page){padding:14mm 14mm 24mm}
     .sp-doc:not(.sp-2page) .sp-floor-wrap{break-inside:avoid;page-break-inside:avoid}
+  }
+  /* The footer only appears once in the markup, but fixed-position elements repeat on
+     every physical page under print (standard Chromium/print-engine behaviour) — so
+     this is how "Union Vault" shows at the bottom of every page rather than only the
+     last one. The extra bottom padding above reserves room so it never overlaps the
+     last card on a page that runs close to the edge. */
+  @media print{
+    .sp-foot{position:fixed;left:14mm;right:14mm;bottom:7mm;margin-top:0}
   }
   @page{size:A4 portrait;margin:0}
   /* ── Two-page mode: page 1 = whole floorplan rotated 90° to fit a single
@@ -408,7 +435,10 @@ const _SEATING_PRINT_CSS=`
   .sp-doc.sp-2page .sp-rot-region{display:flex;align-items:center;justify-content:center}
   .sp-doc.sp-2page .sp-page-floor .sp-section-label{margin-top:0}
   @media print{
-    .sp-doc.sp-2page .sp-page-floor{height:100vh;display:flex;flex-direction:column}
+    /* height trimmed (not a full 100vh) and extra bottom padding on the page, so the
+       fixed footer (see .sp-foot above) never overlaps the rotated plan. */
+    .sp-doc.sp-2page .sp-page{padding-bottom:16mm}
+    .sp-doc.sp-2page .sp-page-floor{height:calc(100vh - 16mm);display:flex;flex-direction:column}
     .sp-doc.sp-2page .sp-page-floor .sp-section-label{flex:0 0 auto}
     .sp-doc.sp-2page .sp-rot-region{flex:1 1 auto;min-height:0}
   }
@@ -1135,33 +1165,63 @@ function _couplePoolLabel(g,p){
   return fn(g.name)+' & '+fn(p.name);
 }
 
-// ── Pool HTML with group blocks ───────────────────────────────────────
+// ── Pool HTML: one continuous list of rows. Grouped couples/families are shown
+// with the same bracket-and-icon connector as the Guest List / RSVP tracker,
+// instead of their own separate boxed card — same grouping language everywhere.
+// `divider` marks a row that needs a bottom border — only the gap BETWEEN
+// units (a solo guest, or a whole couple/family) gets one; members inside
+// the same group sit flush together under their connector bracket.
+function _poolChipRow(g,divider){
+  // Dietary requirements sit to the RIGHT of the name (not before it), and only
+  // when the "Show dietary requirements" toggle is on — see _seatDietOn/toggleSeatDiet.
+  const diet=_seatDietOn()?` ${dietIcons(g.dietary)}`:'';
+  return `<span class="seat-chip${divider?' pool-row-div':''}" data-sname="${g.name.toLowerCase()}" data-gid="${g.id}" draggable="true" ondragstart="event.stopPropagation();dragSeat(event,'${g.id}',null)">${g.name}${diet}${_ageBandBadge(g)||''}</span>`;
+}
 function _poolGroupsHtml(unseated){
-  if(!unseated.length) return '<span style="font-size:13px;color:var(--muted)">All guests assigned ✓</span>';
+  if(!unseated.length) return '<span style="font-size:13px;color:var(--muted);display:block;padding:8px 4px">All guests assigned ✓</span>';
   const showKids=!(STATE.settings&&STATE.settings.seatHideChildren);
   const visible=showKids?unseated:unseated.filter(g=>_guestAgeBand(g)==='adult');
-  if(!visible.length) return '<span style="font-size:13px;color:var(--muted)">All adult guests assigned ✓</span>';
+  if(!visible.length) return '<span style="font-size:13px;color:var(--muted);display:block;padding:8px 4px">All adult guests assigned ✓</span>';
   const useGroups=!(STATE.settings&&STATE.settings.seatFlatPool);
   if(!useGroups){
-    return visible.map(g=>`<span class="seat-chip" data-sname="${g.name.toLowerCase()}" data-gid="${g.id}" draggable="true" ondragstart="dragSeat(event,'${g.id}',null)">${dietIcons(g.dietary)}${_ageBandBadge(g)||''} ${g.name}</span>`).join('');
+    return visible.map((g,i)=>_poolChipRow(g,i<visible.length-1)).join('');
   }
   const groups=_poolGroups(visible);
-  return groups.map(grp=>{
-    if(grp.type==='solo'){
-      const g=grp.members[0];
-      return `<span class="seat-chip" data-sname="${g.name.toLowerCase()}" data-gid="${g.id}" draggable="true" ondragstart="dragSeat(event,'${g.id}',null)">${dietIcons(g.dietary)}${_ageBandBadge(g)||''} ${g.name}</span>`;
-    }
+  return groups.map((grp,gi)=>{
+    const isLastUnit=gi===groups.length-1;
+    if(grp.type==='solo') return _poolChipRow(grp.members[0],!isLastUnit);
     const idsJson=JSON.stringify(grp.ids).replace(/"/g,'&quot;');
-    const svgCouple='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3.5"/><path d="M3 20v-1.5a5 5 0 0 1 5-5h2"/><circle cx="17" cy="7" r="3.5"/><path d="M13 14.5a5 5 0 0 1 5-5h1a5 5 0 0 1 5 5V20"/></svg>';
-    const svgFamily='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5L12 4l9 7.5"/><path d="M5 10v9.5h14V10"/></svg>';
-    const chipClass=grp.type==='couple'?'pg-couple':'pg-family';
-    const icon=grp.type==='couple'?svgCouple:svgFamily;
-    const chipHtml=grp.members.map(g=>`<span class="seat-chip" data-sname="${g.name.toLowerCase()}" data-gid="${g.id}" draggable="true" ondragstart="event.stopPropagation();dragSeat(event,'${g.id}',null)">${dietIcons(g.dietary)}${_ageBandBadge(g)||''} ${g.name}</span>`).join('');
-    return `<div class="pool-group ${chipClass}" draggable="true" ondragstart="dragGroup(event,'${idsJson}')" ondragover="event.preventDefault();this.classList.add('pg-drag-over')" ondragleave="this.classList.remove('pg-drag-over')" ondrop="this.classList.remove('pg-drag-over')">
-      <div class="pool-group-hd">${icon}<span class="pool-group-label">${grp.label||grp.members.map(g=>g.name.split(' ')[0]).join(' & ')}</span><span style="font-size:10px;opacity:.6">${grp.members.length} guests</span></div>
-      <div class="pool-group-chips">${chipHtml}</div>
+    const connector=(typeof _gtConnectorHtml==='function')?_gtConnectorHtml({type:grp.type==='couple'?'couple':'family',key:idsJson},grp.members.length):'';
+    const rows=grp.members.map((g,mi)=>_poolChipRow(g, mi===grp.members.length-1 ? !isLastUnit : false)).join('');
+    return `<div class="pool-group" draggable="true" data-ids="${idsJson}" ondragstart="dragGroup(event,'${idsJson}')" ondragover="event.preventDefault();this.classList.add('pg-drag-over')" ondragleave="this.classList.remove('pg-drag-over')" ondrop="this.classList.remove('pg-drag-over')">
+      ${connector}
+      <div class="pool-group-rows">${rows}</div>
     </div>`;
   }).join('');
+}
+// Pool render, but with any guest "Seat them" flagged (_seatUnseatedHighlight —
+// still-unseated attending guests) pulled into their own box at the top, grouped
+// exactly as they'd otherwise be. Replaces the old per-chip highlight/badge: the
+// box itself is the signal now, so a flagged guest gets no special per-row marking.
+function _poolSectionedHtml(unseated){
+  const hl=(typeof _seatUnseatedHighlight!=='undefined')?_seatUnseatedHighlight:null;
+  if(!hl||!hl.size) return _poolGroupsHtml(unseated);
+  const flagged=unseated.filter(g=>hl.has(g.id));
+  if(!flagged.length) return _poolGroupsHtml(unseated);
+  const rest=unseated.filter(g=>!hl.has(g.id));
+  // _poolGroupsHtml prints "All guests assigned ✓" for an empty list, which would
+  // be wrong here — the rest are flagged, not seated. Skip it when there's none.
+  return _attendingBoxHtml(flagged) + (rest.length ? _poolGroupsHtml(rest) : '');
+}
+function _attendingBoxHtml(flagged){
+  return `<div id="seating-attending-box" style="border:1.5px solid var(--green);border-radius:9px;background:rgba(74,124,89,.07);padding:8px 9px 9px;margin-bottom:10px">
+    <div style="display:flex;align-items:center;gap:7px;margin-bottom:4px;font-size:11.5px;font-weight:700;color:var(--green)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+      <span>Attending — still need a seat</span>
+      <span style="background:var(--green);color:#fff;font-size:10px;font-weight:700;border-radius:999px;padding:1px 7px;margin-left:auto;flex-shrink:0">${flagged.length}</span>
+    </div>
+    ${_poolGroupsHtml(flagged)}
+  </div>`;
 }
 
 // Toggle children/infants visibility in the pool
@@ -1365,6 +1425,7 @@ function confirmDeleteTable(id){
   const _t0=STATE.tables.find(x=>x.id===id);
   const _label=_t0?(_t0.name||_t0.label||'table'):'table';
   closeModalDirect();
+  if(typeof _floorCommitUndo==='function') _floorCommitUndo(_undoSnapshot()); // Ctrl+Z works too, not just the toast
   _undoableDelete(_label, ()=>{
     STATE.tables=STATE.tables.filter(x=>x.id!==id); delete STATE.seating[id];
   }, 'seating');

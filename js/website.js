@@ -53,6 +53,83 @@ const WB_FONTS = [
   ["'Raleway',sans-serif",       'Raleway'],
   ["'Josefin Sans',sans-serif",  'Josefin Sans']
 ];
+// Script/cursive stacks — heading-only. A script face reads fine for a couple's name or a
+// section title, but falls apart as paragraph copy, so these never show up in the Body
+// font picker; _wbFontPickerHtml() only appends them to the Heading list.
+const WB_FONTS_CURSIVE = [
+  ["'Great Vibes',cursive",  'Great Vibes'],
+  ["'Alex Brush',cursive",   'Alex Brush'],
+  ["'Parisienne',cursive",   'Parisienne'],
+  ["'Pinyon Script',cursive",'Pinyon Script']
+];
+// Exact Google Fonts css2 weight/style query for each family in WB_FONTS/WB_FONTS_CURSIVE,
+// keyed by the plain name (each tuple's [1]). Lets the public site request only the 1-4
+// families its own theme actually uses instead of every family the builder's font picker
+// offers — see _wbSiteFontsHref().
+const WB_GFONT_SPEC = {
+  'Cormorant Garamond': 'ital,wght@0,300;0,400;0,500;0,600;1,400',
+  'Cinzel':             'wght@400;500',
+  'Playfair Display':   'ital,wght@0,400;0,500;1,400',
+  'Bodoni Moda':        'ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400',
+  'Lora':               'ital,wght@0,400;0,500;1,400',
+  'Libre Baskerville':  'ital,wght@0,400;1,400',
+  'Inter':              'wght@300;400;500;600',
+  'Montserrat':         'wght@300;400;500;600',
+  'Lato':               'wght@300;400;700',
+  'Raleway':            'wght@300;400;500;600',
+  'Josefin Sans':       'wght@300;400;600',
+  'Great Vibes':        '',
+  'Alex Brush':         '',
+  'Parisienne':         '',
+  'Pinyon Script':      ''
+};
+// Builds the public site's Google Fonts <link> href from only the families its theme
+// actually uses (headFont/bodyFont/nameFont/btnFont), instead of the builder font picker's
+// full 15-family catalog. That catalog bundle is right for the picker — it has to show
+// every option live — but on the guest-facing site it was downloading fonts nobody chose,
+// which lengthens how long text sits in a fallback font (font-display:swap paints text
+// immediately in a fallback, then swaps once the real font arrives) before swapping in.
+function _wbSiteFontsHref(t2){
+  const families = new Set();
+  [t2.headFont, t2.bodyFont, t2.nameFont, t2.btnFont].forEach(css=>{
+    const m = String(css||'').match(/'([^']+)'/);
+    if(m && WB_GFONT_SPEC[m[1]]!==undefined) families.add(m[1]);
+  });
+  if(!families.size) families.add('Cormorant Garamond').add('Inter');
+  const segs = [...families].map(name=>{
+    const spec = WB_GFONT_SPEC[name];
+    const plus = name.replace(/ /g,'+');
+    return 'family='+plus+(spec?':'+spec:'');
+  });
+  return 'https://fonts.googleapis.com/css2?'+segs.join('&')+'&display=swap';
+}
+// A second, dedicated <link> for just the couple's NAME font — loaded alongside the
+// one above, not instead of it. _wbSiteFontsHref already shrank the font payload a lot,
+// but font-display:swap always paints the fallback font FIRST and swaps once the real
+// one downloads, however small it is — and a cursive/script name font looks nothing
+// like its fallback, so even a brief swap reads as a jarring "wrong font" flash on the
+// single most prominent text on the page. Two things make this one load fast enough
+// that the swap essentially never has time to render visibly:
+//   - `text=` subsets it to only the couple's own name characters (upper AND lower case,
+//     since text-transform:uppercase needs the glyphs that are actually painted, not the
+//     ones in the markup) instead of a full Latin charset — typically a few KB.
+//   - `display=optional` tells the browser: if this font isn't ready almost immediately,
+//     don't swap to it at all for this page view — show the fallback cleanly and use the
+//     real font once it's cached, rather than yanking the heading into a different font
+//     partway through. h1 is hardcoded to font-weight:400 (see the h1 rule below), so no
+//     weight list is needed here the way the main link above carries one.
+function _wbNameFontHref(t2){
+  const m = String(t2.nameFont||'').match(/'([^']+)'/);
+  if(!m || WB_GFONT_SPEC[m[1]]===undefined) return '';
+  const raw = _wbCouple();
+  const chars = new Set((raw+raw.toUpperCase()+raw.toLowerCase()).split(''));
+  // A little slack beyond the couple's actual characters, so a name with an apostrophe
+  // or hyphen the couple adds later doesn't silently go tofu until the next edit.
+  ["'",'’','-','.',','].forEach(c=>chars.add(c));
+  const text=encodeURIComponent([...chars].join(''));
+  const plus=m[1].replace(/ /g,'+');
+  return 'https://fonts.googleapis.com/css2?family='+plus+'&text='+text+'&display=optional';
+}
 const WB_CORNERS = { sharp:'0px', round:'10px', pill:'999px' };
 
 // Per-block IMAGE SHAPE — distinct from WB_CORNERS above, which is the site-wide corner
@@ -78,6 +155,17 @@ const WB_HERO_H = {
   tall:  'max(65vh, 460px)',
   full:  'max(100vh, 560px)'
 };
+
+// Generic stock hero photos a couple can use instead of uploading their own — plain static
+// files shipped with the app, not media the couple owns. Referenced by their site-relative
+// path (handled as an already-resolved URL by _mediaUrl()/_mediaMissing() in media.js), so
+// every existing crop/zoom/position/style control on the hero just works on them for free.
+//
+// This list is a CEILING, not a count: it covers hero-01.jpg through hero-60.jpg, and
+// _wbHeroFromStock() below hides any slot whose file 404s. So adding another photo to
+// assets/wedding-heros/ (named the next number in sequence) needs a file upload only —
+// no code change — as long as the total stays under 60. Past that, raise the number here.
+const WB_STOCK_HEROES = Array.from({length:60}, (_,i)=>`/assets/wedding-heros/hero-${String(i+1).padStart(2,'0')}.jpg`);
 
 
 // Starting points for a new custom section. These are NOT special types — each just
@@ -180,6 +268,11 @@ function _wbSite(){
   if(!t.item || String(t.item).indexOf('#')!==0) t.item = t.heading;
   if(!t.headFont) t.headFont="'Cormorant Garamond',serif";
   if(!t.bodyFont) t.bodyFont="'Inter',sans-serif";
+  // The couple's names (h1 / the magazine masthead / the sidebar name) used to share
+  // headFont with every section heading. Same split as item titles above: nameFont gets
+  // its own field, defaulting to whatever headFont already is, so nobody's site changes
+  // on upgrade — only picking a different one for the names, deliberately, diverges them.
+  if(!t.nameFont) t.nameFont=t.headFont;
   if(typeof t.scale!=='number') t.scale=100;
   // v129: one Text size slider became TWO — headings and body scale independently.
   // BOTH inherit the old single value, so a v128 site renders identically on upgrade.
@@ -187,8 +280,69 @@ function _wbSite(){
   // legacy `images`: a migration writes the new shape and leaves the old one alone.
   if(typeof t.headScale!=='number') t.headScale=t.scale;
   if(typeof t.bodyScale!=='number') t.bodyScale=t.scale;
-  t.headScale=Math.max(85,Math.min(125,t.headScale));
-  t.bodyScale=Math.max(85,Math.min(125,t.bodyScale));
+  // Couple's names size became its own slider, separate from Heading size — previously
+  // the names (h1 / magazine masthead / atelier h1) scaled together with every other
+  // heading. Inherits headScale so nobody's site changes on upgrade.
+  if(typeof t.nameScale!=='number') t.nameScale=t.headScale;
+  t.headScale=Math.max(20,Math.min(200,t.headScale));
+  t.bodyScale=Math.max(20,Math.min(200,t.bodyScale));
+  t.nameScale=Math.max(20,Math.min(200,t.nameScale));
+  // The Type tab's reorganisation (Theme panel redesign) split "Menu text size" (bodyScale)
+  // into four named sliders — nav/sidebar, small uppercase labels, inline links, the
+  // footer line — because bodyScale secretly drove all of them plus a dozen other things
+  // at once. Each inherits bodyScale's CURRENT value so nobody's site changes on upgrade;
+  // bodyScale itself lives on as the catch-all "Base text size" for everything not given
+  // its own slider.
+  if(typeof t.navScale!=='number') t.navScale=t.bodyScale;
+  if(typeof t.labelScale!=='number') t.labelScale=t.bodyScale;
+  if(typeof t.linkScale!=='number') t.linkScale=t.bodyScale;
+  if(typeof t.footerScale!=='number') t.footerScale=t.bodyScale;
+  t.navScale=Math.max(20,Math.min(200,t.navScale));
+  t.labelScale=Math.max(20,Math.min(200,t.labelScale));
+  t.linkScale=Math.max(20,Math.min(200,t.linkScale));
+  t.footerScale=Math.max(20,Math.min(200,t.footerScale));
+  // Couple's names: alignment used to just follow the section-heading alignment (t.align).
+  // nameAlign splits it out, same inherit-then-diverge rule as nameFont/nameScale above.
+  if(!['left','center','right'].includes(t.nameAlign)) t.nameAlign=t.align;
+  // NOT a falsy check — '' is a legitimate mid-edit state for a custom separator (the
+  // Couple's Names panel's Custom option starts blank), and treating it as "unset" would
+  // silently snap it back to '&' on the very next _wbSite() call, same as the clamp that
+  // once undid the text-size sliders. Only a value that was never a string gets the default.
+  if(typeof t.nameSep!=='string') t.nameSep='&';
+  if(typeof t.nameLetterSpacing!=='number') t.nameLetterSpacing=0;
+  t.nameLetterSpacing=Math.max(-5,Math.min(20,t.nameLetterSpacing));
+  // An adjustment added to each format's own hardcoded line-height (1.1 classic, .88
+  // magazine masthead, .86 atelier) via calc() — not an absolute value, since the three
+  // formats never shared one base to begin with. Default 0 changes nothing on upgrade.
+  if(typeof t.nameLineHeight!=='number') t.nameLineHeight=0;
+  t.nameLineHeight=Math.max(-30,Math.min(30,t.nameLineHeight));
+  // Section headings: weight/capitalise/letter-spacing never had controls — h2 was always
+  // regular weight, never capitalised, at each format's own hardcoded tracking. Defaults
+  // match that exactly, so nobody's site changes on upgrade.
+  if(!['regular','bold'].includes(t.headWeight)) t.headWeight='regular';
+  if(typeof t.headCaps!=='boolean') t.headCaps=false;
+  if(typeof t.headLetterSpacing!=='number') t.headLetterSpacing=0;
+  t.headLetterSpacing=Math.max(-5,Math.min(20,t.headLetterSpacing));
+  // Body text: line spacing, paragraph spacing and measure were hardcoded (1.7, 16px, 60ch).
+  if(typeof t.lineHeight!=='number') t.lineHeight=170;
+  t.lineHeight=Math.max(120,Math.min(220,t.lineHeight));
+  if(typeof t.paraSpacing!=='number') t.paraSpacing=16;
+  t.paraSpacing=Math.max(0,Math.min(48,t.paraSpacing));
+  if(typeof t.measure!=='number') t.measure=60;
+  t.measure=Math.max(24,Math.min(90,t.measure));
+  // Spacing & Layout: an optional, separate set of values for phone screens. Off by default
+  // — the same gap/padding apply everywhere until a couple turns this on.
+  if(typeof t.mobileCustom!=='boolean') t.mobileCustom=false;
+  if(typeof t.mobileGap!=='number') t.mobileGap=t.gap;
+  if(typeof t.mobilePadding!=='number') t.mobilePadding=t.secpad;
+  // Buttons: font used to silently inherit bodyFont with no override; text case didn't
+  // exist as a setting, but the CTA button has always been rendered uppercase — default
+  // true so nobody's button changes case on upgrade.
+  if(!t.btnFont) t.btnFont=t.bodyFont;
+  if(typeof t.btnUppercase!=='boolean') t.btnUppercase=true;
+  // Section Style: divider and border between/around sections didn't exist.
+  if(!['none','line','ornamental'].includes(t.sectionDivider)) t.sectionDivider='none';
+  if(typeof t.sectionBorder!=='boolean') t.sectionBorder=false;
   // v129: the Save-the-date button. `btnStyle` is how it is drawn; `button` is its colour —
   // a colour that has existed in every preset since v120 and was rendered by NOTHING.
   if(WB_BTN_STYLES.indexOf(t.btnStyle)<0) t.btnStyle='outline';
@@ -218,6 +372,11 @@ function _wbSite(){
   if(t.shadow==='soft') t.shadow=33; else if(t.shadow==='lifted') t.shadow=66; else if(typeof t.shadow!=='number') t.shadow=0; else t.shadow=Math.max(0,Math.min(100,t.shadow));
   if(t.cardStyle==='bordered') t.cardStyle=33; else if(t.cardStyle==='bevel') t.cardStyle=66; else if(typeof t.cardStyle!=='number') t.cardStyle=0; else t.cardStyle=Math.max(0,Math.min(100,t.cardStyle));
   if(!['modern','editorial','magazine','atelier'].includes(t.format)) t.format='modern';
+  // Capitalising the couple's names used to be baked into the magazine format's masthead
+  // only, with no way to turn it off there or on anywhere else. Now it's one toggle that
+  // works the same for every format; existing sites default to whatever they already
+  // looked like (on for magazine, off everywhere else) so nobody's site changes on upgrade.
+  if(typeof t.nameCaps!=='boolean') t.nameCaps = (t.format==='magazine');
   t.rsvpMode='modal';
   if(!['thin','medium','bold'].includes(t.btnBorder)) t.btnBorder='medium';
   if(!['center','left','right'].includes(t.align)) t.align='center';
@@ -303,6 +462,15 @@ async function _wbSaveSlug(val){
   function _setMsg(text, color){
     if(msg){ msg.textContent=text; msg.style.color=color||'var(--muted)'; }
   }
+  // Reserved — init.js's boot-time hash router checks these before it ever looks for a
+  // matching wedding-site slug, so a couple claiming one of these would make their own
+  // site permanently unreachable at that link with no error shown to them.
+  const RESERVED_SLUGS=new Set(['auth','faq','contact','signup','login','register','pricing','features','hero','about','library','terms']);
+  if(RESERVED_SLUGS.has(slug)){
+    _setMsg('That link is reserved. Please try a different one.','var(--red)');
+    if(inp) inp.value = _wbSite().slug;
+    return;
+  }
   // Uniqueness check — only when signed in and slug changed
   const currentSlug = _wbSite().slug;
   if(_sbSession && slug !== currentSlug){
@@ -386,6 +554,17 @@ function _wbLayout(key){
   // is somehow now structured (or a stale STATE carries justify on Details), fall back
   // rather than writing a CSS class that means nothing.
   if(l.body==='justify' && !_wbIsProse(key)) l.body='left';
+  // Per-section "use global theme settings" replaces the old theme-wide alignGlobal/
+  // globalWidth toggles. Those only ever hid the per-section editor controls — the stored
+  // per-section values kept being applied to the live site underneath regardless of
+  // whether the toggle was on. A section that was never actually customised (still sitting
+  // at the plain defaults set above) starts on global; one with a real divergence (a
+  // Left/Right heading align, a non-left body align, or a width moved off Page) keeps its
+  // own setting, so nobody's site changes on upgrade.
+  if(typeof l.useGlobal!=='boolean'){
+    const customized = l.align==='left' || l.align==='right' || l.align==='center' || ['center','right','justify'].includes(l.body) || (l.bg && l.bg!=='page');
+    l.useGlobal = !customized;
+  }
   return l;
 }
 
@@ -417,7 +596,8 @@ function _wbHasBody(key){ return WB_NO_BODY.indexOf(key)<0; }
 function _wbCouple(){
   const e = STATE.event||{};
   const a = (e.partner1||'').trim(), b = (e.partner2||'').trim();
-  return (a&&b) ? (a+' & '+b) : (a||b||'Our Wedding');
+  const sep = ((_wbSite()||{}).theme||{}).nameSep || '&';
+  return (a&&b) ? (a+' '+sep+' '+b) : (a||b||'Our Wedding');
 }
 // Days until the wedding. Null when no date is set.
 function _wbDaysLeft(){
@@ -443,25 +623,42 @@ function _wbWebsiteItems(){
   tls.forEach(t=>items.push(...(t.items||[])));
   return items;
 }
-// Gallery images: inspo items OR gallery-uploaded photos the user has picked, IN the order
-// of w.gallery (so a future reorder is honoured). Each resolves to an object carrying `image`.
+// Gallery images: inspo items, gallery-uploaded photos, or stock library photos the user
+// has picked, IN the order of w.gallery (so a future reorder is honoured). Each resolves to
+// an object carrying `image`. A stock photo's "id" is just its own path — there's no record
+// of it anywhere else to look up, so it resolves to itself.
+//
+// Two identifier schemes can show up for an INSPO photo specifically: Gallery's own picker
+// has always stored the Inspiration item's own id (i.id); the generic "Add an image"
+// chooser other sections use (now shared with Gallery's own "Add photos", so the same
+// multi-select grid serves both) pushes the photo's media id (i.image) instead — a scheme
+// mismatch, not a bug in either path on its own. Resolve by whichever one is actually
+// stored, and normalise the result's own id to that same value, or removing/reordering
+// this entry would look up a value w.gallery never held.
 function _wbGalleryItems(){
   const picked = _wbSite().gallery;
-  const inspo = (STATE.inspo&&STATE.inspo.items?STATE.inspo.items:[]);
-  const ups   = _wbSite().galleryUploads||[];
-  const byId={};
-  inspo.forEach(i=>{ if(i.image) byId[i.id]=i; });
-  ups.forEach(u=>{ if(u.image) byId[u.id]=u; });
-  return picked.map(id=>byId[id]).filter(Boolean);
+  const byId={}, byImage={};
+  // Carries src ('inspo'/'upload'/'stock') and, for uploads, inInspo — the gallery editor's
+  // own display grid needs those to show the right badge on each photo it's already picked.
+  _wbGalleryPickable().forEach(it=>{
+    byId[it.id]=it;
+    if(it.src==='inspo' && it.image) byImage[it.image]=it;
+  });
+  return picked.map(id=>{
+    const it = byId[id] || byImage[id];
+    return it ? Object.assign({}, it, {id}) : null;
+  }).filter(Boolean);
 }
-// All photos available to pick in the Gallery editor: inspiration photos + gallery uploads.
-// Uploads first so a freshly-added photo is easy to find at the top.
+// All photos available to pick in the Gallery editor: inspiration photos, gallery uploads,
+// and the stock library. Uploads first so a freshly-added photo is easy to find at the top;
+// stock last, since the couple's own photos are the ones they're most likely looking for.
 function _wbGalleryPickable(){
   const inspo = (STATE.inspo&&STATE.inspo.items?STATE.inspo.items:[]).filter(i=>i.image)
                  .map(i=>({id:i.id, image:i.image, title:i.title||'', src:'inspo'}));
   const ups   = (_wbSite().galleryUploads||[]).filter(u=>u.image)
                  .map(u=>({id:u.id, image:u.image, title:'', src:'upload', inInspo:_wbUploadInInspo(u)}));
-  return ups.concat(inspo);
+  const stock = WB_STOCK_HEROES.map(path=>({id:path, image:path, title:'', src:'stock'}));
+  return ups.concat(inspo, stock);
 }
 // Has this uploaded photo already been promoted into Inspiration? (matched by mediaId)
 function _wbUploadInInspo(u){
@@ -676,10 +873,16 @@ function renderWebsite(c, actions){
     </div>`;
   }).join('');
 
+  // Desktop-only: the user can drag the handle below to narrow this column and give the
+  // preview more room (or widen it back). Persisted width, clamped to a sane range; below
+  // the grid breakpoint the shell isn't a grid at all, so there's nothing to apply this to.
+  const _wbListW = STATE.settings && STATE.settings.wbListW;
+  const _wbShellStyle = (_wbListW && window.innerWidth>=1100) ? ` style="grid-template-columns:${_wbListW}px minmax(0,1fr) 360px"` : '';
+
   c.innerHTML = `<div class="wb-intro" style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-bottom:14px">
     Your site reads from the planner — change a detail there and it changes here. Drag to reorder, tap a section to edit.
   </div>
-  <div class="wb-shell${_wbStripOpen?'':' wb-strip-shut'}">
+  <div class="wb-shell${_wbStripOpen?'':' wb-strip-shut'}"${_wbShellStyle}>
     <div class="wb-list" style="background:var(--cream);border:1px solid var(--border);border-radius:14px;overflow:hidden">
       ${publishRow}${themeRow}${rows}
       <div style="padding:10px 12px;text-align:center;border-top:1px solid var(--border)">
@@ -688,6 +891,7 @@ function renderWebsite(c, actions){
         </button>
       </div>
     </div>
+    ${window.innerWidth>=1100?`<div id="wb-panel-resize" class="wb-panel-resize" style="left:${(_wbListW||300)+10}px" title="Drag to resize"><span class="floor-panel-resize-grip"></span></div>`:''}
     <div class="wb-pane">
       <div class="wb-strip-bar" onclick="_wbStripToggle()" aria-expanded="${_wbStripOpen?'true':'false'}">
         <span style="display:flex;align-items:center;gap:7px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Preview</span>
@@ -710,6 +914,42 @@ function renderWebsite(c, actions){
     </div>
   </div>`;
   _wbLivePaint();
+  const _rh=document.getElementById('wb-panel-resize');
+  if(_rh) _rh.addEventListener('pointerdown',_wbPanelResizeDown);
+  if(!_wbPanelDocWired){
+    document.addEventListener('pointermove',_wbPanelResizeMove);
+    document.addEventListener('pointerup',_wbPanelResizeUp);
+    document.addEventListener('pointercancel',_wbPanelResizeUp);
+    _wbPanelDocWired=true;
+  }
+}
+// Desktop-only drag handle (see .wb-panel-resize in css/app.css) that lets the section-list
+// column give the preview more room, or take more of its own back. Mirrors the pattern used
+// for the seating-plan floorplan resize (_floorPanelResizeDown/Move/Up): clamp, live-patch
+// during drag, persist on release.
+let _wbPanelDrag=null, _wbPanelDocWired=false;
+const WB_LIST_MIN=220, WB_LIST_MAX=420;
+function _wbPanelResizeDown(e){
+  const col=document.querySelector('.wb-list'); if(!col) return;
+  _wbPanelDrag={ startX:e.clientX, startW:col.offsetWidth };
+  document.getElementById('wb-panel-resize').classList.add('dragging');
+  try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(_){}
+  e.preventDefault();
+}
+function _wbPanelResizeMove(e){
+  if(!_wbPanelDrag) return;
+  const shell=document.querySelector('.wb-shell'); const handle=document.getElementById('wb-panel-resize');
+  if(!shell||!handle) return;
+  const w=Math.max(WB_LIST_MIN, Math.min(WB_LIST_MAX, _wbPanelDrag.startW + (e.clientX - _wbPanelDrag.startX)));
+  shell.style.gridTemplateColumns=`${w}px minmax(0,1fr) 360px`;
+  handle.style.left=(w+10)+'px';
+}
+function _wbPanelResizeUp(e){
+  if(!_wbPanelDrag) return;
+  const col=document.querySelector('.wb-list');
+  if(col){ if(!STATE.settings) STATE.settings={}; STATE.settings.wbListW=Math.round(col.offsetWidth); saveToStorage(); }
+  _wbPanelDrag=null;
+  const h=document.getElementById('wb-panel-resize'); if(h) h.classList.remove('dragging');
 }
 
 // Repaint the sticky desktop pane. The iframe only exists above 1100px, so this is a
@@ -886,10 +1126,15 @@ function _wbDragEnd(e){
 }
 
 // ── Theme panel: live specimen on top, role assignment below ──
-let _wbThemeSnapshot = null;
-let _wbHomeSnapshot  = null;
 let _wbLiveViewMode = 'desktop';
-let _wbPanelSaved = false;    // true after explicit Save click since panel open
+let _wbPanelSaved = false;      // true after explicit Save click since panel open (drives the "✓ Saved" indicator)
+// The whole website-builder object as it was the moment the current panel opened. Almost
+// every control in this editor already writes to storage the instant it's clicked — Save
+// is mostly a confidence ritual, not a real commit gate — so this snapshot, not a per-field
+// dirty flag, is what answers "would closing now actually lose something": diff it against
+// the live object. It also doubles as the one real "undo": reverting to it is exactly what
+// "Close without saving" does.
+let _wbPanelSnapshot = null;
 let _wbConfirmCbs = null;     // callbacks for the confirm overlay
 function _wbViewSet(mode){
   _wbLiveViewMode=mode;
@@ -912,45 +1157,403 @@ function _wbTogglePublish(){
 }
 function openWbTheme(){
   _wbLiveFocusOff();
+  // The Preview specimen renders the couple's actual fonts immediately, but the Google
+  // Fonts stylesheet itself was only ever loaded once a font PICKER was opened — so on
+  // first opening the panel, anything other than a system font (Pinyon Script, say)
+  // silently fell back to the browser's default until a picker happened to load it.
+  // Load it here too, before the specimen is built below.
+  _wbEnsureGoogleFontsLoaded();
   document.querySelectorAll('.wb-row.wb-selected,.wb-theme-row.wb-selected').forEach(r=>r.classList.remove('wb-selected'));
   document.querySelector('.wb-theme-row')?.classList.add('wb-selected');
-  _wbThemeSnapshot = JSON.stringify(_wbSite().theme);
   _wbPanel('Theme', _wbThemeBody(),
     `<div style="display:flex;gap:8px">
-       <button class="btn btn-outline btn-sm" style="flex:1" onclick="_wbThemeCancel()">Cancel</button>
+       <button class="btn btn-outline btn-sm" style="flex:1" onclick="_wbPanelClose()">Close</button>
        <button class="btn btn-primary btn-sm" style="flex:1" onclick="_wbSectionSave()">Save</button>
      </div>`);
 }
-function _wbThemeCancel(){
-  if(_wbThemeSnapshot){
-    try{
-      const w=_wbSite();
-      w.theme=JSON.parse(_wbThemeSnapshot);
-      saveToStorage();
-      _wbLivePaint();
-    }catch(e){}
-    _wbThemeSnapshot=null;
-  }
-  _wbClosePanel();
-}
 let _wbThemeTab = 'colour';
 function _wbSetThemeTab(t){ _wbThemeTab=t; _wbRepaintTheme(); }
+// Which Type-tab groups are expanded — session-local UI state, not saved with the site.
+// Couple's Names starts open; everything else starts collapsed.
+let _wbTypeOpen = {names:true};
+function _wbToggleTypeGroup(id){ _wbTypeOpen[id]=!_wbTypeOpen[id]; _wbRepaintTheme(); }
+function _wbTypeGroup(id, label, iconSvg, innerHtml){
+  const open = !!_wbTypeOpen[id];
+  return `<div style="border:1px solid var(--border);border-radius:11px;margin-bottom:9px;overflow:hidden">
+    <button type="button" onclick="_wbToggleTypeGroup('${id}')" style="width:100%;display:flex;align-items:center;gap:11px;padding:12px 13px;background:var(--surface);border:none;cursor:pointer;text-align:left;font-family:inherit">
+      <span style="flex-shrink:0;color:var(--gold-deep);display:flex">${iconSvg}</span>
+      <span style="flex:1;min-width:0;font-size:13.5px;font-weight:600;color:var(--ink)">${label}</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;color:var(--muted);transform:rotate(${open?180:0}deg)"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+    ${open?`<div style="padding:15px 14px 16px;display:flex;flex-direction:column;gap:14px">${innerHtml}</div>`:''}
+  </div>`;
+}
+// Couple's names: a custom separator reveals a text input. Bypasses _wbSet()'s full
+// _wbRepaintTheme() on every keystroke — same reason _wbCss() does — a repaint mid-type
+// would steal focus.
+function _wbNameSepCustom(){
+  const t=_wbSite().theme;
+  if(t.nameSep==='&'||t.nameSep==='and') _wbSet('nameSep','');
+}
+function _wbNameSepInput(v){
+  _wbSite().theme.nameSep=v;
+  saveToStorage();
+  _wbLiveSoon();
+  const sp=document.getElementById('wb-spec-name');
+  if(sp) sp.textContent=_wbCouple();
+}
+function _wbTypeTabHtml(t){
+  const sepCustom = !['&','and'].includes(t.nameSep);
+  return _wbTypeGroup('names', "Couple's Names",
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 1 0-7.8 7.8l1 1L12 21l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.6z"/></svg>',
+    `<div class="form-group" style="margin-bottom:0">
+      <label class="form-label">Couple's names font</label>
+      ${_wbFontPickerHtml('nameFont')}
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:7px">Alignment</div>
+      <span class="inv-seg">
+        <button type="button" class="${t.nameAlign==='left'?'active':''}" onclick="_wbSet('nameAlign','left')">Left</button>
+        <button type="button" class="${(t.nameAlign||'center')==='center'?'active':''}" onclick="_wbSet('nameAlign','center')">Centre</button>
+        <button type="button" class="${t.nameAlign==='right'?'active':''}" onclick="_wbSet('nameAlign','right')">Right</button>
+      </span>
+    </div>
+    <div class="dark-toggle-row">
+      <div class="wb-slot-lbl" style="margin-bottom:0">Capitalise couple's names</div>
+      <label class="toggle-switch">
+        <input type="checkbox" ${t.nameCaps?'checked':''} onchange="_wbSet('nameCaps',this.checked)"/>
+        <div class="toggle-track"></div>
+      </label>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:7px">Separator between names</div>
+      <span class="inv-seg">
+        <button type="button" class="${t.nameSep==='&'?'active':''}" onclick="_wbSet('nameSep','&')">&amp;</button>
+        <button type="button" class="${t.nameSep==='and'?'active':''}" onclick="_wbSet('nameSep','and')">and</button>
+        <button type="button" class="${sepCustom?'active':''}" onclick="_wbNameSepCustom()">Custom</button>
+      </span>
+      ${sepCustom?`<input class="form-input" value="${_escHtml(t.nameSep||'')}" oninput="_wbNameSepInput(this.value)" placeholder="e.g. +" style="margin-top:8px;font-size:12.5px"/>`:''}
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Couple's names size · ${t.nameScale}%</div>
+      <input type="range" min="20" max="200" step="5" value="${t.nameScale}" oninput="_wbNum('nameScale',this.value)" style="width:100%;accent-color:var(--gold)"/>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Name letter-spacing · ${t.nameLetterSpacing>0?'+':''}${t.nameLetterSpacing}</div>
+      <input type="range" min="-5" max="20" step="1" value="${t.nameLetterSpacing}" oninput="_wbNum('nameLetterSpacing',this.value)" style="width:100%;accent-color:var(--gold)"/>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Name line spacing · ${t.nameLineHeight>0?'+':''}${t.nameLineHeight}</div>
+      <input type="range" min="-30" max="30" step="5" value="${t.nameLineHeight}" oninput="_wbNum('nameLineHeight',this.value)" style="width:100%;accent-color:var(--gold)"/>
+    </div>`
+  ) + _wbTypeGroup('headings', 'Headings',
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>',
+    `<div class="form-group" style="margin-bottom:0">
+      <label class="form-label">Section heading font</label>
+      ${_wbFontPickerHtml('headFont')}
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Heading size · ${t.headScale}%</div>
+      <input type="range" min="20" max="200" step="5" value="${t.headScale}" oninput="_wbNum('headScale',this.value)" style="width:100%;accent-color:var(--gold)"/>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:7px">Alignment</div>
+      <span class="inv-seg">
+        <button type="button" class="${t.align==='left'?'active':''}" onclick="_wbSet('align','left')">Left</button>
+        <button type="button" class="${t.align==='center'?'active':''}" onclick="_wbSet('align','center')">Centre</button>
+        <button type="button" class="${t.align==='right'?'active':''}" onclick="_wbSet('align','right')">Right</button>
+      </span>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:7px">Weight</div>
+      <span class="inv-seg">
+        <button type="button" class="${(t.headWeight||'regular')==='regular'?'active':''}" onclick="_wbSet('headWeight','regular')">Regular</button>
+        <button type="button" class="${t.headWeight==='bold'?'active':''}" onclick="_wbSet('headWeight','bold')">Bold</button>
+      </span>
+    </div>
+    <div class="dark-toggle-row">
+      <div class="wb-slot-lbl" style="margin-bottom:0">Capitalise section headings</div>
+      <label class="toggle-switch">
+        <input type="checkbox" ${t.headCaps?'checked':''} onchange="_wbSet('headCaps',this.checked)"/>
+        <div class="toggle-track"></div>
+      </label>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Heading letter-spacing · ${t.headLetterSpacing>0?'+':''}${t.headLetterSpacing}</div>
+      <input type="range" min="-5" max="20" step="1" value="${t.headLetterSpacing}" oninput="_wbNum('headLetterSpacing',this.value)" style="width:100%;accent-color:var(--gold)"/>
+    </div>`
+  ) + _wbTypeGroup('body', 'Body Text',
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="14" y2="18"/></svg>',
+    `<div class="form-group" style="margin-bottom:0">
+      <label class="form-label">Body font</label>
+      ${_wbFontPickerHtml('bodyFont')}
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Section text size · ${t.secBodyScale}%</div>
+      <input type="range" min="20" max="200" step="5" value="${t.secBodyScale}" oninput="_wbNum('secBodyScale',this.value)" style="width:100%;accent-color:var(--gold)"/>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:7px">Alignment</div>
+      <span class="inv-seg">
+        <button type="button" class="${(t.bodyAlign||'left')==='left'?'active':''}" onclick="_wbSet('bodyAlign','left')">Left</button>
+        <button type="button" class="${t.bodyAlign==='center'?'active':''}" onclick="_wbSet('bodyAlign','center')">Centre</button>
+        <button type="button" class="${t.bodyAlign==='right'?'active':''}" onclick="_wbSet('bodyAlign','right')">Right</button>
+        <button type="button" class="${t.bodyAlign==='justify'?'active':''}" onclick="_wbSet('bodyAlign','justify')">Justify</button>
+      </span>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Line spacing · ${(t.lineHeight/100).toFixed(2)}</div>
+      <input type="range" min="120" max="220" step="5" value="${t.lineHeight}" oninput="_wbNum('lineHeight',this.value)" style="width:100%;accent-color:var(--gold)"/>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Paragraph spacing · ${t.paraSpacing} px</div>
+      <input type="range" min="0" max="48" step="2" value="${t.paraSpacing}" oninput="_wbNum('paraSpacing',this.value)" style="width:100%;accent-color:var(--gold)"/>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Measure (line width) · ${t.measure} ch</div>
+      <input type="range" min="24" max="90" step="2" value="${t.measure}" oninput="_wbNum('measure',this.value)" style="width:100%;accent-color:var(--gold)"/>
+    </div>`
+  ) + _wbTypeGroup('other', 'Other Text',
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>',
+    `<div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Base text size · ${t.bodyScale}%</div>
+      <input type="range" min="20" max="200" step="5" value="${t.bodyScale}" oninput="_wbNum('bodyScale',this.value)" style="width:100%;accent-color:var(--gold)"/>
+      <div style="font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.4">The site's default — anything below that isn't given its own value inherits this.</div>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Navigation text size · ${t.navScale}%</div>
+      <input type="range" min="20" max="200" step="5" value="${t.navScale}" oninput="_wbNum('navScale',this.value)" style="width:100%;accent-color:var(--gold)"/>
+      <div style="font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.4">Nav links, the nav icon, and your names in the sidebar menu.</div>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Labels &amp; eyebrows · ${t.labelScale}%</div>
+      <input type="range" min="20" max="200" step="5" value="${t.labelScale}" oninput="_wbNum('labelScale',this.value)" style="width:100%;accent-color:var(--gold)"/>
+      <div style="font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.4">Small uppercase labels above headings, date and time labels, wishing well pay labels.</div>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Links text size · ${t.linkScale}%</div>
+      <input type="range" min="20" max="200" step="5" value="${t.linkScale}" oninput="_wbNum('linkScale',this.value)" style="width:100%;accent-color:var(--gold)"/>
+      <div style="font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.4">Map link, accommodation links, video caption link, external store link.</div>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Footer text size · ${t.footerScale}%</div>
+      <input type="range" min="20" max="200" step="5" value="${t.footerScale}" oninput="_wbNum('footerScale',this.value)" style="width:100%;accent-color:var(--gold)"/>
+      <div style="font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.4">The footer line only — the "Made with Union Vault" badge keeps its own fixed size.</div>
+    </div>`
+  ) + _wbTypeGroup('spacing', 'Spacing &amp; Layout',
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+    `<div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Spacing · ${t.space<95?'Snug':(t.space>105?'Airy':'Normal')}</div>
+      <input type="range" min="70" max="140" step="10" value="${t.space}" oninput="_wbNum('space',this.value)" style="width:100%;accent-color:var(--gold)"/>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Section gap · ${t.gap} px</div>
+      <input type="range" min="0" max="100" step="4" value="${t.gap}" oninput="_wbNum('gap',this.value)" style="width:100%;accent-color:var(--gold)"/>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px"><span>Touching</span><span>100 px apart</span></div>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Section padding - vertical · ${t.secpad!=null?t.secpad:52} px</div>
+      <input type="range" min="0" max="200" step="4" value="${t.secpad!=null?t.secpad:52}" oninput="_wbNum('secpad',this.value)" style="width:100%;accent-color:var(--gold)"/>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px"><span>No padding</span><span>200 px</span></div>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Section padding - horizontal · ${t.secpadH!=null?t.secpadH:24} px</div>
+      <input type="range" min="0" max="100" step="4" value="${t.secpadH!=null?t.secpadH:24}" oninput="_wbNum('secpadH',this.value)" style="width:100%;accent-color:var(--gold)"/>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px"><span>No padding</span><span>100 px</span></div>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Section width · ${t.maxWidth||720} px</div>
+      <input type="range" min="600" max="1400" step="50" value="${t.maxWidth||720}" oninput="_wbNum('maxWidth',this.value)" style="width:100%;accent-color:var(--gold)"/>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px"><span>Narrow · 600</span><span>1400 · Wide</span></div>
+    </div>
+    <div class="dark-toggle-row" style="padding-top:12px;border-top:1px dashed var(--border)">
+      <div class="wb-slot-lbl" style="margin-bottom:0">Customise for mobile</div>
+      <label class="toggle-switch">
+        <input type="checkbox" ${t.mobileCustom?'checked':''} onchange="_wbSet('mobileCustom',this.checked)"/>
+        <div class="toggle-track"></div>
+      </label>
+    </div>
+    ${t.mobileCustom?`<div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Mobile section gap · ${t.mobileGap} px</div>
+      <input type="range" min="0" max="100" step="4" value="${t.mobileGap}" oninput="_wbNum('mobileGap',this.value)" style="width:100%;accent-color:var(--gold)"/>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Mobile section padding · ${t.mobilePadding} px</div>
+      <input type="range" min="0" max="200" step="4" value="${t.mobilePadding}" oninput="_wbNum('mobilePadding',this.value)" style="width:100%;accent-color:var(--gold)"/>
+    </div>`:''}`
+  ) + _wbTypeGroup('buttons', 'Buttons',
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="4"/></svg>',
+    `<div class="form-group" style="margin-bottom:0">
+      <label class="form-label">Button font</label>
+      ${_wbFontPickerHtml('btnFont')}
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Button shape</div>
+      <span class="inv-seg">
+        ${Object.keys(WB_CORNERS).map(c=>`<button type="button" class="${t.corners===c?'active':''}" onclick="_wbCorners('${c}')">${c.charAt(0).toUpperCase()+c.slice(1)}</button>`).join('')}
+      </span>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Button style</div>
+      <span class="inv-seg" style="margin-bottom:8px">
+        <button type="button" class="${t.btnStyle==='outline'?'active':''}" onclick="_wbBtnStyle('outline')">Outline</button>
+        <button type="button" class="${t.btnStyle==='filled'?'active':''}" onclick="_wbBtnStyle('filled')">Filled</button>
+        <button type="button" class="${t.btnStyle==='soft'?'active':''}" onclick="_wbBtnStyle('soft')">Soft</button>
+      </span>
+      <div class="wb-blk-hint">Its colour is the <b>Button</b> swatch on the Colours tab.</div>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Button size</div>
+      <span class="inv-seg">
+        <button type="button" class="${t.btnSize==='sm'?'active':''}" onclick="_wbSet('btnSize','sm')">S</button>
+        <button type="button" class="${t.btnSize==='md'?'active':''}" onclick="_wbSet('btnSize','md')">M</button>
+        <button type="button" class="${t.btnSize==='lg'?'active':''}" onclick="_wbSet('btnSize','lg')">L</button>
+      </span>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Button weight</div>
+      <span class="inv-seg">
+        <button type="button" class="${t.btnBorder==='thin'?'active':''}" onclick="_wbSet('btnBorder','thin')">Thin</button>
+        <button type="button" class="${t.btnBorder==='medium'?'active':''}" onclick="_wbSet('btnBorder','medium')">Medium</button>
+        <button type="button" class="${t.btnBorder==='bold'?'active':''}" onclick="_wbSet('btnBorder','bold')">Bold</button>
+      </span>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Text case</div>
+      <span class="inv-seg">
+        <button type="button" class="${t.btnUppercase===false?'active':''}" onclick="_wbSet('btnUppercase',false)">Normal</button>
+        <button type="button" class="${t.btnUppercase!==false?'active':''}" onclick="_wbSet('btnUppercase',true)">Uppercase</button>
+      </span>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Button shadow</div>
+      <span class="inv-seg">
+        <button type="button" class="${t.btnShadow==='none'?'active':''}" onclick="_wbSet('btnShadow','none')">None</button>
+        <button type="button" class="${t.btnShadow==='soft'?'active':''}" onclick="_wbSet('btnShadow','soft')">Soft</button>
+        <button type="button" class="${t.btnShadow==='strong'?'active':''}" onclick="_wbSet('btnShadow','strong')">Strong</button>
+      </span>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Button bevel</div>
+      <span class="inv-seg">
+        <button type="button" class="${!t.btnBevel?'active':''}" onclick="_wbSet('btnBevel',false)">Off</button>
+        <button type="button" class="${t.btnBevel?'active':''}" onclick="_wbSet('btnBevel',true)">On</button>
+      </span>
+    </div>`
+  ) + _wbTypeGroup('section', 'Section Style',
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>',
+    `<div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Section shadow · ${t.shadow||0}</div>
+      <input type="range" min="0" max="100" step="1" value="${t.shadow||0}" oninput="_wbNum('shadow',this.value)" style="width:100%;accent-color:var(--gold)"/>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px"><span>None</span><span>Soft</span><span>Lifted</span><span>Deep</span></div>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:6px">Card edge · ${t.cardStyle||0}</div>
+      <input type="range" min="0" max="100" step="1" value="${t.cardStyle||0}" oninput="_wbNum('cardStyle',this.value)" style="width:100%;accent-color:var(--gold)"/>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px"><span>Flat</span><span>Soft</span><span>Round</span><span>Curved</span></div>
+    </div>
+    <div>
+      <div class="wb-slot-lbl" style="margin-bottom:7px">Divider between sections</div>
+      <span class="inv-seg">
+        <button type="button" class="${(t.sectionDivider||'none')==='none'?'active':''}" onclick="_wbSet('sectionDivider','none')">None</button>
+        <button type="button" class="${t.sectionDivider==='line'?'active':''}" onclick="_wbSet('sectionDivider','line')">Line</button>
+        <button type="button" class="${t.sectionDivider==='ornamental'?'active':''}" onclick="_wbSet('sectionDivider','ornamental')">Ornamental</button>
+      </span>
+    </div>
+    <div class="dark-toggle-row">
+      <div class="wb-slot-lbl" style="margin-bottom:0">Section border</div>
+      <label class="toggle-switch">
+        <input type="checkbox" ${t.sectionBorder?'checked':''} onchange="_wbSet('sectionBorder',this.checked)"/>
+        <div class="toggle-track"></div>
+      </label>
+    </div>`
+  );
+}
+// Preview pin — in-memory only (like _wbThemeTab above), not saved: it's a convenience for
+// this editing session, not a property of the site. A straight class toggle + icon swap
+// in place, same as the rest of this panel's small live patches — no need to rebuild the
+// specimen, which _wbRepaintTheme() already leaves untouched on every other change.
+let _wbPreviewPinned = false;
+function _wbTogglePreviewPin(){
+  _wbPreviewPinned = !_wbPreviewPinned;
+  const wrap=document.getElementById('wb-spec-pinwrap');
+  if(wrap) wrap.classList.toggle('pinned', _wbPreviewPinned);
+  const btn=document.getElementById('wb-spec-pin-btn');
+  if(btn){
+    btn.classList.toggle('on', _wbPreviewPinned);
+    btn.title = _wbPreviewPinned ? 'Unpin preview' : 'Keep preview visible while scrolling';
+    const svg=btn.querySelector('svg');
+    if(svg) svg.setAttribute('fill', _wbPreviewPinned ? 'currentColor' : 'none');
+  }
+}
+// Spacing (t.space) is a global whitespace multiplier on the real site (the sp() helper,
+// applied to nearly every padding/margin/gap in the stylesheet) — the Preview card's own
+// gaps need the same multiplier, or the Spacing slider visibly does nothing in it even
+// though it's reshaping the whole real site.
+function _wbSpecSp(n,t){ return Math.round(n*((t.space||100)/100)); }
+// Section padding, scaled down for the compact card — the real site's own padding
+// (52px/24px by default) is sized for a 720px+ section, not a ~380px preview card.
+// 30% keeps the proportions readable while still visibly responding to the sliders.
+function _wbSpecSecPad(t){
+  const v=Math.max(4,Math.round((t.secpad!=null?t.secpad:52)*0.3));
+  const h=Math.max(4,Math.round((t.secpadH!=null?t.secpadH:24)*0.3));
+  return v+'px '+h+'px';
+}
+// Section shadow / Card edge: the exact formulas _wbBuildSite() uses for a real section,
+// applied to the specimen's own card. Both default to 0 (flat, no shadow) on a fresh
+// theme — the card used to always show a fixed rounded/shadowed look regardless, so a
+// new site's preview looked nicer than what guests actually saw.
+function _wbSpecCardStyle(t){
+  const sv=typeof t.shadow==='number'?Math.max(0,Math.min(100,t.shadow)):0;
+  const cv=typeof t.cardStyle==='number'?Math.max(0,Math.min(100,t.cardStyle)):0;
+  const shadow=sv>0?`0 ${Math.round(sv/100*10)}px ${Math.round(sv/100*34)}px rgba(0,0,0,${(sv/100*0.32).toFixed(3)})`:'none';
+  const radius=Math.max(4,Math.round(cv/100*14));
+  const border=cv>0?`1px solid rgba(0,0,0,${(cv/100*0.12).toFixed(3)})`:'1px solid rgba(0,0,0,.08)';
+  return `border-radius:${radius}px;overflow:hidden;border:${border};box-shadow:${shadow}`;
+}
+// Button: style/size/weight/shadow/bevel at the specimen's own small scale, mirroring the
+// real site's BTN/btnPad/btnFs/btnShadFull formulas closely enough to actually preview them.
+function _wbSpecBtnStyle(t){
+  const c=t.button;
+  const bw=t.btnBorder==='thin'?'1px':t.btnBorder==='bold'?'3px':'2px';
+  const base=t.btnStyle==='filled'?`background:${c};border:${bw} solid ${c};color:${_wbInk(c)}`
+    :t.btnStyle==='soft'?`background:${c}1A;border:${bw} solid ${c};color:${c}`
+    :`background:transparent;border:${bw} solid ${c};color:${c}`;
+  const pad=t.btnSize==='sm'?'5px 12px':t.btnSize==='lg'?'9px 24px':'7px 18px';
+  const fs=t.btnSize==='sm'?9:t.btnSize==='lg'?12:11;
+  const shadow=t.btnShadow==='soft'?'0 2px 8px rgba(0,0,0,.14)':t.btnShadow==='strong'?'0 3px 14px rgba(0,0,0,.28)':'none';
+  const bevel=t.btnBevel?'inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.12)':'none';
+  const shadowFull=[shadow,bevel].filter(x=>x!=='none').join(',')||'none';
+  return `display:inline-block;font-family:${t.btnFont||t.bodyFont};font-size:${fs}px;padding:${pad};border-radius:${WB_CORNERS[t.corners]||WB_CORNERS.round};text-transform:${t.btnUppercase===false?'none':'uppercase'};box-shadow:${shadowFull};${base}`;
+}
 
 function _wbThemeBody(){
   const w=_wbSite(), t=w.theme;
   const pal = (STATE.inspo && Array.isArray(STATE.inspo.colors)) ? STATE.inspo.colors : [];
 
-  const specimen = `<div style="margin-bottom:14px">
-      <div style="font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:7px">Preview</div>
-      <div style="border-radius:12px;overflow:hidden;border:1px solid rgba(0,0,0,.12);box-shadow:0 2px 14px rgba(0,0,0,.1)">
-        <div id="wb-spec-hero" style="background:${_escHtml(t.page)};padding:24px 16px;text-align:center">
-          <div id="wb-spec-name" style="font-family:${t.headFont};font-size:${Math.round(26*(t.headScale||t.scale||100)/100)}px;color:${_escHtml(t.heading)};margin-bottom:3px">${_escHtml(_wbCouple())}</div>
-          <div style="font-family:${t.bodyFont};font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:${_escHtml(t.accent)};margin-bottom:12px">${(STATE.event||{}).date?_escHtml(fmtDate(STATE.event.date)):'Set a date'}</div>
-          <span style="display:inline-block;font-family:${t.bodyFont};font-size:11px;padding:7px 18px;border-radius:${WB_CORNERS[t.corners]||WB_CORNERS.round};background:${_escHtml(t.button)};color:${_wbInk(t.button)}">Our story</span>
+  // Heading alignment (t.align) governs the hero block and the banded heading, the same
+  // way it governs a real section's h2/eyebrow on the public site. Body alignment
+  // (t.bodyAlign) only ever overrides the actual body copy — here, the one paragraph —
+  // exactly like .para overrides its section's inherited text-align on the real site.
+  const _specHeadAlign = t.align==='left'?'left':(t.align==='right'?'right':'center');
+  const _specBodyAlign = ['left','center','right','justify'].includes(t.bodyAlign) ? t.bodyAlign : 'left';
+  const specimen = `<div class="wb-spec-pin-wrap${_wbPreviewPinned?' pinned':''}" id="wb-spec-pinwrap">
+      <div style="font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:7px;display:flex;align-items:center;justify-content:space-between">
+        <span>Preview</span>
+        <button type="button" id="wb-spec-pin-btn" class="wb-spec-pin-btn${_wbPreviewPinned?' on':''}" title="${_wbPreviewPinned?'Unpin preview':'Keep preview visible while scrolling'}" onclick="_wbTogglePreviewPin()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="${_wbPreviewPinned?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14l-1.4-1.4c-.4-.4-.6-.9-.6-1.4V9c0-2.8-2.2-5-5-5s-5 2.2-5 5v5.2c0 .5-.2 1-.6 1.4L5 17z"/></svg>
+        </button>
+      </div>
+      <div id="wb-spec-card" style="${_wbSpecCardStyle(t)}">
+        <div id="wb-spec-hero" style="background:${_escHtml(t.page)};padding:${_wbSpecSp(24,t)}px ${_wbSpecSp(16,t)}px;text-align:${_specHeadAlign}">
+          <div id="wb-spec-name" style="font-family:${t.nameFont};font-size:${Math.round(26*(t.nameScale||t.headScale||t.scale||100)/100)}px;color:${_escHtml(t.heading)};margin-bottom:${_wbSpecSp(3,t)}px;text-align:${['left','center','right'].includes(t.nameAlign)?t.nameAlign:'center'};letter-spacing:${(t.nameLetterSpacing||0)/100}em;line-height:${1.1+(t.nameLineHeight||0)/100};text-transform:${t.nameCaps?'uppercase':'none'}">${_escHtml(_wbCouple())}</div>
+          <div id="wb-spec-date" style="font-family:${t.bodyFont};font-size:${Math.round(10*(t.labelScale||100)/100)}px;letter-spacing:.16em;text-transform:uppercase;color:${_escHtml(t.accent)};margin-bottom:${_wbSpecSp(12,t)}px">${(STATE.event||{}).date?_escHtml(fmtDate(STATE.event.date)):'Set a date'}</div>
+          <span id="wb-spec-btn" style="${_wbSpecBtnStyle(t)}">Our story</span>
         </div>
-        <div style="background:${_escHtml(t.band)};padding:12px 16px;text-align:center">
-          <div style="font-family:${t.headFont};font-size:${Math.round(15*(t.headScale||t.scale||100)/100)}px;color:${_escHtml(t.heading)}">A banded section</div>
-          <div style="font-family:${t.bodyFont};font-size:11px;color:${_escHtml(t.text)};margin-top:${Math.round(5*t.space/100)}px">Body text sits here.</div>
+        <div id="wb-spec-band" style="background:${_escHtml(t.band)};padding:${_wbSpecSecPad(t)};text-align:${_specHeadAlign}">
+          <div id="wb-spec-bandhead" style="font-family:${t.headFont};font-size:${Math.round(15*(t.headScale||t.scale||100)/100)}px;color:${_escHtml(t.heading)};font-weight:${t.headWeight==='bold'?700:400};text-transform:${t.headCaps?'uppercase':'none'};letter-spacing:${(t.headLetterSpacing||0)/100}em">A banded section</div>
+          <div id="wb-spec-item" style="font-family:${t.headFont};font-weight:500;font-size:${Math.round(13*(t.headScale||t.scale||100)/100)}px;color:${_escHtml(t.item)};margin-top:${_wbSpecSp(8,t)}px">An item title</div>
+          <div id="wb-spec-body" style="font-family:${t.bodyFont};font-size:${Math.round(11*(t.secBodyScale||100)/100)}px;line-height:${(t.lineHeight||170)/100};color:${_escHtml(t.text)};margin-top:${_wbSpecSp(5,t)}px;text-align:${_specBodyAlign}">Body text sits here.</div>
         </div>
       </div>
     </div>`;
@@ -992,153 +1595,7 @@ function _wbThemeBody(){
   }
 
   if(_wbThemeTab==='type'){
-    body = `<div style="margin-bottom:6px">
-        <div class="wb-slot-lbl" style="font-size:10px;letter-spacing:.12em;color:var(--muted);margin-bottom:12px;margin-top:4px;text-align:center">FONT</div>
-      </div>
-      <div class="form-group" style="margin-bottom:11px">
-        <label class="form-label">Heading font</label>
-        <select class="form-input" onchange="_wbFont('headFont',this.value)" style="font-family:${t.headFont}">
-          ${WB_FONTS.map(f=>`<option value="${_escHtml(f[0])}" ${t.headFont===f[0]?'selected':''}>${f[1]}</option>`).join('')}
-        </select>
-      </div>
-      <div class="form-group" style="margin-bottom:14px">
-        <label class="form-label">Body font</label>
-        <select class="form-input" onchange="_wbFont('bodyFont',this.value)" style="font-family:${t.bodyFont}">
-          ${WB_FONTS.map(f=>`<option value="${_escHtml(f[0])}" ${t.bodyFont===f[0]?'selected':''}>${f[1]}</option>`).join('')}
-        </select>
-      </div>
-      <div style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:6px">Heading text alignment</div>
-        <span class="inv-seg">
-          <button type="button" class="${t.align==='center'?'active':''}" onclick="_wbSet('align','center')">Centre</button>
-          <button type="button" class="${t.align==='left'?'active':''}" onclick="_wbSet('align','left')">Left</button>
-          <button type="button" class="${t.align==='right'?'active':''}" onclick="_wbSet('align','right')">Right</button>
-        </span>
-      </div>
-      <div style="margin-bottom:20px">
-        <div class="wb-slot-lbl" style="margin-bottom:6px">Body text alignment</div>
-        <span class="inv-seg">
-          <button type="button" class="${(t.bodyAlign||'left')==='left'?'active':''}" onclick="_wbSet('bodyAlign','left')">Left</button>
-          <button type="button" class="${t.bodyAlign==='center'?'active':''}" onclick="_wbSet('bodyAlign','center')">Centre</button>
-          <button type="button" class="${t.bodyAlign==='right'?'active':''}" onclick="_wbSet('bodyAlign','right')">Right</button>
-          <button type="button" class="${t.bodyAlign==='justify'?'active':''}" onclick="_wbSet('bodyAlign','justify')">Justify</button>
-        </span>
-      </div>
-      <div class="dark-toggle-row" style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:0">Apply alignment globally</div>
-        <label class="toggle-switch">
-          <input type="checkbox" ${t.alignGlobal!==false?'checked':''} onchange="_wbSetGlobal('alignGlobal')"/>
-          <div class="toggle-track"></div>
-        </label>
-      </div>
-      <div style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:6px">Heading size · ${t.headScale}%</div>
-        <input type="range" min="85" max="125" step="5" value="${t.headScale}" oninput="_wbNum('headScale',this.value)" style="width:100%;accent-color:var(--gold)"/>
-      </div>
-      <div style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:6px">Menu text size · ${t.bodyScale}%</div>
-        <input type="range" min="85" max="125" step="5" value="${t.bodyScale}" oninput="_wbNum('bodyScale',this.value)" style="width:100%;accent-color:var(--gold)"/>
-      </div>
-      <div style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:6px">Section text size · ${t.secBodyScale}%</div>
-        <input type="range" min="85" max="125" step="5" value="${t.secBodyScale}" oninput="_wbNum('secBodyScale',this.value)" style="width:100%;accent-color:var(--gold)"/>
-      </div>
-      <div style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:6px">Spacing · ${t.space<95?'Snug':(t.space>105?'Airy':'Normal')}</div>
-        <input type="range" min="70" max="140" step="10" value="${t.space}" oninput="_wbNum('space',this.value)" style="width:100%;accent-color:var(--gold)"/>
-      </div>
-      <div style="margin-bottom:10px;padding-top:4px;border-top:1px solid var(--border)">
-        <div class="wb-slot-lbl" style="font-size:10px;letter-spacing:.12em;color:var(--muted);margin-bottom:12px;margin-top:10px;text-align:center">SECTION FORMATTING</div>
-      </div>
-      <div style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:6px">Section gap · ${t.gap} px</div>
-        <input type="range" min="0" max="100" step="4" value="${t.gap}" oninput="_wbNum('gap',this.value)" style="width:100%;accent-color:var(--gold)"/>
-        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px"><span>Touching</span><span>100 px apart</span></div>
-      </div>
-      <div style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:6px">Section padding - vertical · ${t.secpad!=null?t.secpad:52} px</div>
-        <input type="range" min="0" max="200" step="4" value="${t.secpad!=null?t.secpad:52}" oninput="_wbNum('secpad',this.value)" style="width:100%;accent-color:var(--gold)"/>
-        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px"><span>No padding</span><span>200 px</span></div>
-      </div>
-      <div style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:6px">Section padding - horizontal · ${t.secpadH!=null?t.secpadH:24} px</div>
-        <input type="range" min="0" max="100" step="4" value="${t.secpadH!=null?t.secpadH:24}" oninput="_wbNum('secpadH',this.value)" style="width:100%;accent-color:var(--gold)"/>
-        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px"><span>No padding</span><span>100 px</span></div>
-      </div>
-      <div style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:6px">Section width · ${t.maxWidth||720} px</div>
-        <input type="range" min="600" max="1400" step="50" value="${t.maxWidth||720}" oninput="_wbNum('maxWidth',this.value)" style="width:100%;accent-color:var(--gold)"/>
-        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px"><span>Narrow · 600</span><span>1400 · Wide</span></div>
-      </div>
-      <div class="dark-toggle-row" style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:0">Apply section width globally</div>
-        <label class="toggle-switch">
-          <input type="checkbox" ${t.globalWidth!==false?'checked':''} onchange="_wbSetGlobal('globalWidth')"/>
-          <div class="toggle-track"></div>
-        </label>
-      </div>
-      <div style="margin-bottom:10px;padding-top:4px;border-top:1px solid var(--border)">
-        <div class="wb-slot-lbl" style="font-size:10px;letter-spacing:.12em;color:var(--muted);margin-bottom:12px;margin-top:10px;text-align:center">BUTTONS</div>
-        <div style="margin-bottom:14px">
-          <div class="wb-slot-lbl" style="margin-bottom:6px">Button shape</div>
-          <span class="inv-seg">
-            ${Object.keys(WB_CORNERS).map(c=>`<button type="button" class="${t.corners===c?'active':''}" onclick="_wbCorners('${c}')">${c.charAt(0).toUpperCase()+c.slice(1)}</button>`).join('')}
-          </span>
-        </div>
-        <div style="margin-bottom:4px">
-          <div class="wb-slot-lbl" style="margin-bottom:6px">Button style</div>
-          <span class="inv-seg" style="margin-bottom:8px">
-            <button type="button" class="${t.btnStyle==='outline'?'active':''}" onclick="_wbBtnStyle('outline')">Outline</button>
-            <button type="button" class="${t.btnStyle==='filled'?'active':''}" onclick="_wbBtnStyle('filled')">Filled</button>
-            <button type="button" class="${t.btnStyle==='soft'?'active':''}" onclick="_wbBtnStyle('soft')">Soft</button>
-          </span>
-          <div class="wb-blk-hint" style="margin-bottom:10px">Its colour is the <b>Button</b> swatch on the Colours tab.</div>
-        </div>
-        <div style="margin-bottom:14px">
-          <div class="wb-slot-lbl" style="margin-bottom:6px">Button size</div>
-          <span class="inv-seg">
-            <button type="button" class="${t.btnSize==='sm'?'active':''}" onclick="_wbSet('btnSize','sm')">S</button>
-            <button type="button" class="${t.btnSize==='md'?'active':''}" onclick="_wbSet('btnSize','md')">M</button>
-            <button type="button" class="${t.btnSize==='lg'?'active':''}" onclick="_wbSet('btnSize','lg')">L</button>
-          </span>
-        </div>
-        <div style="margin-bottom:14px">
-          <div class="wb-slot-lbl" style="margin-bottom:6px">Button weight</div>
-          <span class="inv-seg">
-            <button type="button" class="${t.btnBorder==='thin'?'active':''}" onclick="_wbSet('btnBorder','thin')">Thin</button>
-            <button type="button" class="${t.btnBorder==='medium'?'active':''}" onclick="_wbSet('btnBorder','medium')">Medium</button>
-            <button type="button" class="${t.btnBorder==='bold'?'active':''}" onclick="_wbSet('btnBorder','bold')">Bold</button>
-          </span>
-        </div>
-        <div style="margin-bottom:14px">
-          <div class="wb-slot-lbl" style="margin-bottom:6px">Button shadow</div>
-          <span class="inv-seg">
-            <button type="button" class="${t.btnShadow==='none'?'active':''}" onclick="_wbSet('btnShadow','none')">None</button>
-            <button type="button" class="${t.btnShadow==='soft'?'active':''}" onclick="_wbSet('btnShadow','soft')">Soft</button>
-            <button type="button" class="${t.btnShadow==='strong'?'active':''}" onclick="_wbSet('btnShadow','strong')">Strong</button>
-          </span>
-        </div>
-        <div>
-          <div class="wb-slot-lbl" style="margin-bottom:6px">Button bevel</div>
-          <span class="inv-seg">
-            <button type="button" class="${!t.btnBevel?'active':''}" onclick="_wbSet('btnBevel',false)">Off</button>
-            <button type="button" class="${t.btnBevel?'active':''}" onclick="_wbSet('btnBevel',true)">On</button>
-          </span>
-        </div>
-      </div>
-      <div style="margin-bottom:14px;padding-top:4px;border-top:1px solid var(--border)">
-        <div class="wb-slot-lbl" style="font-size:10px;letter-spacing:.12em;color:var(--muted);margin-bottom:12px;margin-top:10px">SECTIONS</div>
-        <div style="margin-bottom:14px">
-          <div class="wb-slot-lbl" style="margin-bottom:6px">Section shadow · ${t.shadow||0}</div>
-          <input type="range" min="0" max="100" step="1" value="${t.shadow||0}" oninput="_wbNum('shadow',this.value)" style="width:100%;accent-color:var(--gold)"/>
-          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px"><span>None</span><span>Soft</span><span>Lifted</span><span>Deep</span></div>
-        </div>
-        <div>
-          <div class="wb-slot-lbl" style="margin-bottom:6px">Card edge · ${t.cardStyle||0}</div>
-          <input type="range" min="0" max="100" step="1" value="${t.cardStyle||0}" oninput="_wbNum('cardStyle',this.value)" style="width:100%;accent-color:var(--gold)"/>
-          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px"><span>Flat</span><span>Soft</span><span>Round</span><span>Curved</span></div>
-        </div>
-      </div>`;
+    body = _wbTypeTabHtml(t);
   }
 
   if(_wbThemeTab==='advanced'){
@@ -1258,11 +1715,11 @@ function _wbBtnStyle(v){
 }
 function _wbNum(field, v){
   const n=(v===''||v===null||v===undefined||isNaN(+v))?100:+v;
-  // The two text scales have a real range (85–125). Clamp INTO it rather than resetting to
+  // The text scales have a real range (20–200). Clamp INTO it rather than resetting to
   // 100 on anything unexpected — a slider that jumps to the middle when it disagrees with
   // you is worse than one that stops at its own edge.
-  _wbSite().theme[field] = (field==='headScale'||field==='bodyScale'||field==='secBodyScale')
-    ? Math.max(85, Math.min(125, n)) : n;
+  const SCALE_FIELDS=['headScale','bodyScale','secBodyScale','nameScale','navScale','labelScale','linkScale','footerScale'];
+  _wbSite().theme[field] = SCALE_FIELDS.includes(field) ? Math.max(20, Math.min(200, n)) : n;
   saveToStorage();
   _wbLiveSoon();
   // Update the readout in place — a full repaint would kill the slider mid-drag.
@@ -1270,19 +1727,64 @@ function _wbNum(field, v){
   const labs=document.querySelectorAll('#modal-body .wb-slot-lbl, #wb-ec-body .wb-slot-lbl');
   labs.forEach(l=>{
     if(l.textContent.indexOf('Heading size')===0) l.textContent='Heading size · '+t.headScale+'%';
-    if(l.textContent.indexOf('Menu text size')===0) l.textContent='Menu text size · '+t.bodyScale+'%';
+    if(l.textContent.indexOf("Couple's names size")===0) l.textContent="Couple's names size · "+t.nameScale+'%';
+    if(l.textContent.indexOf('Name letter-spacing')===0) l.textContent='Name letter-spacing · '+(t.nameLetterSpacing>0?'+':'')+t.nameLetterSpacing;
+    if(l.textContent.indexOf('Name line spacing')===0) l.textContent='Name line spacing · '+(t.nameLineHeight>0?'+':'')+t.nameLineHeight;
+    if(l.textContent.indexOf('Heading letter-spacing')===0) l.textContent='Heading letter-spacing · '+(t.headLetterSpacing>0?'+':'')+t.headLetterSpacing;
     if(l.textContent.indexOf('Section text size')===0) l.textContent='Section text size · '+t.secBodyScale+'%';
+    if(l.textContent.indexOf('Line spacing')===0) l.textContent='Line spacing · '+(t.lineHeight/100).toFixed(2);
+    if(l.textContent.indexOf('Paragraph spacing')===0) l.textContent='Paragraph spacing · '+t.paraSpacing+' px';
+    if(l.textContent.indexOf('Measure (line width)')===0) l.textContent='Measure (line width) · '+t.measure+' ch';
+    if(l.textContent.indexOf('Base text size')===0) l.textContent='Base text size · '+t.bodyScale+'%';
+    if(l.textContent.indexOf('Navigation text size')===0) l.textContent='Navigation text size · '+t.navScale+'%';
+    if(l.textContent.indexOf('Labels &amp; eyebrows')===0 || l.textContent.indexOf('Labels & eyebrows')===0) l.textContent='Labels & eyebrows · '+t.labelScale+'%';
+    if(l.textContent.indexOf('Links text size')===0) l.textContent='Links text size · '+t.linkScale+'%';
+    if(l.textContent.indexOf('Footer text size')===0) l.textContent='Footer text size · '+t.footerScale+'%';
     if(l.textContent.indexOf('Spacing')===0)      l.textContent='Spacing · '+(t.space<95?'Snug':(t.space>105?'Airy':'Normal'));
     if(l.textContent.indexOf('Section gap')===0)  l.textContent='Section gap · '+t.gap+' px';
     if(l.textContent.indexOf('Section padding - vertical')===0) l.textContent='Section padding - vertical · '+(t.secpad!=null?t.secpad:52)+' px';
     if(l.textContent.indexOf('Section padding - horizontal')===0) l.textContent='Section padding - horizontal · '+(t.secpadH!=null?t.secpadH:24)+' px';
     if(l.textContent.indexOf('Section width')===0) l.textContent='Section width · '+(t.maxWidth||720)+' px';
+    if(l.textContent.indexOf('Mobile section gap')===0) l.textContent='Mobile section gap · '+t.mobileGap+' px';
+    if(l.textContent.indexOf('Mobile section padding')===0) l.textContent='Mobile section padding · '+t.mobilePadding+' px';
     if(l.textContent.indexOf('Section shadow')===0) l.textContent='Section shadow · '+(t.shadow||0);
     if(l.textContent.indexOf('Card edge')===0) l.textContent='Card edge · '+(t.cardStyle||0);
   });
-  // The font specimen is a HEADING sample, so it follows the heading scale.
+  // Heading size affects the band heading and item title; Couple's names size affects
+  // the name line on its own (split out so the names can be sized independently of
+  // section headings); the date follows Labels & eyebrows (same role as the real site's
+  // date/time labels); Section text size affects the body paragraph.
   const sp=document.getElementById('wb-spec-name');
-  if(sp) sp.style.fontSize=Math.round(26*t.headScale/100)+'px';
+  if(sp){
+    sp.style.fontSize=Math.round(26*(t.nameScale||t.headScale)/100)+'px';
+    sp.style.letterSpacing=((t.nameLetterSpacing||0)/100)+'em';
+    sp.style.lineHeight=1.1+(t.nameLineHeight||0)/100;
+  }
+  const bh=document.getElementById('wb-spec-bandhead');
+  if(bh){
+    bh.style.fontSize=Math.round(15*t.headScale/100)+'px';
+    bh.style.letterSpacing=((t.headLetterSpacing||0)/100)+'em';
+  }
+  const bi=document.getElementById('wb-spec-item');
+  if(bi) bi.style.fontSize=Math.round(13*t.headScale/100)+'px';
+  const dt=document.getElementById('wb-spec-date');
+  if(dt) dt.style.fontSize=Math.round(10*(t.labelScale||100)/100)+'px';
+  const bb=document.getElementById('wb-spec-body');
+  if(bb) bb.style.fontSize=Math.round(11*t.secBodyScale/100)+'px';
+  // Spacing: same multiplier as the real site's sp() helper, applied to the card's own
+  // padding and internal gaps — see _wbSpecSp().
+  const heroEl=document.getElementById('wb-spec-hero');
+  if(heroEl) heroEl.style.padding=_wbSpecSp(24,t)+'px '+_wbSpecSp(16,t)+'px';
+  if(sp) sp.style.marginBottom=_wbSpecSp(3,t)+'px';
+  if(dt) dt.style.marginBottom=_wbSpecSp(12,t)+'px';
+  const bandEl=document.getElementById('wb-spec-band');
+  if(bandEl) bandEl.style.padding=_wbSpecSecPad(t);
+  if(bi) bi.style.marginTop=_wbSpecSp(8,t)+'px';
+  if(bb){ bb.style.marginTop=_wbSpecSp(5,t)+'px'; bb.style.lineHeight=(t.lineHeight||170)/100; }
+  // Section shadow / Card edge on the card itself; style/size/weight/shadow/bevel aren't
+  // sliders (no _wbNum path) but shadow/cardStyle are, so patch the card here too.
+  const cardEl=document.getElementById('wb-spec-card');
+  if(cardEl) cardEl.style.cssText=_wbSpecCardStyle(t);
 }
 function _wbCorners(c){
   const t=_wbSite().theme;
@@ -1327,15 +1829,20 @@ const WB_FORMAT_FONT = {magazine:"'Bodoni Moda',serif", atelier:"'Playfair Displ
 function _wbSetFormat(k){
   const t=_wbSite().theme;
   if(t.format===k) return;
-  const autoNow = t.fmtFontAuto && WB_FORMAT_FONT[t.format] && t.headFont===WB_FORMAT_FONT[t.format];
-  if(autoNow){ t.headFont=t.fmtFontPrev||t.headFont; delete t.fmtFontAuto; delete t.fmtFontPrev; }
-  // Only when the heading font is still the default (or was set by a format) — a font the
-  // couple picked themselves is never overridden.
-  const isDefault = t.fmtFontAuto || !t.headFont || t.headFont==="'Cormorant Garamond',serif";
-  if(WB_FORMAT_FONT[k] && isDefault){
-    if(!t.fmtFontAuto){ t.fmtFontPrev=t.headFont; }
-    t.headFont=WB_FORMAT_FONT[k]; t.fmtFontAuto=true;
-  }
+  // Names and section headings now pick independently, but a format switch still offers
+  // its partner display font to whichever of the two the couple never customised — same
+  // auto/prev tracking as before, just run once per field with its own pair of flags.
+  [['headFont','fmtFontAuto','fmtFontPrev'],['nameFont','fmtNameFontAuto','fmtNameFontPrev']].forEach(([field,autoFlag,prevFlag])=>{
+    const autoNow = t[autoFlag] && WB_FORMAT_FONT[t.format] && t[field]===WB_FORMAT_FONT[t.format];
+    if(autoNow){ t[field]=t[prevFlag]||t[field]; delete t[autoFlag]; delete t[prevFlag]; }
+    // Only when it's still the default (or was set by a format) — a font the couple
+    // picked themselves is never overridden.
+    const isDefault = t[autoFlag] || !t[field] || t[field]==="'Cormorant Garamond',serif";
+    if(WB_FORMAT_FONT[k] && isDefault){
+      if(!t[autoFlag]){ t[prevFlag]=t[field]; }
+      t[field]=WB_FORMAT_FONT[k]; t[autoFlag]=true;
+    }
+  });
   t.format=k;
   saveToStorage();
   _wbRepaintTheme();
@@ -1346,17 +1853,6 @@ function _wbSet(field, val){
   t[field]=val;
   saveToStorage();
   _wbRepaintTheme();
-}
-function _wbSetGlobal(field){
-  const t=_wbSite().theme;
-  t[field] = t[field]===false ? true : false;
-  saveToStorage();
-  _wbRepaintTheme();
-  document.querySelectorAll('[id^="wb-lay-"]').forEach(box=>{
-    const key=box.id.slice(7);
-    box.outerHTML=_wbLayoutHtml(key);
-  });
-  _wbLivePaint();
 }
 // The custom CSS lands raw inside the guest site's <style> block. A stray "</style>" in
 // the box would close that block early and drop the rest of the CSS into the document as
@@ -1402,10 +1898,99 @@ function _wbRole(role, hex){
 }
 function _wbFont(which, val){
   const _t=_wbSite().theme;
-  if(which==='headFont'){ delete _t.fmtFontAuto; delete _t.fmtFontPrev; } // their own choice now
+  // their own choice now — stop tracking it against the Format Style's auto-font
+  if(which==='headFont'){ delete _t.fmtFontAuto; delete _t.fmtFontPrev; }
+  if(which==='nameFont'){ delete _t.fmtNameFontAuto; delete _t.fmtNameFontPrev; }
   _t[which]=val;
   saveToStorage();
   _wbRepaintTheme();
+}
+// Only Cormorant Garamond, Cinzel and Inter ship as embedded @font-face in css/fonts.css
+// (for the app's own chrome) — the rest of WB_FONTS are Google Fonts the public site loads
+// itself and the planner never otherwise touches. To show each option in its real face in
+// the picker below, load the exact same stylesheet the public site uses, once, on demand
+// (only once the couple actually opens a font picker, not on every app load).
+function _wbEnsureGoogleFontsLoaded(){
+  if(document.getElementById('wb-google-fonts')) return;
+  const l=document.createElement('link');
+  l.id='wb-google-fonts';
+  l.rel='stylesheet';
+  l.href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Cinzel:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Lora:ital,wght@0,400;0,500;1,400&family=Libre+Baskerville:ital,wght@0,400;1,400&family=Inter:wght@300;400;500;600&family=Montserrat:wght@300;400;500;600&family=Lato:wght@300;400;700&family=Raleway:wght@300;400;500;600&family=Josefin+Sans:wght@300;400;600&family=Great+Vibes&family=Alex+Brush&family=Parisienne&family=Pinyon+Script&display=swap";
+  document.head.appendChild(l);
+}
+// Custom font picker — a native <select> can't render each <option> in its own font on
+// mobile (Android/iOS both flatten them to one system font), which defeats the entire
+// point of previewing a font before picking it. This is a button + anchored dropdown
+// instead, mirroring the "+ Add" popup menu's open/close/position idiom.
+function _wbFontList(which){
+  // Script faces are offered on both display fonts (names, section headings) — never
+  // on body copy. See WB_FONTS_CURSIVE above.
+  return which==='bodyFont' ? WB_FONTS : WB_FONTS.concat(WB_FONTS_CURSIVE);
+}
+function _wbFontPickerHtml(which){
+  const t=_wbSite().theme;
+  const cur=t[which];
+  const list=_wbFontList(which);
+  const curLabel=(list.find(f=>f[0]===cur)||[])[1] || cur;
+  return `<div class="wb-font-wrap">
+    <button type="button" class="form-input wb-font-trig" aria-haspopup="true" aria-expanded="false" style="font-family:${_escHtml(cur)}" onclick="_wbFontMenuToggle('${which}',event)">
+      <span>${_escHtml(curLabel)}</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+    <div class="wb-font-menu" id="wb-font-menu-${which}" role="menu" hidden>
+      ${list.map((f,i)=>`${which!=='bodyFont'&&i===WB_FONTS.length?'<div class="wb-font-divider">Cursive</div>':''}<button type="button" role="menuitem" class="wb-font-item ${cur===f[0]?'sel':''}" style="font-family:${_escHtml(f[0])}" onclick="_wbFontPick('${which}',${i})">
+        <span>${_escHtml(f[1])}</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </button>`).join('')}
+    </div>
+  </div>`;
+}
+function _wbFontMenuToggle(which,ev){
+  if(ev) ev.stopPropagation();
+  _wbEnsureGoogleFontsLoaded();
+  const menu=document.getElementById('wb-font-menu-'+which);
+  if(!menu) return;
+  const trig=menu.previousElementSibling;
+  const open=!menu.hasAttribute('hidden');
+  _wbFontMenuCloseAll();
+  if(open) return;                       // it was open → toggle shut
+  if(trig){
+    const r=trig.getBoundingClientRect();
+    const MENU_H=Math.min(260, window.innerHeight-20);
+    const topBelow=r.bottom+5;
+    const topAbove=r.top-MENU_H-5;
+    menu.style.top=(topBelow+MENU_H>window.innerHeight&&topAbove>0?topAbove:topBelow)+'px';
+    menu.style.width=r.width+'px';
+    const leftEdge=Math.min(r.left, window.innerWidth-r.width-8);
+    menu.style.left=Math.max(8,leftEdge)+'px';
+  }
+  menu.removeAttribute('hidden');
+  if(trig) trig.setAttribute('aria-expanded','true');
+  setTimeout(()=>{
+    document.addEventListener('click', _wbFontMenuOutside, {once:true});
+    document.addEventListener('keydown', _wbFontMenuEsc);
+  },0);
+}
+function _wbFontMenuCloseAll(){
+  document.querySelectorAll('.wb-font-menu:not([hidden])').forEach(m=>{
+    m.setAttribute('hidden','');
+    m.style.top=''; m.style.left=''; m.style.width='';
+    const t=m.previousElementSibling; if(t) t.setAttribute('aria-expanded','false');
+  });
+  document.removeEventListener('keydown', _wbFontMenuEsc);
+}
+function _wbFontMenuOutside(ev){
+  if(ev.target.closest && ev.target.closest('.wb-font-wrap')){
+    document.addEventListener('click', _wbFontMenuOutside, {once:true});
+    return;
+  }
+  _wbFontMenuCloseAll();
+}
+function _wbFontMenuEsc(ev){ if(ev.key==='Escape') _wbFontMenuCloseAll(); }
+function _wbFontPick(which,i){
+  _wbFontMenuCloseAll();
+  const f=_wbFontList(which)[i]; if(!f) return;
+  _wbFont(which,f[0]);
 }
 // Redraw the modal body in place so the specimen updates live without closing.
 function _wbRepaintTheme(){
@@ -1442,153 +2027,7 @@ function _wbRepaintTheme(){
       <div>${ROLES.map(r=>roleRow(r[0],r[1])).join('')}</div>`;
     }
     if(_wbThemeTab==='type'){
-      body=`<div style="margin-bottom:6px">
-        <div class="wb-slot-lbl" style="font-size:10px;letter-spacing:.12em;color:var(--muted);margin-bottom:12px;margin-top:4px;text-align:center">FONT</div>
-      </div>
-      <div class="form-group" style="margin-bottom:11px">
-        <label class="form-label">Heading font</label>
-        <select class="form-input" onchange="_wbFont('headFont',this.value)" style="font-family:${t.headFont}">
-          ${WB_FONTS.map(f=>`<option value="${_escHtml(f[0])}" ${t.headFont===f[0]?'selected':''}>${f[1]}</option>`).join('')}
-        </select>
-      </div>
-      <div class="form-group" style="margin-bottom:14px">
-        <label class="form-label">Body font</label>
-        <select class="form-input" onchange="_wbFont('bodyFont',this.value)" style="font-family:${t.bodyFont}">
-          ${WB_FONTS.map(f=>`<option value="${_escHtml(f[0])}" ${t.bodyFont===f[0]?'selected':''}>${f[1]}</option>`).join('')}
-        </select>
-      </div>
-      <div style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:6px">Heading text alignment</div>
-        <span class="inv-seg">
-          <button type="button" class="${t.align==='center'?'active':''}" onclick="_wbSet('align','center')">Centre</button>
-          <button type="button" class="${t.align==='left'?'active':''}" onclick="_wbSet('align','left')">Left</button>
-          <button type="button" class="${t.align==='right'?'active':''}" onclick="_wbSet('align','right')">Right</button>
-        </span>
-      </div>
-      <div style="margin-bottom:20px">
-        <div class="wb-slot-lbl" style="margin-bottom:6px">Body text alignment</div>
-        <span class="inv-seg">
-          <button type="button" class="${(t.bodyAlign||'left')==='left'?'active':''}" onclick="_wbSet('bodyAlign','left')">Left</button>
-          <button type="button" class="${t.bodyAlign==='center'?'active':''}" onclick="_wbSet('bodyAlign','center')">Centre</button>
-          <button type="button" class="${t.bodyAlign==='right'?'active':''}" onclick="_wbSet('bodyAlign','right')">Right</button>
-          <button type="button" class="${t.bodyAlign==='justify'?'active':''}" onclick="_wbSet('bodyAlign','justify')">Justify</button>
-        </span>
-      </div>
-      <div class="dark-toggle-row" style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:0">Apply alignment globally</div>
-        <label class="toggle-switch">
-          <input type="checkbox" ${t.alignGlobal!==false?'checked':''} onchange="_wbSetGlobal('alignGlobal')"/>
-          <div class="toggle-track"></div>
-        </label>
-      </div>
-      <div style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:6px">Heading size · ${t.headScale}%</div>
-        <input type="range" min="85" max="125" step="5" value="${t.headScale}" oninput="_wbNum('headScale',this.value)" style="width:100%;accent-color:var(--gold)"/>
-      </div>
-      <div style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:6px">Menu text size · ${t.bodyScale}%</div>
-        <input type="range" min="85" max="125" step="5" value="${t.bodyScale}" oninput="_wbNum('bodyScale',this.value)" style="width:100%;accent-color:var(--gold)"/>
-      </div>
-      <div style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:6px">Section text size · ${t.secBodyScale}%</div>
-        <input type="range" min="85" max="125" step="5" value="${t.secBodyScale}" oninput="_wbNum('secBodyScale',this.value)" style="width:100%;accent-color:var(--gold)"/>
-      </div>
-      <div style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:6px">Spacing · ${t.space<95?'Snug':(t.space>105?'Airy':'Normal')}</div>
-        <input type="range" min="70" max="140" step="10" value="${t.space}" oninput="_wbNum('space',this.value)" style="width:100%;accent-color:var(--gold)"/>
-      </div>
-      <div style="margin-bottom:10px;padding-top:4px;border-top:1px solid var(--border)">
-        <div class="wb-slot-lbl" style="font-size:10px;letter-spacing:.12em;color:var(--muted);margin-bottom:12px;margin-top:10px;text-align:center">SECTION FORMATTING</div>
-      </div>
-      <div style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:6px">Section gap · ${t.gap} px</div>
-        <input type="range" min="0" max="100" step="4" value="${t.gap}" oninput="_wbNum('gap',this.value)" style="width:100%;accent-color:var(--gold)"/>
-        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px"><span>Touching</span><span>100 px apart</span></div>
-      </div>
-      <div style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:6px">Section padding - vertical · ${t.secpad!=null?t.secpad:52} px</div>
-        <input type="range" min="0" max="200" step="4" value="${t.secpad!=null?t.secpad:52}" oninput="_wbNum('secpad',this.value)" style="width:100%;accent-color:var(--gold)"/>
-        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px"><span>No padding</span><span>200 px</span></div>
-      </div>
-      <div style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:6px">Section padding - horizontal · ${t.secpadH!=null?t.secpadH:24} px</div>
-        <input type="range" min="0" max="100" step="4" value="${t.secpadH!=null?t.secpadH:24}" oninput="_wbNum('secpadH',this.value)" style="width:100%;accent-color:var(--gold)"/>
-        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px"><span>No padding</span><span>100 px</span></div>
-      </div>
-      <div style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:6px">Section width · ${t.maxWidth||720} px</div>
-        <input type="range" min="600" max="1400" step="50" value="${t.maxWidth||720}" oninput="_wbNum('maxWidth',this.value)" style="width:100%;accent-color:var(--gold)"/>
-        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px"><span>Narrow · 600</span><span>1400 · Wide</span></div>
-      </div>
-      <div class="dark-toggle-row" style="margin-bottom:14px">
-        <div class="wb-slot-lbl" style="margin-bottom:0">Apply section width globally</div>
-        <label class="toggle-switch">
-          <input type="checkbox" ${t.globalWidth!==false?'checked':''} onchange="_wbSetGlobal('globalWidth')"/>
-          <div class="toggle-track"></div>
-        </label>
-      </div>
-      <div style="margin-bottom:10px;padding-top:4px;border-top:1px solid var(--border)">
-        <div class="wb-slot-lbl" style="font-size:10px;letter-spacing:.12em;color:var(--muted);margin-bottom:12px;margin-top:10px;text-align:center">BUTTONS</div>
-        <div style="margin-bottom:14px">
-          <div class="wb-slot-lbl" style="margin-bottom:6px">Button shape</div>
-          <span class="inv-seg">
-            ${Object.keys(WB_CORNERS).map(c=>`<button type="button" class="${t.corners===c?'active':''}" onclick="_wbCorners('${c}')">${c.charAt(0).toUpperCase()+c.slice(1)}</button>`).join('')}
-          </span>
-        </div>
-        <div style="margin-bottom:4px">
-          <div class="wb-slot-lbl" style="margin-bottom:6px">Button style</div>
-          <span class="inv-seg" style="margin-bottom:8px">
-            <button type="button" class="${t.btnStyle==='outline'?'active':''}" onclick="_wbBtnStyle('outline')">Outline</button>
-            <button type="button" class="${t.btnStyle==='filled'?'active':''}" onclick="_wbBtnStyle('filled')">Filled</button>
-            <button type="button" class="${t.btnStyle==='soft'?'active':''}" onclick="_wbBtnStyle('soft')">Soft</button>
-          </span>
-          <div class="wb-blk-hint" style="margin-bottom:10px">Its colour is the <b>Button</b> swatch on the Colours tab.</div>
-        </div>
-        <div style="margin-bottom:14px">
-          <div class="wb-slot-lbl" style="margin-bottom:6px">Button size</div>
-          <span class="inv-seg">
-            <button type="button" class="${t.btnSize==='sm'?'active':''}" onclick="_wbSet('btnSize','sm')">S</button>
-            <button type="button" class="${t.btnSize==='md'?'active':''}" onclick="_wbSet('btnSize','md')">M</button>
-            <button type="button" class="${t.btnSize==='lg'?'active':''}" onclick="_wbSet('btnSize','lg')">L</button>
-          </span>
-        </div>
-        <div style="margin-bottom:14px">
-          <div class="wb-slot-lbl" style="margin-bottom:6px">Button weight</div>
-          <span class="inv-seg">
-            <button type="button" class="${t.btnBorder==='thin'?'active':''}" onclick="_wbSet('btnBorder','thin')">Thin</button>
-            <button type="button" class="${t.btnBorder==='medium'?'active':''}" onclick="_wbSet('btnBorder','medium')">Medium</button>
-            <button type="button" class="${t.btnBorder==='bold'?'active':''}" onclick="_wbSet('btnBorder','bold')">Bold</button>
-          </span>
-        </div>
-        <div style="margin-bottom:14px">
-          <div class="wb-slot-lbl" style="margin-bottom:6px">Button shadow</div>
-          <span class="inv-seg">
-            <button type="button" class="${t.btnShadow==='none'?'active':''}" onclick="_wbSet('btnShadow','none')">None</button>
-            <button type="button" class="${t.btnShadow==='soft'?'active':''}" onclick="_wbSet('btnShadow','soft')">Soft</button>
-            <button type="button" class="${t.btnShadow==='strong'?'active':''}" onclick="_wbSet('btnShadow','strong')">Strong</button>
-          </span>
-        </div>
-        <div>
-          <div class="wb-slot-lbl" style="margin-bottom:6px">Button bevel</div>
-          <span class="inv-seg">
-            <button type="button" class="${!t.btnBevel?'active':''}" onclick="_wbSet('btnBevel',false)">Off</button>
-            <button type="button" class="${t.btnBevel?'active':''}" onclick="_wbSet('btnBevel',true)">On</button>
-          </span>
-        </div>
-      </div>
-      <div style="margin-bottom:14px;padding-top:4px;border-top:1px solid var(--border)">
-        <div class="wb-slot-lbl" style="font-size:10px;letter-spacing:.12em;color:var(--muted);margin-bottom:12px;margin-top:10px">SECTIONS</div>
-        <div style="margin-bottom:14px">
-          <div class="wb-slot-lbl" style="margin-bottom:6px">Section shadow · ${t.shadow||0}</div>
-          <input type="range" min="0" max="100" step="1" value="${t.shadow||0}" oninput="_wbNum('shadow',this.value)" style="width:100%;accent-color:var(--gold)"/>
-          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px"><span>None</span><span>Soft</span><span>Lifted</span><span>Deep</span></div>
-        </div>
-        <div>
-          <div class="wb-slot-lbl" style="margin-bottom:6px">Card edge · ${t.cardStyle||0}</div>
-          <input type="range" min="0" max="100" step="1" value="${t.cardStyle||0}" oninput="_wbNum('cardStyle',this.value)" style="width:100%;accent-color:var(--gold)"/>
-          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px"><span>Flat</span><span>Soft</span><span>Round</span><span>Curved</span></div>
-        </div>
-      </div>`;
+      body=_wbTypeTabHtml(t);
     }
     if(_wbThemeTab==='advanced'){
       body=`<div style="margin-bottom:14px">
@@ -1636,18 +2075,43 @@ function _wbRepaintTheme(){
     const _hero=document.getElementById('wb-spec-hero');
     if(_hero){
       _hero.style.background=t.page;
+      const _specHeadAlign = t.align==='left'?'left':(t.align==='right'?'right':'center');
+      const _specBodyAlign = ['left','center','right','justify'].includes(t.bodyAlign) ? t.bodyAlign : 'left';
+      _hero.style.textAlign=_specHeadAlign;
       const _nm=document.getElementById('wb-spec-name');
-      if(_nm){ _nm.style.color=t.heading; _nm.style.fontFamily=t.headFont; _nm.style.fontSize=Math.round(26*(t.headScale||t.scale||100)/100)+'px'; }
+      if(_nm){
+        _nm.textContent=_wbCouple();
+        _nm.style.color=t.heading; _nm.style.fontFamily=t.nameFont;
+        _nm.style.fontSize=Math.round(26*(t.nameScale||t.headScale||t.scale||100)/100)+'px';
+        _nm.style.textAlign=['left','center','right'].includes(t.nameAlign)?t.nameAlign:'center';
+        _nm.style.letterSpacing=((t.nameLetterSpacing||0)/100)+'em';
+        _nm.style.lineHeight=1.1+(t.nameLineHeight||0)/100;
+        _nm.style.textTransform=t.nameCaps?'uppercase':'none';
+      }
+      const _dt=document.getElementById('wb-spec-date');
+      if(_dt){ _dt.style.color=t.accent; _dt.style.fontFamily=t.bodyFont; _dt.style.fontSize=Math.round(10*(t.labelScale||100)/100)+'px'; }
       const _band=_hero.nextElementSibling;
       if(_band){
         _band.style.background=t.band;
+        _band.style.textAlign=_specHeadAlign;
+        _band.style.padding=_wbSpecSecPad(t);
         const _bh=_band.firstElementChild;
-        if(_bh){ _bh.style.color=t.heading; _bh.style.fontFamily=t.headFont; _bh.style.fontSize=Math.round(15*(t.headScale||t.scale||100)/100)+'px'; }
+        if(_bh){
+          _bh.style.color=t.heading; _bh.style.fontFamily=t.headFont;
+          _bh.style.fontSize=Math.round(15*(t.headScale||t.scale||100)/100)+'px';
+          _bh.style.fontWeight=t.headWeight==='bold'?'700':'400';
+          _bh.style.textTransform=t.headCaps?'uppercase':'none';
+          _bh.style.letterSpacing=((t.headLetterSpacing||0)/100)+'em';
+        }
+        const _bi=document.getElementById('wb-spec-item');
+        if(_bi){ _bi.style.color=t.item; _bi.style.fontFamily=t.headFont; _bi.style.fontSize=Math.round(13*(t.headScale||t.scale||100)/100)+'px'; }
         const _bb=_band.lastElementChild;
-        if(_bb){ _bb.style.color=t.text; }
+        if(_bb){ _bb.style.color=t.text; _bb.style.fontFamily=t.bodyFont; _bb.style.fontSize=Math.round(11*(t.secBodyScale||100)/100)+'px'; _bb.style.lineHeight=(t.lineHeight||170)/100; _bb.style.textAlign=_specBodyAlign; }
       }
-      const _btn=_hero.querySelector('span[style*="background"]');
-      if(_btn){ _btn.style.background=t.button; _btn.style.color=_wbInk(t.button); _btn.style.fontFamily=t.bodyFont; _btn.style.borderRadius=WB_CORNERS[t.corners]||WB_CORNERS.round; }
+      const _btn=document.getElementById('wb-spec-btn');
+      if(_btn) _btn.style.cssText=_wbSpecBtnStyle(t);
+      const _card=document.getElementById('wb-spec-card');
+      if(_card) _card.style.cssText=_wbSpecCardStyle(t);
     }
     _wbLiveSoon();
     return;
@@ -1661,13 +2125,14 @@ function _wbRepaintTheme(){
 // ── Section editors ──
 function _wbPanel(title, body, footer){
   _wbPanelSaved = false;
+  try{ _wbPanelSnapshot = JSON.stringify(_wbSite()); }catch(e){ _wbPanelSnapshot = null; }
   if(window.innerWidth >= 1100){
     const col=document.getElementById('wb-editor-col');
-    if(!col){ openModal(title, body, footer); return; }
+    if(!col){ openModal(title, body, footer); document.getElementById('modal-box')?.classList.add('wb-panel-modal'); return; }
     col.className='wb-editor-col';
     const _hasSave=footer&&footer.includes('_wbSectionSave');
     const _footerHtml=_hasSave?footer.replace(/<button[^>]*btn-primary[^>]*>\s*Save\s*<\/button>/,''):footer;
-    col.innerHTML=`<div class="wb-ec-header" style="display:flex;align-items:center;gap:6px"><span class="wb-ec-title" style="flex:none">${title}</span><span id="wb-ec-saved" style="flex:1;font-size:11.5px;font-weight:500;color:#3d9e57;opacity:0;transition:opacity .4s;white-space:nowrap">✓ Saved</span>${_hasSave?'<button type="button" class="btn btn-primary" style="font-size:12px;padding:5px 14px;flex-shrink:0" onclick="_wbSectionSave()">Save</button>':''}<button type="button" class="wb-ec-close" onclick="_wbClosePanel()">×</button></div><div class="wb-ec-body" id="wb-ec-body">${body}</div>${_footerHtml.trim()?'<div class="wb-ec-footer">'+_footerHtml+'</div>':''}`;
+    col.innerHTML=`<div class="wb-ec-header" style="display:flex;align-items:center;gap:6px"><span class="wb-ec-title" style="flex:none">${title}</span><span id="wb-ec-saved" style="flex:1;font-size:11.5px;font-weight:500;color:#3d9e57;opacity:0;transition:opacity .4s;white-space:nowrap">✓ Saved</span>${_hasSave?'<button type="button" class="btn btn-primary" style="font-size:12px;padding:5px 14px;flex-shrink:0" onclick="_wbSectionSave()">Save</button>':''}<button type="button" class="wb-ec-close" onclick="_wbPanelClose()">×</button></div><div class="wb-ec-body" id="wb-ec-body">${body}</div>${_footerHtml.trim()?'<div class="wb-ec-footer">'+_footerHtml+'</div>':''}`;
     // If the body included a tab bar (e.g. the Theme panel), hoist it out of the
     // scrollable body into a dedicated non-scrolling row so it can never scroll off screen.
     const _thTabs=document.getElementById('wb-theme-tabs');
@@ -1682,8 +2147,77 @@ function _wbPanel(title, body, footer){
     const _mc=document.getElementById('main-content'); if(_mc) _mc.scrollTop=0;
     const _b=document.getElementById('wb-ec-body'); if(_b) _b.scrollTop=0;
   } else {
-    openModal(title, body, footer);
+    // Under 1100px there's no live preview pane (see .wb-pane above) — this modal is all
+    // a mobile editor gets. Give it its own Preview: a full-screen look at the section
+    // with whatever's been typed so far, same _wbBuildSite() the desktop pane uses.
+    // Only sections with a real Save button get one (a picker like "Add a section" has
+    // nothing yet to preview). Close moves to the far left so Preview/Save read as one
+    // group on the right — the two actions that move forward, separate from the one that
+    // doesn't.
+    const _hasSave=footer&&footer.includes('_wbSectionSave');
+    let _mobileFooter=footer;
+    if(_hasSave){
+      // Most of these footers already carry margin-right:auto on Close (that's what
+      // skews it from Save today). Only add it if it's missing, and when adding it,
+      // push it into the tag's own style="..." if one's already there (the Theme
+      // panel's footer has one) rather than appending a second style attribute —
+      // duplicate attributes are invalid HTML and the browser would just keep the
+      // first, silently dropping the skew.
+      _mobileFooter=_mobileFooter.replace(/<button\b([^>]*)onclick="_wbPanelClose\(\)"([^>]*)>/, (m,pre,post)=>{
+        let attrs=pre+' onclick="_wbPanelClose()"'+post;
+        if(!/margin-right\s*:\s*auto/.test(attrs)){
+          attrs = /style\s*=\s*"/.test(attrs)
+            ? attrs.replace(/style\s*=\s*"/, 'style="margin-right:auto;')
+            : attrs+' style="margin-right:auto"';
+        }
+        return '<button'+attrs+'>';
+      });
+      _mobileFooter=_mobileFooter.replace(/<button([^>]*)onclick="_wbSectionSave\(\)"([^>]*)>/,
+        '<button type="button" class="btn btn-outline" onclick="_wbOpenMobilePreview()" title="See how this section looks with your current edits" style="display:inline-flex;align-items:center;gap:5px">'+
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button>'+
+        '<button$1onclick="_wbSectionSave()"$2>');
+    }
+    openModal(title, body, _mobileFooter);
+    document.getElementById('modal-box')?.classList.add('wb-panel-modal');
   }
+}
+// Full-screen preview for the mobile section editor — same _wbBuildSite() HTML the
+// desktop live pane shows, so it reflects unsaved edits exactly like that pane does.
+// Lands on the section being edited, same as _wbLivePaint does for the desktop pane.
+function _wbOpenMobilePreview(){
+  let el=document.getElementById('wb-mobile-preview-overlay');
+  if(!el){
+    el=document.createElement('div');
+    el.id='wb-mobile-preview-overlay';
+    el.style.cssText='position:fixed;inset:0;background:var(--cream);z-index:1500;display:flex;flex-direction:column';
+    el.innerHTML=`<div style="flex-shrink:0;display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border);background:var(--cream)">
+      <b style="font-size:12px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Preview</b>
+      <button type="button" onclick="_wbCloseMobilePreview()" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--ink);background:none;border:1px solid var(--border);border-radius:8px;padding:6px 10px;cursor:pointer;font-family:inherit">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        Back to editing
+      </button>
+    </div>
+    <iframe id="wb-mobile-preview-frame" title="Preview of your website" sandbox="allow-same-origin allow-scripts" style="flex:1;border:none;width:100%"></iframe>`;
+    document.body.appendChild(el);
+  }
+  el.style.display='flex';
+  const f=document.getElementById('wb-mobile-preview-frame');
+  const focus=_wbLiveFocus;
+  const land=()=>{
+    try{
+      const d=f.contentDocument, wdw=f.contentWindow;
+      if(!d||!wdw) return;
+      const elF=focus?d.getElementById(focus):null;
+      if(elF) elF.scrollIntoView({block:'start'});
+    }catch(e){}
+  };
+  f.onload=()=>{ try{ land(); f.contentWindow.requestAnimationFrame(land); setTimeout(land,220); }catch(e){} };
+  const wrote=_wbFrameLoad(f, 'mobile-preview', _wbBuildSite());
+  if(wrote){ land(); try{ f.contentWindow.requestAnimationFrame(land); }catch(e){} setTimeout(land,220); }
+}
+function _wbCloseMobilePreview(){
+  const el=document.getElementById('wb-mobile-preview-overlay');
+  if(el) el.style.display='none';
 }
 function _wbClosePanel(){
   if(window.innerWidth >= 1100){
@@ -1702,6 +2236,9 @@ function _wbClosePanel(){
 function _wbSectionSave(){
   saveToStorage();
   _wbPanelSaved = true;
+  // Move the snapshot's baseline forward to what was just saved — otherwise the panel
+  // would still look "dirty" against its original, pre-save snapshot.
+  try{ _wbPanelSnapshot = JSON.stringify(_wbSite()); }catch(e){}
   const el = document.getElementById('wb-ec-saved');
   if(el){
     el.textContent = '✓ Saved';
@@ -1711,22 +2248,52 @@ function _wbSectionSave(){
     _showInfoToast('Saved');
   }
 }
+// Purely cosmetic — fades the "✓ Saved" tick back out once something's been typed since
+// the last save. _wbPanelIsDirty() below is what actually gates closing; this isn't it.
 function _wbMarkChanged(){
   if(!_wbPanelSaved) return;
   _wbPanelSaved = false;
   const el = document.getElementById('wb-ec-saved');
   if(el) el.style.opacity = '0';
 }
-function _wbSectionCancel(){
-  _wbConfirm('Close the editor?', null, 'Close', ()=>_wbClosePanel(), 'Keep editing', null);
+// Would closing right now actually lose something? Diff the live object against the
+// snapshot taken when the panel opened (or last saved) rather than tracking a per-field
+// dirty flag — almost every control here already writes to storage the instant it's
+// clicked, so a flag set only by typed fields would miss a colour pick or a format switch
+// just as easily as it would correctly ignore an action that was never actually at risk.
+function _wbPanelIsDirty(){
+  if(_wbPanelSnapshot==null) return false;
+  try{ return JSON.stringify(_wbSite()) !== _wbPanelSnapshot; }catch(e){ return true; }
+}
+// The ONE exit path every panel's Close button and its × now go through. Nothing to lose
+// → close immediately, no ceremony. Something unsaved → ask, rather than silently
+// discarding it. "Close without saving" reverts the whole panel back to how it was when
+// opened — the snapshot is also this editor's one real "undo".
+function _wbPanelClose(){
+  if(!_wbPanelIsDirty()){ _wbClosePanel(); return; }
+  _wbConfirm(
+    'Save before closing?',
+    'This section hasn\'t been explicitly saved yet.',
+    'Save & close', ()=>{ _wbSectionSave(); setTimeout(_wbClosePanel, 400); },
+    'Close without saving', ()=>{ _wbPanelRevert(); _wbClosePanel(); }
+  );
+}
+function _wbPanelRevert(){
+  if(_wbPanelSnapshot==null) return;
+  try{
+    const snap=JSON.parse(_wbPanelSnapshot);
+    Object.assign(_wbSite(), snap);
+    saveToStorage();
+    _wbLivePaint();
+  }catch(e){}
 }
 function _wbNavGuard(dest){
-  if(!_wbPanelSaved){
+  if(_wbPanelIsDirty()){
     _wbConfirm(
       'Save before leaving?',
       'This section hasn\'t been explicitly saved yet.',
       'Save & go', ()=>{ _wbSectionSave(); setTimeout(()=>{ _wbClosePanel(); navigate(dest); }, 400); },
-      'Go without saving', ()=>{ _wbClosePanel(); navigate(dest); }
+      'Go without saving', ()=>{ _wbPanelRevert(); _wbClosePanel(); navigate(dest); }
     );
   } else {
     _wbClosePanel(); navigate(dest);
@@ -1796,38 +2363,19 @@ function openWbSection(key){
       <div style="font-size:12.5px;color:var(--muted);line-height:1.55">${what}</div>
       ${_wbLayoutHtml(key)}
       ${_wbBlocksHtml(key)}
+      <div style="border-top:1px solid var(--border);padding-top:14px;margin-top:4px">
+        <button type="button" class="btn btn-outline" onclick="_wbNavGuard('${dest}')" style="width:100%">Go to ${destLabel}</button>
+      </div>
     </div>`,
-    `<button class="btn btn-outline" onclick="_wbNavGuard('${dest}')" style="margin-right:auto">Go to ${destLabel}</button>
-     <button class="btn btn-outline" onclick="_wbSectionCancel()">Cancel</button>
+    `<button class="btn btn-outline" onclick="_wbPanelClose()">Close</button>
      <button class="btn btn-primary" onclick="_wbSectionSave()">Save</button>`);
 }
 
 function openWbHome(){
   const h=_wbSite().home;
-  const hero=_wbSite().hero;
   const ctaMode=h.ctaMode||'ics';
-  _wbHomeSnapshot=JSON.stringify({home:h, hero:{showNames:hero.showNames, showDate:hero.showDate}});
-  const tog=(id,label,checked,fn)=>`<label class="tl-pub-row" for="${id}" style="padding:9px 10px">
-      <span class="tl-pub-title">${label}</span>
-      <span class="toggle-switch" style="transform:scale(.72);transform-origin:right center">
-        <input type="checkbox" id="${id}" ${checked?'checked':''} onchange="${fn}(this.checked)"/>
-        <span class="toggle-track"></span>
-      </span>
-    </label>`;
   _wbPanel('Home', `<div style="display:flex;flex-direction:column;gap:14px">
-      <button type="button" class="btn btn-outline btn-sm" onclick="closeModalDirect();openWbHero()" style="align-self:flex-start;display:inline-flex;align-items:center;gap:6px">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>Hero image${hero.mediaId?' · set':''}</button>
-      <div style="display:flex;flex-direction:column;gap:4px;border:1px solid var(--border);border-radius:10px;overflow:hidden">
-        ${tog('wb-h-snames','Names',hero.showNames!==false,'_wbHomeHeroSet.bind(null,\'showNames\')')}
-        ${tog('wb-h-sdate','Date',hero.showDate!==false,'_wbHomeHeroSet.bind(null,\'showDate\')')}
-      </div>
-      <div style="font-size:11.5px;color:var(--muted);margin-top:-8px;line-height:1.5">Turn these off if your hero image already has them, or to use a different layout.</div>
-      <div class="form-group"><label class="form-label">Headline <span style="color:var(--muted);font-weight:400">(optional)</span></label>
-        <input class="form-input" id="wb-h-head" placeholder="e.g. We're getting married" value="${_escHtml(h.headline||'')}"
-               oninput="_wbLiveHomeUpdate()"/></div>
-      <div class="form-group"><label class="form-label">Welcome message <span style="color:var(--muted);font-weight:400">(optional)</span></label>
-        <textarea class="form-input" id="wb-h-sub" rows="3" placeholder="A line or two for your guests…" style="resize:vertical"
-                  oninput="_wbLiveHomeUpdate()">${_escHtml(h.sub||'')}</textarea></div>
+      ${_wbHeroBody()}
       <div class="wb-blk-ctl">
         <span class="wb-slot-lbl">Button</span>
         <span class="inv-seg">
@@ -1837,16 +2385,15 @@ function openWbHome(){
         </span>
       </div>
       <div id="wb-cta-hint" style="font-size:12px;color:var(--muted);margin-top:-6px">${ctaMode==='ics'?'Adds a Save the date calendar download.':ctaMode==='rsvp'?'Links guests to your RSVP form.':''}</div>
+      <div class="form-group"><label class="form-label">Headline <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+        <input class="form-input" id="wb-h-head" placeholder="e.g. We're getting married" value="${_escHtml(h.headline||'')}"
+               oninput="_wbLiveHomeUpdate()"/></div>
+      <div class="form-group"><label class="form-label">Welcome message <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+        <textarea class="form-input" id="wb-h-sub" rows="3" placeholder="A line or two for your guests…" style="resize:vertical"
+                  oninput="_wbLiveHomeUpdate()">${_escHtml(h.sub||'')}</textarea></div>
     </div>`,
-    `<button class="btn btn-outline" style="margin-right:auto" onclick="_wbHomeCancel()">Cancel</button>
+    `<button class="btn btn-outline" style="margin-right:auto" onclick="_wbPanelClose()">Close</button>
      <button class="btn btn-primary" onclick="_wbSectionSave()">Save</button>`);
-}
-function _wbSaveHome(){
-  const h=_wbSite().home;
-  h.headline=(document.getElementById('wb-h-head')||{}).value||'';
-  h.sub=(document.getElementById('wb-h-sub')||{}).value||'';
-  _wbHomeSnapshot=null;
-  saveToStorage();
 }
 function _wbToggleBrand(showBadge){
   if(!showBadge && _sbSession && typeof _uvRequirePaid==='function' && !_uvRequirePaid('brandOff')){
@@ -1856,28 +2403,10 @@ function _wbToggleBrand(showBadge){
   _wbSite().brandOff=!showBadge;
   saveToStorage(); _wbLivePaint();
 }
-function _wbHomeCancel(){
-  if(_wbHomeSnapshot){
-    try{
-      const snap=JSON.parse(_wbHomeSnapshot);
-      const w=_wbSite();
-      Object.assign(w.home, snap.home);
-      Object.assign(w.hero, snap.hero);
-      saveToStorage(); _wbLivePaint();
-    }catch(e){}
-    _wbHomeSnapshot=null;
-  }
-  _wbClosePanel();
-}
 function _wbLiveHomeUpdate(){
   const h=_wbSite().home;
   h.headline=(document.getElementById('wb-h-head')||{}).value||'';
   h.sub=(document.getElementById('wb-h-sub')||{}).value||'';
-  saveToStorage(); _wbLiveSoon();
-}
-function _wbHomeHeroSet(field, val){
-  const hero=_wbSite().hero;
-  hero[field]=val;
   saveToStorage(); _wbLiveSoon();
 }
 function _wbSetCtaMode(mode){
@@ -1894,7 +2423,7 @@ function _wbSetCtaMode(mode){
 }
 
 function _wbRsvpPreviewHtml(){
-  const w=_wbSite(), r=w.rsvp||{}, t=w.theme||{};
+  const w=_wbSite(), r=w.rsvp||{};
   const p1=(STATE.event&&STATE.event.partner1)||'Partner 1';
   const p2=(STATE.event&&STATE.event.partner2)||'Partner 2';
   const dateStr=(STATE.event&&STATE.event.date)?fmtDate(STATE.event.date):'';
@@ -1902,9 +2431,12 @@ function _wbRsvpPreviewHtml(){
   const meta=[dateStr,venue].filter(Boolean).join(' · ');
   const pal=r.palette||'sage';
   const palC=(pal==='custom'?(r.customColors||{}):(_RSVP_PALS[pal]||_RSVP_PALS.sage));
-  const bg=palC.bg||'#F5F0E8', surf=palC.surf||'#EDE6D8', accent=palC.accent||'#A08050', ink=palC.ink||'#3A3020';
-  const hf=((t.headFont)||"'Cormorant Garamond',serif").replace(/"/g,"'");
-  const style=r.headerStyle||'classic';
+  const bg=palC.bg||'#F5F0E8', accent=palC.accent||'#A08050', ink=palC.ink||'#3A3020';
+  // This preview is the "RSVP link page" — same four layouts as _rsvpPageHeadHtml/
+  // _rsvpPageHeadCss (js/init.js) render for guests, scaled down. Each format brings its
+  // own heading font, same as the real page — not the website's own headFont.
+  const pageStyle=r.pageStyle||'classic';
+  const hf={editorial:"'Bodoni Moda','Bodoni 72',Georgia,serif", atelier:"'Playfair Display',Georgia,serif"}[pageStyle]||"'Cormorant Garamond',Georgia,serif";
   const btnFg=_isDarkHex(accent)?'#fff':'#1a1a1a';
   const n1=p1.replace(/&/g,'&amp;').replace(/</g,'&lt;');
   const n2=p2.replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -1913,32 +2445,39 @@ function _wbRsvpPreviewHtml(){
   const btnNo=(r.btnNo||'Regretfully declines').replace(/&/g,'&amp;').replace(/</g,'&lt;');
 
   let headerHtml;
-  if(style==='banner'){
-    headerHtml=`<div style="background:${surf};padding:22px 20px 18px;text-align:center">
-      <div style="font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:${ink};opacity:.65;margin-bottom:7px">You are invited to celebrate</div>
-      <div style="font-family:${hf};font-size:20px;color:${ink};line-height:1.15;margin-bottom:5px">${n1} &amp; ${n2}</div>
-      ${metaE?`<div style="font-size:9px;color:${ink};opacity:.65">${metaE}</div>`:''}
+  if(pageStyle==='editorial'){
+    headerHtml=`<div style="padding:14px 18px 12px">
+      <div style="display:flex;justify-content:space-between;gap:8px;font-size:7px;letter-spacing:.18em;text-transform:uppercase;color:${ink};padding-bottom:7px;border-bottom:1px solid ${ink}33">
+        <span>The Wedding Issue</span><span>${metaE||'Special Edition'}</span>
+      </div>
+      <div style="font-family:${hf};font-size:26px;line-height:.95;letter-spacing:-.01em;text-transform:uppercase;text-align:center;color:${ink};margin:10px 0 4px">${n1} <i style="font-style:italic;text-transform:none">&amp;</i> ${n2}</div>
+      <div style="text-align:center;font-size:8px;letter-spacing:.24em;text-transform:uppercase;color:${accent}">The Wedding</div>
     </div>`;
-  } else if(style==='minimal'){
-    headerHtml=`<div style="padding:22px 20px 18px;text-align:center">
-      <div style="font-family:${hf};font-size:22px;color:${ink};line-height:1.15;margin-bottom:5px">${n1} &amp; ${n2}</div>
-      ${metaE?`<div style="font-size:9px;color:${ink};opacity:.6">${metaE}</div>`:''}
+  } else if(pageStyle==='atelier'){
+    headerHtml=`<div style="padding:16px 20px 10px;text-align:left">
+      <div style="font-size:7px;letter-spacing:.22em;text-transform:uppercase;color:${accent};margin-bottom:6px">The wedding of</div>
+      <div style="font-family:${hf};font-size:22px;line-height:.95;letter-spacing:-.01em;color:${ink}">${n1}<br><i style="font-style:italic;color:${accent}">&amp;</i><br>${n2}</div>
     </div>`;
   } else {
-    headerHtml=`<div style="padding:22px 20px 18px;text-align:center">
-      <div style="font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:${accent};margin-bottom:8px">RSVP</div>
-      <div style="font-family:${hf};font-size:20px;color:${ink};line-height:1.15;margin-bottom:6px">${n1} &amp; ${n2}</div>
-      <div style="width:28px;height:1px;background:${accent};margin:0 auto 6px;opacity:.5"></div>
-      ${metaE?`<div style="font-size:9px;color:${ink};opacity:.65">${metaE}</div>`:''}
+    // Classic and Modern — centred, with "Wedding" always on its own line below the names.
+    const upper=pageStyle==='modern';
+    headerHtml=`<div style="padding:18px 20px 12px;text-align:center">
+      <div style="font-size:7px;letter-spacing:.22em;text-transform:uppercase;color:${accent};margin-bottom:7px">You&rsquo;re invited to</div>
+      <div style="font-family:${hf};font-weight:400;line-height:1.08;color:${ink};${upper?'text-transform:uppercase;letter-spacing:.06em;':''}">
+        <div style="font-size:18px">${n1} &amp; ${n2}&rsquo;s</div>
+        <div style="font-size:18px">Wedding</div>
+      </div>
+      <div style="width:30px;height:1px;background:${accent};margin:9px auto 6px"></div>
+      ${metaE?`<div style="font-size:9px;color:${ink};opacity:.7">${metaE}</div>`:''}
     </div>`;
   }
 
   return`<!doctype html><html><head><meta charset="utf-8"><style>*{margin:0;padding:0;box-sizing:border-box}html,body{background:${bg};font-family:'Inter',sans-serif;min-height:100%}</style></head><body>
 ${headerHtml}
-<div style="padding:0 20px 20px;display:flex;flex-direction:column;gap:8px">
+<div style="padding:0 20px 16px;display:flex;flex-direction:column;gap:7px">
   <div style="font-size:9px;color:${ink};opacity:.5;text-align:center;margin-bottom:2px">Will you be attending?</div>
-  <button style="padding:9px;border-radius:7px;background:${accent};color:${btnFg};border:none;font-size:11px;font-family:'Inter',sans-serif">${btnYes}</button>
-  <button style="padding:9px;border-radius:7px;background:transparent;color:${accent};border:1.5px solid ${accent};font-size:11px;font-family:'Inter',sans-serif">${btnNo}</button>
+  <button style="padding:8px;border-radius:7px;background:${accent};color:${btnFg};border:none;font-size:10.5px;font-family:'Inter',sans-serif">${btnYes}</button>
+  <button style="padding:8px;border-radius:7px;background:transparent;color:${accent};border:1.5px solid ${accent};font-size:10.5px;font-family:'Inter',sans-serif">${btnNo}</button>
 </div>
 </body></html>`;
 }
@@ -1968,7 +2507,7 @@ function openWbRsvp(){
     ${_wbBlocksHtml('rsvp')}
   </div>`,
   `<button class="btn btn-outline" onclick="_wbNavGuard('guests')" style="margin-right:auto">View responses</button>
-   <button class="btn btn-outline" onclick="_wbSectionCancel()">Cancel</button>
+   <button class="btn btn-outline" onclick="_wbPanelClose()">Close</button>
    <button class="btn btn-primary" onclick="_wbSectionSave()">Save</button>`);
 }
 // Shared "RSVP design" settings — Appearance (header/page style, colour scheme), Form
@@ -2122,6 +2661,7 @@ function _wbRsvpSetPageStyle(id){
     b.style.background=on?'color-mix(in srgb,var(--gold) 10%,var(--cream) 90%)':'var(--cream)';
     const lbl=b.querySelector('div:last-child'); if(lbl){lbl.style.fontWeight=on?'600':'400';lbl.style.color=on?'var(--gold)':'var(--fg)';}
   });
+  _wbRsvpRefreshPreview();
 }
 function _wbRsvpSetPalette(id){
   const _r=_wbSite().rsvp;
@@ -2206,9 +2746,11 @@ function openWbDetails(){
              oninput="STATE.event.time=this.value;saveToStorage();_wbLiveSoon()"/></div>
     <div style="font-size:12px;color:var(--muted);margin-top:-8px;line-height:1.5">Other details (venue, date…) are set in <b>Event Details</b> in your planner.</div>
     ${_wbBlocksHtml('details')}
+    <div style="border-top:1px solid var(--border);padding-top:14px;margin-top:4px">
+      <button type="button" class="btn btn-outline" onclick="_wbNavGuard('details')" style="width:100%">Go to Event Details</button>
+    </div>
   </div>`,
-  `<button class="btn btn-outline" onclick="_wbNavGuard('details')" style="margin-right:auto">Go to Event Details</button>
-   <button class="btn btn-outline" onclick="_wbSectionCancel()">Cancel</button>
+  `<button class="btn btn-outline" onclick="_wbPanelClose()">Close</button>
    <button class="btn btn-primary" onclick="_wbSectionSave()">Save</button>`);
 }
 function _wbDetailHide(field, hide){
@@ -2218,7 +2760,7 @@ function _wbDetailHide(field, hide){
 }
 function openWbGallery(){
   _wbPanel('Gallery', _wbLayoutHtml('gallery')+`<div id="wb-gallery-shell">${_wbGalleryBody()}</div>`,
-    `<button class="btn btn-outline" style="margin-right:auto" onclick="_wbSectionCancel()">Cancel</button>
+    `<button class="btn btn-outline" style="margin-right:auto" onclick="_wbPanelClose()">Close</button>
      <button class="btn btn-primary" onclick="_wbSectionSave()">Save</button>`);
 }
 // Redraw ONLY the picker shell (grid + intro copy). The Layout box is a sibling node and is
@@ -2230,18 +2772,15 @@ function _wbGalleryRefresh(){
   _wbLiveSoon();
 }
 function _wbGalleryBody(){
-  const picked=_wbSite().gallery;
-  const items=_wbGalleryPickable();
-  const uploadTile=`<button type="button" onclick="_wbGalleryUpload()" title="Upload a photo"
+  const items=_wbGalleryItems();
+  const addTile=`<button type="button" onclick="_wbGalleryAddOpen()" title="Add photos"
       style="aspect-ratio:1;border-radius:8px;border:2px dashed var(--sw-border,#E3D7C4);background:var(--sw-bg,#FBF8F3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#A89066;cursor:pointer;font-size:10.5px;font-weight:600;padding:0">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Upload</button>`;
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add photos</button>`;
   const intro = items.length
-    ? `<div style="font-size:12.5px;color:var(--muted);line-height:1.55;margin-bottom:12px">Tap the photos you'd like your guests to see. ${_wbGalleryItems().length} of ${items.length} chosen.</div>`
-    : `<div style="font-size:12.5px;color:var(--muted);line-height:1.55;margin-bottom:12px">Upload photos for your gallery, or add some to Inspiration and they'll appear here to choose from.</div>`;
+    ? `<div style="font-size:12.5px;color:var(--muted);line-height:1.55;margin-bottom:12px">${items.length} photo${items.length===1?'':'s'} in your gallery. Drag a tile to reorder.</div>`
+    : `<div style="font-size:12.5px;color:var(--muted);line-height:1.55;margin-bottom:12px">No photos yet — add some below.</div>`;
   const grid=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px">
-      ${uploadTile}
       ${items.map(it=>{
-        const on=picked.indexOf(it.id)>=0;
         const url=_mediaUrl(it.image);
         const gone=_mediaMissing(it.image);
         if(gone){const _goneAct=it.src==='upload'?`_wbGalleryDeleteUpload('${it.id}')`:`_wbGalleryPick('${it.id}')`;return `<div style="position:relative;aspect-ratio:1;border-radius:8px;border:1px dashed var(--red);display:flex;align-items:center;justify-content:center;text-align:center;font-size:10.5px;color:var(--red);padding:6px;cursor:pointer" onclick="${_goneAct}">Image not saved<button onclick="event.stopPropagation();${_goneAct}" style="position:absolute;top:4px;right:4px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;border:none;cursor:pointer;font-size:11px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0">×</button></div>`;}
@@ -2253,31 +2792,60 @@ function _wbGalleryBody(){
           : (it.src==='upload' && it.inInspo)
             ? `<span title="In your Inspiration gallery" style="position:absolute;bottom:0;left:0;right:0;background:rgba(74,124,89,.82);color:#fff;font-size:9.5px;font-weight:600;padding:3px 0;text-align:center">✓ In Inspiration</span>`
             : '';
-        // Uploads carry a small delete ✕ (top-left) so a mistaken upload can be removed.
-        const delX=(it.src==='upload')
-          ? `<span onclick="event.stopPropagation();_wbGalleryDeleteUpload('${it.id}')" title="Remove this uploaded photo"
-               style="position:absolute;top:4px;left:4px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;cursor:pointer">✕</span>`
+        // Every tile gets a remove ✕ now (top-left) — previously only uploads had one,
+        // because inspo/stock photos could be tapped off in the old pick-from-everything
+        // grid. That grid is gone (see _wbGalleryAddOpen()), so this is now the only way
+        // to remove ANY photo. Uploads delete the upload record outright (nothing else can
+        // reference it); inspo/stock just unpick — the source photo/asset is untouched.
+        const removeAct=(it.src==='upload') ? `_wbGalleryDeleteUpload('${it.id}')` : `_wbGalleryPick('${it.id}')`;
+        const delX=`<span onclick="event.stopPropagation();${removeAct}" title="Remove from gallery"
+               style="position:absolute;top:4px;left:4px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;cursor:pointer">✕</span>`;
+        // Stock items carry the same bottom-banner slot as inspoTag (never both — mutually
+        // exclusive on it.src), labelling where a generic photo came from.
+        const stockTag=(it.src==='stock')
+          ? `<span style="position:absolute;bottom:0;left:0;right:0;background:rgba(92,61,46,.72);color:#fff;font-size:9.5px;font-weight:600;letter-spacing:.02em;padding:3px 0;text-align:center">Library</span>`
           : '';
         // v149: picked tiles reorder within w.gallery via pointer events (mouse AND touch —
         // HTML5 drag-and-drop never fires drop on a touch device, so a phone drag just
-        // floated with nowhere to land). A real drag suppresses the tap-to-toggle click that
-        // follows pointerup, so dragging and tapping don't collide. A small grip badge
-        // (bottom-left on picked, non-upload tiles; uploads already use bottom-left for tags —
-        // there the grip goes top-right beside nothing, so we place it top-left-ish safely).
-        const dragAttrs = on ? `onpointerdown="_wbGalPD(event,'${it.id}')"` : '';
-        const grip = on ? `<span class="wb-gal-grip" title="Drag to reorder" style="position:absolute;bottom:4px;right:4px;width:19px;height:19px;border-radius:5px;background:rgba(0,0,0,.42);color:#fff;display:flex;align-items:center;justify-content:center;pointer-events:none">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg></span>` : '';
-        return `<button type="button" class="wb-tile" data-galid="${it.id}" onclick="_wbGalleryPick('${it.id}')" ${dragAttrs} style="position:relative;padding:0;border:3px solid ${on?'var(--gold)':'transparent'};border-radius:8px;overflow:hidden;cursor:${on?'grab':'pointer'};aspect-ratio:1;background:var(--surface);touch-action:${on?'none':'auto'}">
+        // floated with nowhere to land). A real drag suppresses the tap-on-release that
+        // follows pointerup via _wbGalSuppressClick, so dragging and the ✕/tag taps above
+        // don't collide — only fires past a real movement threshold, so a plain tap on any
+        // of them still reaches its own onclick normally.
+        return `<button type="button" class="wb-tile" data-galid="${it.id}" onpointerdown="_wbGalPD(event,'${it.id}')" style="position:relative;padding:0;border:1px solid var(--border);border-radius:8px;overflow:hidden;cursor:grab;aspect-ratio:1;background:var(--surface);touch-action:none">
           <img src="${url}" alt="${_escHtml(it.title||'')}" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none"/>
-          ${on?`<span style="position:absolute;top:4px;right:4px;width:18px;height:18px;border-radius:50%;background:var(--gold);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px">✓</span>`:''}
           ${delX}
           ${inspoTag}
-          ${grip}
+          ${stockTag}
+          <span class="wb-gal-grip" title="Drag to reorder" style="position:absolute;bottom:4px;right:4px;width:19px;height:19px;border-radius:5px;background:rgba(0,0,0,.42);color:#fff;display:flex;align-items:center;justify-content:center;pointer-events:none">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg></span>
         </button>`;
       }).join('')}
+      ${addTile}
     </div>
     <div style="font-size:10.5px;color:var(--muted);margin-top:9px;line-height:1.5">Uploaded photos are website-only. Tap <b style="color:var(--gold-deep)">＋ Inspiration</b> on one to add it to your Inspiration gallery too.</div>`;
   return intro+grid;
+}
+// The same 3-option chooser every other section's "Add an image" uses — Library,
+// Inspiration or Upload — just targeting the gallery's own array instead of a block's
+// ids[]. _wbImgFromStock/_wbImgFromInspo take '__gallery__' as a sentinel key (see
+// _wbInspoAdd()) so the exact same multi-select pickers and commit path serve both.
+function _wbGalleryAddOpen(){
+  openConfirm2('Add to gallery',
+    `<div style="display:flex;flex-direction:column;gap:8px">
+      <button type="button" class="btn btn-outline" onclick="_closeConfirm2Direct();_wbImgFromStock('__gallery__', null)" style="display:flex;align-items:center;justify-content:flex-start;gap:9px;padding:12px 14px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <span style="text-align:left"><span style="display:block">Choose from our library</span><span style="display:block;font-size:11px;color:var(--muted);font-weight:400">Generic wedding photos, free to use</span></span>
+      </button>
+      <button type="button" class="btn btn-outline" onclick="_closeConfirm2Direct();_wbImgFromInspo('__gallery__', null)" style="display:flex;align-items:center;justify-content:flex-start;gap:9px;padding:12px 14px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span style="text-align:left"><span style="display:block">From Inspiration</span><span style="display:block;font-size:11px;color:var(--muted);font-weight:400">Choose from your mood board</span></span>
+      </button>
+      <button type="button" class="btn btn-outline" onclick="_closeConfirm2Direct();_wbGalleryUpload()" style="display:flex;align-items:center;justify-content:flex-start;gap:9px;padding:12px 14px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span style="text-align:left"><span style="display:block">Upload</span><span style="display:block;font-size:11px;color:var(--muted);font-weight:400">A new photo from this device</span></span>
+      </button>
+    </div>`,
+    `<button class="btn btn-outline" onclick="_confirm2CloseX()">Close</button>`);
 }
 let _wbGalSuppressClick=false;
 function _wbGalleryPick(id){
@@ -2302,7 +2870,10 @@ function _wbGalPD(e,id){
   const tile=e.currentTarget;
   _wbGP={id,tile,x:e.clientX,y:e.clientY,pid:e.pointerId,touch:e.pointerType!=='mouse',on:false,ghost:null,over:null,timer:null};
   const t=_wbGP;
-  if(t.touch) t.timer=setTimeout(()=>_wbGalPStart(),260);
+  // Touch-only fallback: holding still (no deliberate movement) also starts the drag,
+  // rather than requiring the finger to move first. Picked tiles are touch-action:none,
+  // so the page can never steal this as a scroll — there's nothing left to wait out.
+  if(t.touch) t.timer=setTimeout(()=>_wbGalPStart(),160);
   document.addEventListener('pointermove',_wbGalPMove);
   document.addEventListener('pointerup',_wbGalPUp);
   document.addEventListener('pointercancel',_wbGalPCancel);
@@ -2320,24 +2891,37 @@ function _wbGalPStart(){
 function _wbGalPPlace(x,y){
   const t=_wbGP; if(!t||!t.ghost) return;
   t.ghost.style.left=(x-t.ghost.offsetWidth/2)+'px'; t.ghost.style.top=(y-t.ghost.offsetHeight/2)+'px';
-  const el=document.elementFromPoint(x,y);
-  const tl=el&&el.closest?el.closest('[data-galid]'):null;
   document.querySelectorAll('.wb-tile-over').forEach(n=>n.classList.remove('wb-tile-over'));
-  // Only another PICKED tile is a valid drop target — w.gallery is the array being
-  // reordered, and dropping on an unpicked tile has no position within it.
-  t.over=(tl&&tl.dataset.galid!==t.id&&_wbSite().gallery.indexOf(tl.dataset.galid)>=0)?tl:null;
+  // Nearest PICKED tile by distance from the pointer, not an exact point-in-rect hit —
+  // the ghost sits right on top of whatever's under it (and is itself scaled up), so
+  // elementFromPoint often missed the real target underneath. w.gallery is the array
+  // being reordered; an unpicked tile has no position within it.
+  const gallery=_wbSite().gallery;
+  let best=null, bestDist=Infinity, bestSize=0;
+  document.querySelectorAll('[data-galid]').forEach(tl=>{
+    const gid=tl.dataset.galid;
+    if(gid===t.id || gallery.indexOf(gid)<0) return;
+    const r=tl.getBoundingClientRect();
+    const d=Math.hypot(x-(r.left+r.width/2), y-(r.top+r.height/2));
+    if(d<bestDist){ bestDist=d; best=tl; bestSize=Math.max(r.width,r.height); }
+  });
+  t.over=(best && bestDist<bestSize) ? best : null;   // within ~one tile's width of its centre
   if(t.over) t.over.classList.add('wb-tile-over');
 }
 function _wbGalPMove(e){
   const t=_wbGP; if(!t||e.pointerId!==t.pid) return;
   if(!t.on){
     const d=Math.hypot(e.clientX-t.x,e.clientY-t.y);
-    if(t.touch){ if(d>14){ _wbGalPDEnd(); } return; }   // finger moved first: it is a scroll, not a drag
-    if(d>5){ t.x=e.clientX; t.y=e.clientY; _wbGalPStart(); }
+    // Same movement threshold for touch and mouse — picked tiles are touch-action:none,
+    // so the browser can't steal this gesture as a page scroll either way. Touch used to
+    // cancel outright past 14px while waiting on the hold timer, which made a tile nearly
+    // impossible to pick up with a real finger (any small tremor killed the whole gesture).
+    if(d>10){ t.x=e.clientX; t.y=e.clientY; _wbGalPStart(); }
     return;
   }
   e.preventDefault();
   _wbGalPPlace(e.clientX,e.clientY);
+  _wbTileAutoScroll(e.clientY);
 }
 function _wbGalPUp(e){
   const t=_wbGP; if(!t||e.pointerId!==t.pid) return;
@@ -2354,7 +2938,13 @@ function _wbGalPUp(e){
     if(from>=0 && to>=0 && from!==to){
       const [moved]=g.splice(from,1);
       const t2=g.indexOf(targetId);                // re-find the target index AFTER removal
-      g.splice(t2<0?g.length:t2, 0, moved);
+      // Land on the side of the target you dropped from, not always "before" it — dropping
+      // forward (from<to) onto the very next tile used to re-find it at its own old slot
+      // and insert there, which put the moved tile right back where it started: a visible
+      // no-op on the single most common drag, an adjacent swap. "Before" only still makes
+      // sense when dropping backward (from>to), where the target's index isn't shifted.
+      const insertAt=t2<0?g.length:(from<to?t2+1:t2);
+      g.splice(insertAt, 0, moved);
       saveToStorage();
       _wbGalleryRefresh();                          // redraws grid in new order + repaints preview
     }
@@ -2368,7 +2958,49 @@ function _wbGalPDEnd(){
   document.removeEventListener('pointercancel',_wbGalPCancel);
   if(t){ if(t.timer) clearTimeout(t.timer); if(t.ghost) t.ghost.remove(); t.tile&&t.tile.classList.remove('wb-tile-drag'); }
   document.querySelectorAll('.wb-tile-over').forEach(n=>n.classList.remove('wb-tile-over'));
+  _wbTileStopAutoScroll();
 }
+// Auto-scroll the section-editor panel while dragging a tile near its top/bottom edge —
+// same edge-band + rAF approach as the dashboard's widget-drag auto-scroll, targeting
+// whichever body is actually on screen: the desktop inline panel column, or the generic
+// modal this same panel becomes on mobile. Shared by both tile-drag systems below
+// (_wbTilePD for section photo blocks, _wbGalPD for the Gallery section's own grid).
+let _wbTileScrollRAF=null, _wbTileScrollV=0;
+function _wbTileScrollEl(){
+  // Desktop inline panel scrolls its own body (.wb-ec-body); the mobile modal's actual
+  // scroller is #modal-box itself (max-height:90vh;overflow-y:auto) — #modal-body inside
+  // it is just padding/flex layout with no overflow of its own.
+  return document.getElementById('wb-ec-body') || document.getElementById('modal-box') || document.scrollingElement || document.documentElement;
+}
+function _wbTileAutoScroll(y){
+  const el=_wbTileScrollEl();
+  let top, H;
+  if(el && el.getBoundingClientRect){
+    const r=el.getBoundingClientRect();
+    top=Math.max(r.top, 0);
+    const bottom=Math.min(r.bottom, window.innerHeight||document.documentElement.clientHeight);
+    H=bottom-top;
+  } else {
+    top=0; H=window.innerHeight||document.documentElement.clientHeight;
+  }
+  const zone=Math.min(90, H*0.18); // edge band
+  const maxV=18;                   // px per frame
+  const dTop=y-top;                // distance from the panel's top edge
+  const dBot=(top+H)-y;            // distance from the panel's bottom edge
+  let v=0;
+  if(dTop < zone)      v = -maxV * (1 - Math.max(dTop,0)/zone);
+  else if(dBot < zone) v =  maxV * (1 - Math.max(dBot,0)/zone);
+  _wbTileScrollV=v;
+  if(v!==0 && _wbTileScrollRAF===null){
+    const step=()=>{
+      const sel=_wbTileScrollEl();
+      if(_wbTileScrollV!==0 && sel){ sel.scrollTop += _wbTileScrollV; _wbTileScrollRAF=requestAnimationFrame(step); }
+      else { _wbTileScrollRAF=null; }
+    };
+    _wbTileScrollRAF=requestAnimationFrame(step);
+  }
+}
+function _wbTileStopAutoScroll(){ _wbTileScrollV=0; if(_wbTileScrollRAF!==null){ cancelAnimationFrame(_wbTileScrollRAF); _wbTileScrollRAF=null; } }
 // Upload a new photo straight into the gallery (website-only). Reuses the shared
 // compressImage + _mediaPut pipeline, so it's stored and walked like every other image.
 function _wbGalleryUpload(){
@@ -2426,7 +3058,7 @@ function _wbGalleryDeleteUpload(upId){
 
 function openWbSchedule(){
   _wbPanel('Timeline', _wbLayoutHtml('schedule')+_wbScheduleBody()+_wbBlocksHtml('schedule'),
-    `<button class="btn btn-outline" style="margin-right:auto" onclick="_wbSectionCancel()">Cancel</button>
+    `<button class="btn btn-outline" style="margin-right:auto" onclick="_wbPanelClose()">Close</button>
      <button class="btn btn-primary" onclick="_wbSectionSave()">Save</button>`);
 }
 function _wbScheduleBody(){
@@ -2475,7 +3107,7 @@ function _wbScheduleAll(on){
 
 function openWbFaq(){
   _wbPanel('FAQ', _wbLayoutHtml('faq')+_wbFaqBody()+_wbBlocksHtml('faq'),
-    `<button class="btn btn-outline" style="margin-right:auto" onclick="_wbSectionCancel()">Cancel</button>
+    `<button class="btn btn-outline" style="margin-right:auto" onclick="_wbPanelClose()">Close</button>
      <button class="btn btn-primary" onclick="_wbSectionSave()">Save</button>`);
 }
 function _wbFaqBody(){
@@ -2538,7 +3170,7 @@ function _wbFaqRemove(id){
 
 function openWbStays(){
   _wbPanel('Accommodation', _wbLayoutHtml('accommodation')+_wbStaysBody()+_wbBlocksHtml('accommodation'),
-    `<button class="btn btn-outline" style="margin-right:auto" onclick="_wbSectionCancel()">Cancel</button>
+    `<button class="btn btn-outline" style="margin-right:auto" onclick="_wbPanelClose()">Close</button>
      <button class="btn btn-primary" onclick="_wbSectionSave()">Save</button>`);
 }
 function _wbStaysBody(){
@@ -2715,7 +3347,7 @@ function openWbAddSection(){
         <span><span style="display:block">Blank section</span><span style="display:block;font-size:10.5px;color:var(--muted)">Your own heading, text and images</span></span>
       </button>
     </div>`,
-    `<button class="btn btn-outline" onclick="_wbClosePanel()">Cancel</button>`);
+    `<button class="btn btn-outline" onclick="_wbClosePanel()">Close</button>`);
 }
 function _wbAddSection(presetKey){
   const w=_wbSite();
@@ -2825,7 +3457,7 @@ function _wbLayoutHtml(key){
   if(WB_NO_LAYOUT.indexOf(key)>=0) return '';
   const l=_wbLayout(key);
   const m=_wbMeta(key)||{};
-  const t=_wbSite().theme;
+  const useGlobal = l.useGlobal!==false;
   return `<div id="wb-lay-${key}" class="wb-lay" style="margin-top:10px">
     <div class="wb-slot-lbl" style="margin-bottom:9px">Layout</div>
     <div class="form-group" style="margin-bottom:9px">
@@ -2833,8 +3465,15 @@ function _wbLayoutHtml(key){
       <input class="form-input" value="${_escHtml(l.heading||'')}" placeholder="${_escHtml(m.name||'')}"
              oninput="_wbLaySet('${key}','heading',this.value)" style="font-size:12.5px"/>
     </div>
+    <div class="dark-toggle-row" style="margin-bottom:9px">
+      <div class="wb-slot-lbl" style="margin-bottom:0">Use global theme settings</div>
+      <label class="toggle-switch">
+        <input type="checkbox" ${useGlobal?'checked':''} onchange="_wbLaySetGlobal('${key}',this.checked)"/>
+        <div class="toggle-track"></div>
+      </label>
+    </div>
     <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:9px">
-      ${t.alignGlobal!==false?'':`<div>
+      ${useGlobal?'':`<div>
         <div class="wb-slot-lbl" style="margin-bottom:5px">Heading and intro</div>
         <span class="inv-seg">
           <button type="button" class="${l.align==='left'?'active':''}" onclick="_wbLaySet('${key}','align','left')">Left</button>
@@ -2850,22 +3489,41 @@ function _wbLayoutHtml(key){
           <button type="button" class="${l.body==='right'?'active':''}" onclick="_wbLaySet('${key}','body','right')">Right</button>
           ${_wbIsProse(key)?`<button type="button" class="${l.body==='justify'?'active':''}" onclick="_wbLaySet('${key}','body','justify')">Justify</button>`:''}
         </span>
-      </div>`:''}
+      </div>`:''}`}
       ${key==='gallery'?`<div>
         <div class="wb-slot-lbl" style="margin-bottom:5px">Photo grid</div>
-        <span class="inv-seg">
+        <span class="inv-seg" style="flex-wrap:wrap">
           <button type="button" class="${(!l.grid||l.grid==='left')?'active':''}" onclick="_wbLaySet('gallery','grid','left')">Left</button>
           <button type="button" class="${l.grid==='center'?'active':''}" onclick="_wbLaySet('gallery','grid','center')">Centre</button>
           <button type="button" class="${l.grid==='rows'?'active':''}" onclick="_wbLaySet('gallery','grid','rows')">Rows</button>
+          <button type="button" class="${l.grid==='masonry'?'active':''}" onclick="_wbLaySet('gallery','grid','masonry')">Masonry</button>
+          <button type="button" class="${l.grid==='carousel'?'active':''}" onclick="_wbLaySet('gallery','grid','carousel')">Carousel</button>
+          <button type="button" class="${l.grid==='featured'?'active':''}" onclick="_wbLaySet('gallery','grid','featured')">Featured</button>
         </span>
-      </div>`:''}`}
-      ${t.globalWidth!==false?'':`<div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4">${
+          l.grid==='masonry' ? 'Photos keep their own shape instead of being cropped square — good for a mixed batch of portrait and landscape shots.' :
+          l.grid==='carousel' ? 'One row guests scroll through sideways — keeps a big gallery from stretching the page, especially on a phone.' :
+          l.grid==='featured' ? 'Your first photo runs large, the rest sit in a grid below.' :
+          l.grid==='rows' ? 'One photo per row, full width — immersive, best for a curated few.' :
+          l.grid==='center' ? 'Fixed-size tiles centred in the row.' :
+          'Tiles stretch to fill each row.'
+        }</div>
+      </div>`:''}
+      ${useGlobal?'':`<div>
         ${(()=>{const bv=(!l.bg||l.bg==='page')?0:(l.bg==='band'?100:Math.min(100,Math.max(0,Number(l.bg)||0)));const lbl=bv>=100?'Band':bv>0?'Wide page':'Page';return `<div id="wb-bg-lbl-${key}" class="wb-slot-lbl" style="margin-bottom:5px">Width · ${lbl}</div>
         <input type="range" min="0" max="100" step="10" value="${bv}" oninput="_wbBg('${key}',this.value)" style="width:100%;accent-color:var(--gold)"/>
         <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px"><span>Page</span><span>Band</span></div>`;})()}
       </div>`}
     </div>
   </div>`;
+}
+function _wbLaySetGlobal(key, val){
+  const l=_wbLayout(key);
+  l.useGlobal = !!val;
+  saveToStorage();
+  const box=document.getElementById('wb-lay-'+key);
+  if(box) box.outerHTML=_wbLayoutHtml(key);
+  _wbLivePaint();
 }
 function _wbLaySet(key, field, val){
   // v126: `noHead` is GONE. The heading is hidden by its block's eye, like every other
@@ -2960,27 +3618,25 @@ function openWbCustom(id){
       ${_wbBlocksHtml(id)}
     </div>`,
     `<button class="btn btn-danger" onclick="_wbDeleteSection('${id}')" style="margin-right:auto">Delete</button>
-     <button class="btn btn-outline" onclick="_wbSectionCancel()">Cancel</button>
+     <button class="btn btn-outline" onclick="_wbPanelClose()">Close</button>
      <button class="btn btn-primary" onclick="_wbSectionSave()">Save</button>`);
 }
 
-// ── Hero ──
-function openWbHero(){
-  _wbPanel('Hero image', _wbHeroBody(),
-    `<button class="btn btn-outline" style="margin-right:auto" onclick="_wbSectionCancel()">Cancel</button>
-     <button class="btn btn-primary" onclick="_wbSectionSave()">Save</button>`);
-}
+// ── Hero ── (shown inline inside the Home panel — see openWbHome())
 function _wbHeroBody(){
   const h=_wbSite().hero;
   const has=h.mediaId && !_mediaMissing(h.mediaId);
   return `<div id="wb-hero-body">
-    <div style="font-size:12.5px;color:var(--muted);line-height:1.55;margin-bottom:13px">A photo behind your names on the Home section.</div>
+    <div style="font-size:12.5px;color:var(--muted);line-height:1.55;margin-bottom:13px">A photo for your Home section.</div>
     ${has?`<div id="wb-hero-frame" class="wb-hero-frame"
         onmousedown="_wbHeroPickStart(event)" ontouchstart="_wbHeroPickStart(event)">
         <img id="wb-hero-img" src="${_mediaUrl(h.mediaId)}" alt=""
              style="${_wbHeroImgCss(h)}"/>
+        <span id="wb-hero-scrim-prev" class="wb-hero-scrim-prev" style="${_wbHeroScrimCss(h)}"></span>
         <span id="wb-hero-pin" class="wb-hero-pin" style="left:${_wbHeroPct(h.pos,0)}%;top:${_wbHeroPct(h.pos,1)}%"></span>
-        <button type="button" class="wb-tile-x" style="top:6px;right:6px;width:20px;height:20px;z-index:5" onclick="event.stopPropagation();_wbHeroSet('mediaId','')">✕</button>
+        <button type="button" class="wb-tile-x" style="top:6px;right:6px;width:20px;height:20px;z-index:5"
+                onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()"
+                onclick="event.stopPropagation();_wbHeroSet('mediaId','')">✕</button>
       </div>
       <div style="display:flex;align-items:flex-start;gap:10px;margin:-4px 0 12px">
         <div class="wb-blk-hint" style="flex:1">Drag the photo to choose which part stays in view.</div>
@@ -2992,12 +3648,34 @@ function _wbHeroBody(){
         <span style="font-size:12px">Choose a photo</span>
       </button>`}
     ${has?`
+      ${_wbIsFxFormat()?`
+      <div class="wb-blk-hint" style="margin-bottom:13px">This format always uses its own fixed header layout, so there's no "Style" choice here.</div>
+      `:`
       <div class="wb-slot-lbl" style="margin-bottom:6px">Style</div>
       <span class="inv-seg" style="margin-bottom:13px">
         <button type="button" class="${h.style==='over'?'active':''}" onclick="_wbHeroSet('style','over')">Names over photo</button>
         <button type="button" class="${h.style==='below'?'active':''}" onclick="_wbHeroSet('style','below')">Photo below names</button>
+        <button type="button" class="${h.style==='above'?'active':''}" onclick="_wbHeroSet('style','above')">Photo above names</button>
       </span>
-      ${h.style==='over'?`
+      `}
+      ${(!_wbIsFxFormat() && h.style==='below')?`
+        <div class="wb-slot-lbl" style="margin-bottom:6px">Width</div>
+        <span class="inv-seg" style="margin-bottom:13px">
+          <button type="button" class="${(!h.belowWidth||h.belowWidth==='boxed')?'active':''}" onclick="_wbHeroSet('belowWidth','boxed')">Boxed</button>
+          <button type="button" class="${h.belowWidth==='full'?'active':''}" onclick="_wbHeroSet('belowWidth','full')">Full width</button>
+        </span>
+        <div class="wb-slot-lbl" style="margin-bottom:6px">Size</div>
+        <span class="inv-seg" style="margin-bottom:13px">
+          <button type="button" class="${h.belowSize==='short'?'active':''}" onclick="_wbHeroSet('belowSize','short')">Short</button>
+          <button type="button" class="${h.belowSize==='tall'?'active':''}" onclick="_wbHeroSet('belowSize','tall')">Tall</button>
+          <button type="button" class="${(!h.belowSize||h.belowSize==='full')?'active':''}" onclick="_wbHeroSet('belowSize','full')">Full</button>
+        </span>
+        <div class="wb-slot-lbl" id="wb-hero-zoom-lbl" style="margin-bottom:6px">Zoom · ${h.zoom}%</div>
+        <input type="range" min="50" max="250" step="1" value="${h.zoom}" oninput="_wbHeroZoom(this.value)"
+               style="width:100%;accent-color:var(--gold)"/>
+        <div id="wb-hero-zoom-note" class="wb-blk-hint" style="margin:6px 0 13px">${_wbHeroZoomNote(h.zoom)}</div>
+      `:''}
+      ${(_wbIsFxFormat()||h.style==='over'||h.style==='above')?`
         <div class="wb-slot-lbl" style="margin-bottom:6px">Height</div>
         <span class="inv-seg" style="margin-bottom:13px">
           <button type="button" class="${h.height==='short'?'active':''}" onclick="_wbHeroSet('height','short')">Short</button>
@@ -3009,15 +3687,19 @@ function _wbHeroBody(){
                style="width:100%;accent-color:var(--gold)"/>
         <div id="wb-hero-zoom-note" class="wb-blk-hint" style="margin:6px 0 13px">${_wbHeroZoomNote(h.zoom)}</div>
 
-        <div class="wb-slot-lbl" id="wb-hero-scrim-lbl" style="margin-bottom:6px">Darken · ${h.scrim}%</div>
-        <input type="range" min="0" max="100" value="${h.scrim}" oninput="_wbHeroScrim(this.value)"
+        ${(_wbIsFxFormat()||h.style==='over')?`
+        <div class="wb-slot-lbl" id="wb-hero-scrim-lbl" style="margin-bottom:6px">${_wbScrimLabel(h.scrim)}</div>
+        <input type="range" min="-100" max="100" value="${h.scrim}" oninput="_wbHeroScrim(this.value)"
                style="width:100%;accent-color:var(--gold)"/>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px"><span>Lighten</span><span>Darken</span></div>
+        ${(!_wbIsFxFormat()||(_wbSite().theme||{}).format==='magazine')?`
         <div class="wb-slot-lbl" style="margin:13px 0 6px">Names</div>
         <span class="inv-seg">
           <button type="button" class="${h.ink==='light'?'active':''}" onclick="_wbHeroSet('ink','light')">Light</button>
           <button type="button" class="${h.ink==='dark'?'active':''}" onclick="_wbHeroSet('ink','dark')">Dark</button>
         </span>
         <div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5">A photo behind text is the classic way to make a heading unreadable. Darken the photo, or switch the names to dark — whichever your photo wants.</div>
+        `:''}
 
         <div class="wb-slot-lbl" style="margin:15px 0 7px">Show on the photo</div>
         <div style="display:flex;flex-direction:column;gap:6px">
@@ -3036,7 +3718,7 @@ function _wbHeroBody(){
             </span>
           </label>
           <label class="tl-pub-row" for="wb-hero-ics" style="padding:9px 10px">
-            <span><span class="tl-pub-title">Save the date button</span></span>
+            <span><span class="tl-pub-title">Button</span></span>
             <span class="toggle-switch" style="transform:scale(.72);transform-origin:right center">
               <input type="checkbox" id="wb-hero-ics" ${h.showIcs!==false?'checked':''} onchange="_wbHeroSet('showIcs',this.checked)"/>
               <span class="toggle-track"></span>
@@ -3044,6 +3726,7 @@ function _wbHeroBody(){
           </label>
         </div>
         <div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5">Turn these off if your photo already has them — no need to print them twice.</div>
+        `:''}
       `:''}
     `:''}
   </div>`;
@@ -3057,12 +3740,12 @@ function _wbHeroRepaint(){
 // preview of a different photo. Both call this. One function, one truth — and when the
 // hero's rendering changes, there is one place to change it, not two that drift.
 function _wbHeroImgCss(h){
-  // Zoom only applies to `over` — a photo BELOW the names has no frame to be zoomed
-  // within, and the guest site renders it as a plain 3/2 cover crop. Applying the zoom
-  // here would preview a photo the guest will never see. The focal point applies to BOTH:
-  // .hero-below is object-fit:cover in a fixed box, so object-position genuinely chooses
-  // its crop.
-  const zoom = h.style==='over' ? Math.max(50,Math.min(250,Number(h.zoom)||100)) : 100;
+  // Zoom applies everywhere EXCEPT the plain "names only, no photo yet" case: `over`/`above`,
+  // `below` (its own sized box, but still a cover crop that zoom and the focal point both
+  // act on), and Editorial/Atelier (which always render a full cover photo regardless of
+  // the Style setting). The focal point applies to all of these: .hero-below is
+  // object-fit:cover in a fixed box, so object-position genuinely chooses its crop.
+  const zoom = (_wbIsFxFormat()||h.style==='over'||h.style==='above'||h.style==='below') ? Math.max(50,Math.min(250,Number(h.zoom)||100)) : 100;
   const pos=h.pos||'50% 50%';
 
   // ⚠️ THE ZOOM IS ANCHORED TO `contain`. 100% = THE WHOLE PHOTO, nothing cropped.
@@ -3084,6 +3767,21 @@ function _wbHeroImgCss(h){
   // chosen to keep. Origin and object-position are the same point, said twice.
   return `width:100%;height:130px;display:block;object-fit:contain;object-position:${pos};`
        + `transform:scale(${zoom/100});transform-origin:${pos}`;
+}
+// Darken only ever shows, and only ever applies on the guest site, for `over` and the fx
+// formats (see _wbHeroBody()'s own gating on the same condition) — everywhere else it's
+// invisible here too, rather than previewing a darken the photo will never actually show.
+// Scrim can lighten (negative, white overlay) as well as darken (positive, black
+// overlay) — frac is -1..1, shared by the editor preview and both public-render paths
+// below so the three don't drift.
+function _wbScrimRgba(frac){
+  const a = Math.min(1, Math.abs(frac));
+  return `rgba(${frac<0?'255,255,255':'0,0,0'},${a})`;
+}
+function _wbHeroScrimCss(h){
+  const on = _wbIsFxFormat()||h.style==='over';
+  const scrim = on ? Math.max(-100,Math.min(100,Number(h.scrim)||0))/100 : 0;
+  return `background:${_wbScrimRgba(scrim)}`;
 }
 // Pull the x or y percentage out of an object-position string. Returns 50 for anything it
 // cannot read, rather than NaN — a NaN here would put the pin at `leftNaN%` and CSS would
@@ -3189,21 +3887,32 @@ function _wbHeroSet(field, val){
   saveToStorage();
   _wbHeroRepaint();
 }
+function _wbScrimLabel(v){
+  const n=Number(v)||0;
+  return n===0 ? 'No adjustment' : (n>0 ? ('Darken · '+n+'%') : ('Lighten · '+Math.abs(n)+'%'));
+}
 // The slider fires continuously — update state + preview live, but don't rebuild the
 // modal on every pixel of drag (it would kill the slider mid-drag).
 function _wbHeroScrim(v){
-  _wbSite().hero.scrim=Number(v)||0;
+  const h=_wbSite().hero;
+  h.scrim=Number(v)||0;
   saveToStorage();
   // By id, not by counting .wb-slot-lbl siblings — v121 added a third label ("Names") and
   // the old heads[1] index would have quietly started pointing at the wrong element the
   // next time anything was inserted above it.
   const lbl=document.getElementById('wb-hero-scrim-lbl');
-  if(lbl) lbl.textContent='Darken · '+_wbSite().hero.scrim+'%';
+  if(lbl) lbl.textContent=_wbScrimLabel(h.scrim);
+  const prev=document.getElementById('wb-hero-scrim-prev');
+  if(prev) prev.setAttribute('style', _wbHeroScrimCss(h));
   _wbLiveSoon();
 }
 function _wbHeroAdd(){
   openConfirm2('Choose a photo',
     `<div style="display:flex;flex-direction:column;gap:8px">
+      <button type="button" class="btn btn-outline" onclick="_closeConfirm2Direct();_wbHeroFromStock()" style="display:flex;align-items:center;justify-content:flex-start;gap:9px;padding:12px 14px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <span style="text-align:left">Choose from our library</span>
+      </button>
       <button type="button" class="btn btn-outline" onclick="_closeConfirm2Direct();_wbHeroFromInspo()" style="display:flex;align-items:center;justify-content:flex-start;gap:9px;padding:12px 14px">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
         <span style="text-align:left">From Inspiration</span>
@@ -3214,7 +3923,16 @@ function _wbHeroAdd(){
       </button>
       <input type="file" accept="image/*" id="wb-hero-up" style="display:none" onchange="_wbHeroUpload(event)"/>
     </div>`,
-    `<button class="btn btn-outline" onclick="_confirm2CloseX()">Cancel</button>`);
+    `<button class="btn btn-outline" onclick="_confirm2CloseX()">Close</button>`);
+}
+function _wbHeroFromStock(){
+  openConfirm2('Choose from our library',
+    `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:7px;max-height:340px;overflow-y:auto">
+      ${WB_STOCK_HEROES.map(src=>`<button type="button" onclick="_wbHeroPick('${src}')" style="padding:0;border:3px solid transparent;border-radius:8px;overflow:hidden;cursor:pointer;aspect-ratio:1;background:var(--surface)">
+        <img src="${src}" alt="" onerror="this.closest('button').remove()" style="width:100%;height:100%;object-fit:cover;display:block"/>
+      </button>`).join('')}
+    </div>`,
+    `<button class="btn btn-outline" onclick="_confirm2CloseX()">Close</button>`);
 }
 function _wbHeroUpload(e){
   const file=e.target.files[0]; if(!file) return;
@@ -3242,7 +3960,7 @@ function _wbHeroFromInspo(){
         <img src="${_mediaUrl(i.image)}" alt="${_escHtml(i.title||'')}" style="width:100%;height:100%;object-fit:cover;display:block"/>
       </button>`).join('')}
     </div>`,
-    `<button class="btn btn-outline" onclick="_confirm2CloseX()">Cancel</button>`);
+    `<button class="btn btn-outline" onclick="_confirm2CloseX()">Close</button>`);
 }
 function _wbHeroPick(mediaId){
   _wbSite().hero.mediaId=mediaId;
@@ -3508,13 +4226,13 @@ function _wbBlockDel(key,id){
   // is invisible from the two icons alone — so it is said out loud, but only when there
   // is actually something to lose.
   if(b.type==='img' && b.ids.length){
-    _confirmDeleteDialog({ title:'Remove this images block?',
+    _confirmDeleteDialog2({ title:'Remove this images block?',
       question:'The '+b.ids.length+' image'+(b.ids.length>1?'s':'')+' in it will be removed from this section. Hiding it instead keeps them.',
       name:'', verb:'Remove', onConfirmJs:"_wbBlockDelGo('"+key+"','"+id+"')" });
     return;
   }
   if(b.type==='text' && String(b.body||'').trim()){
-    _confirmDeleteDialog({ title:'Remove this text block?',
+    _confirmDeleteDialog2({ title:'Remove this text block?',
       question:'The words in it will be deleted. Hiding it instead keeps them.',
       name:'', verb:'Remove', onConfirmJs:"_wbBlockDelGo('"+key+"','"+id+"')" });
     return;
@@ -3522,13 +4240,13 @@ function _wbBlockDel(key,id){
   if((b.type==='links'||b.type==='btns') && b.items.some(x=>String(x.label||'').trim()||String(x.url||'').trim())){
     const what = b.type==='btns' ? 'button' : 'link';
     const n = b.items.filter(x=>String(x.label||'').trim()||String(x.url||'').trim()).length;
-    _confirmDeleteDialog({ title:'Remove this block?',
+    _confirmDeleteDialog2({ title:'Remove this block?',
       question:'The '+n+' '+what+(n>1?'s':'')+' in it will be deleted. Hiding it instead keeps them.',
       name:'', verb:'Remove', onConfirmJs:"_wbBlockDelGo('"+key+"','"+id+"')" });
     return;
   }
   if(b.type==='video' && String(b.url||'').trim()){
-    _confirmDeleteDialog({ title:'Remove this video?',
+    _confirmDeleteDialog2({ title:'Remove this video?',
       question:'The address and its poster will be deleted. Hiding it instead keeps them.',
       name:'', verb:'Remove', onConfirmJs:"_wbBlockDelGo('"+key+"','"+id+"')" });
     return;
@@ -3536,6 +4254,7 @@ function _wbBlockDel(key,id){
   _wbBlockDelGo(key,id);
 }
 function _wbBlockDelGo(key,id){
+  _closeConfirm2Direct();
   const arr=_wbBlocks(key);
   const i=arr.findIndex(x=>x.id===id);
   if(i>=0) arr.splice(i,1);
@@ -3616,7 +4335,7 @@ function _wbVideoPoster(key,bid){
       </button>
       <input type="file" accept="image/*" id="wb-vp-${bid}" style="display:none" onchange="_wbVidPosterUpload(event,'${key}','${bid}')"/>
     </div>`,
-    `<button class="btn btn-outline" onclick="_confirm2CloseX()">Cancel</button>`);
+    `<button class="btn btn-outline" onclick="_confirm2CloseX()">Close</button>`);
 }
 function _wbVidPosterUpload(e,key,bid){
   const file=e.target.files[0]; if(!file) return;
@@ -3647,7 +4366,7 @@ function _wbVidFromInspo(key,bid){
         <img src="${_mediaUrl(i.image)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"/>
       </button>`).join('')}
     </div>`,
-    `<button class="btn btn-outline" onclick="_confirm2CloseX()">Cancel</button>`);
+    `<button class="btn btn-outline" onclick="_confirm2CloseX()">Close</button>`);
 }
 function _wbVidPosterPick(key,bid,mediaId){
   const b=_wbBlock(key,bid);
@@ -4220,6 +4939,7 @@ function _wbTPMove(e){
   }
   e.preventDefault();
   _wbTPPlace(e.clientX,e.clientY);
+  _wbTileAutoScroll(e.clientY);
 }
 function _wbTPUp(e){
   const t=_wbTP; if(!t||e.pointerId!==t.id) return;
@@ -4240,12 +4960,17 @@ function _wbTilePDEnd(){
   document.removeEventListener('pointercancel',_wbTPCancel);
   if(t){ if(t.timer) clearTimeout(t.timer); if(t.ghost) t.ghost.remove(); t.tile&&t.tile.classList.remove('wb-tile-drag'); }
   document.querySelectorAll('.wb-tile-over').forEach(n=>n.classList.remove('wb-tile-over'));
+  _wbTileStopAutoScroll();
 }
 
 // The + tile. Two sources, one destination: an id in this block.
 function _wbImgAdd(key,bid){
   openConfirm2('Add an image',
     `<div style="display:flex;flex-direction:column;gap:8px">
+      <button type="button" class="btn btn-outline" onclick="_closeConfirm2Direct();_wbImgFromStock('${key}','${bid}')" style="display:flex;align-items:center;justify-content:flex-start;gap:9px;padding:12px 14px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <span style="text-align:left"><span style="display:block">Choose from our library</span><span style="display:block;font-size:11px;color:var(--muted);font-weight:400">Generic wedding photos, free to use</span></span>
+      </button>
       <button type="button" class="btn btn-outline" onclick="_closeConfirm2Direct();_wbImgFromInspo('${key}','${bid}')" style="display:flex;align-items:center;justify-content:flex-start;gap:9px;padding:12px 14px">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
         <span style="text-align:left"><span style="display:block">From Inspiration</span><span style="display:block;font-size:11px;color:var(--muted);font-weight:400">Choose from your mood board</span></span>
@@ -4256,7 +4981,7 @@ function _wbImgAdd(key,bid){
       </button>
       <input type="file" accept="image/*" id="wb-up-${bid}" style="display:none" onchange="_wbImgUpload(event,'${key}','${bid}')"/>
     </div>`,
-    `<button class="btn btn-outline" onclick="_confirm2CloseX()">Cancel</button>`);
+    `<button class="btn btn-outline" onclick="_confirm2CloseX()">Close</button>`);
 }
 
 // Upload. Same chain as Inspiration: compress -> _mediaPut -> store the ID.
@@ -4281,7 +5006,7 @@ let _wbInspoPick = null;
 function _wbImgFromInspo(key,bid){
   _wbInspoPick={key, bid, chosen:[]};
   openConfirm2('From Inspiration', _wbInspoBody(),
-    `<button class="btn btn-outline" onclick="_confirm2CloseX()">Cancel</button>
+    `<button class="btn btn-outline" onclick="_confirm2CloseX()">Close</button>
      <button class="btn btn-primary" onclick="_wbInspoAdd()">Add</button>`);
 }
 function _wbInspoBody(){
@@ -4311,15 +5036,54 @@ function _wbInspoToggle(mediaId){
 function _wbInspoAdd(){
   const p=_wbInspoPick;
   if(p && p.chosen.length){
-    const b=_wbBlock(p.key, p.bid);
-    // The same inspo image can legitimately appear in two sections, but not twice in the
-    // same block.
-    if(b) p.chosen.forEach(id=>{ if(b.ids.indexOf(id)<0) b.ids.push(id); });
-    saveToStorage();
-    _wbBlocksRepaint(p.key);
+    if(p.key==='__gallery__'){
+      // The same inspo/stock photo can legitimately appear in two sections, but not twice
+      // in the gallery itself.
+      const g=_wbSite().gallery;
+      p.chosen.forEach(id=>{ if(g.indexOf(id)<0) g.push(id); });
+      saveToStorage();
+      _wbGalleryRefresh();
+    } else {
+      const b=_wbBlock(p.key, p.bid);
+      // The same inspo image can legitimately appear in two sections, but not twice in the
+      // same block.
+      if(b) p.chosen.forEach(id=>{ if(b.ids.indexOf(id)<0) b.ids.push(id); });
+      saveToStorage();
+      _wbBlocksRepaint(p.key);
+    }
   }
   _wbInspoPick=null;
   _closeConfirm2Direct();
+}
+
+// Pick from the stock hero library — same multi-select + commit mechanism as Inspiration
+// (_wbInspoPick/_wbInspoAdd), just a different source grid, so a chosen photo lands in the
+// block's ids[] exactly the way an Inspiration or uploaded one would.
+function _wbImgFromStock(key,bid){
+  _wbInspoPick={key, bid, chosen:[]};
+  openConfirm2('Choose from our library', _wbStockPickBody(),
+    `<button class="btn btn-outline" onclick="_confirm2CloseX()">Close</button>
+     <button class="btn btn-primary" onclick="_wbInspoAdd()">Add</button>`);
+}
+function _wbStockPickBody(){
+  const p=_wbInspoPick||{chosen:[]};
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:7px;max-height:340px;overflow-y:auto">
+    ${WB_STOCK_HEROES.map(src=>{
+      const on=p.chosen.indexOf(src)>=0;
+      return `<button type="button" onclick="_wbStockPickToggle('${src}')" style="position:relative;padding:0;border:3px solid ${on?'var(--gold)':'transparent'};border-radius:8px;overflow:hidden;cursor:pointer;aspect-ratio:1;background:var(--surface)">
+        <img src="${src}" alt="" onerror="this.closest('button').remove()" style="width:100%;height:100%;object-fit:cover;display:block"/>
+        ${on?`<span style="position:absolute;top:4px;right:4px;width:17px;height:17px;border-radius:50%;background:var(--gold);color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px">✓</span>`:''}
+      </button>`;
+    }).join('')}
+  </div>`;
+}
+function _wbStockPickToggle(src){
+  if(!_wbInspoPick) return;
+  const c=_wbInspoPick.chosen;
+  const i=c.indexOf(src);
+  if(i>=0) c.splice(i,1); else c.push(src);
+  const box=document.getElementById('confirm2-body');
+  if(box) box.innerHTML=_wbStockPickBody();
 }
 
 // ── Preview ──
@@ -4471,19 +5235,29 @@ function _wbBuildSite(forDownload){
   const _fxLabel={details:'The Big Day',timeline:'The Day',rsvp:'Kindly Reply',gallery:'Moments',accommodation:'Stay',wishingwell:'With Gratitude',wishing:'With Gratitude',countdown:'Save the Date',schedule:'Order of the Day',faq:'Questions',registry:'Registry',story:'Our Story'};
   const wrap=(k, content, extra)=>{
     const l=(w.layout||{})[k]||{};
+    // A section whose own "use global theme settings" is on (true, or never set — see
+    // _wbLayout()'s matching default) ignores whatever is stored in l.align/l.body/l.bg
+    // entirely, exactly as if the section had never been touched. Only once a section
+    // turns global OFF does its own stored alignment/width take over.
+    const useGlobal = typeof l.useGlobal==='boolean' ? l.useGlobal
+      : !(l.align==='left' || l.align==='right' || l.align==='center' || ['center','right','justify'].includes(l.body) || (l.bg && l.bg!=='page'));
     // bg is 0–100 (px max-width scale); legacy 'page'/'band' strings also handled.
-    const bgV = (!l.bg||l.bg==='page')?0:(l.bg==='band'?100:Math.min(100,Math.max(0,Number(l.bg)||0)));
+    const bgV = useGlobal ? 0 : ((!l.bg||l.bg==='page')?0:(l.bg==='band'?100:Math.min(100,Math.max(0,Number(l.bg)||0))));
     const band = bgV >= 100;
     // Wide page (1 ≤ bgV < 100): section keeps page bg but gets a wider max-width.
     // max-width grows from 720px (bgV=0) toward no cap at bgV=100.
     const _mw=t.maxWidth||720; const secWideMaxW = (!band && bgV > 0) ? Math.round(_mw + bgV / 100 * Math.max(0,1400-_mw)) : null;
-    const left = l.align==='left';
-    // Two independent aligns. `lft` = the heading and intro; `b-*` = the section's own
-    // content. v121 and earlier had only `lft`, and the body was hardcoded left in the
-    // CSS — so choosing Centre centred the heading and silently did nothing below it.
-    const right = l.align==='right';
-    const body = (l.body==='center'||l.body==='justify'||l.body==='right') ? l.body : 'left';
-    const cls = [extra||'', band?'band':'', left?'lft':'', right?'rgt':'', 'b-'+body].filter(Boolean).join(' ');
+    const left = !useGlobal && l.align==='left';
+    // Two independent aligns. `lft`/`ctr`/`rgt` = the heading and intro; `b-*` = the
+    // section's own content. v121 and earlier had only `lft`, and the body was hardcoded
+    // left in the CSS — so choosing Centre centred the heading and silently did nothing
+    // below it. `ctr` exists so a per-section Centre always wins over whatever the GLOBAL
+    // theme alignment is — without it, Centre had no class of its own and just fell through
+    // to the section's base `text-align`, which is the theme's own alignment, not centre.
+    const right = !useGlobal && l.align==='right';
+    const center = !useGlobal && l.align==='center';
+    const body = useGlobal ? 'left' : ((l.body==='center'||l.body==='justify'||l.body==='right') ? l.body : 'left');
+    const cls = [extra||'', band?'band':'', left?'lft':'', right?'rgt':'', center?'ctr':'', 'b-'+body].filter(Boolean).join(' ');
 
     const blocks=_wbBlocks(k).filter(b=>!b.off);
     let feat='', featBlk=null;
@@ -4745,7 +5519,7 @@ function _wbBuildSite(forDownload){
       const heroImg = over
         ? `<img class="hero-bg" src="${_mediaUrl(hero.mediaId)}" alt="" aria-hidden="true"
               style="object-fit:contain;object-position:${pos};transform:scale(${zoom/100});transform-origin:${pos}"/>`
-          + (scrim>0 ? `<span class="hero-scrim" style="background:rgba(0,0,0,${scrim})"></span>` : '')
+          + (scrim!==0 ? `<span class="hero-scrim" style="background:${_wbScrimRgba(scrim)}"></span>` : '')
         : '';
 
       // The frame's own colour shows through wherever the photo doesn't reach — which is
@@ -4765,7 +5539,8 @@ function _wbBuildSite(forDownload){
       // names / date toggles still apply when there is a photo to carry them.
       if(_fx){
         const a=(e.partner1||'').trim(), b2=(e.partner2||'').trim();
-        const namesHtml = (a&&b2) ? `${_escHtml(a)} <i>&amp;</i> ${_escHtml(b2)}` : _escHtml(_wbCouple());
+        const nameSep = t.nameSep||'&';
+        const namesHtml = (a&&b2) ? `${_escHtml(a)} <i>${_escHtml(nameSep)}</i> ${_escHtml(b2)}` : _escHtml(_wbCouple());
         const showN = !heroOk || wantName, showD = !heroOk || wantDate;
         const d = e.date ? new Date(e.date+'T00:00:00') : null;
         const okD = d && !isNaN(d);
@@ -4773,12 +5548,15 @@ function _wbBuildSite(forDownload){
         const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
         const dd=okD?String(d.getDate()).padStart(2,'0'):'', mm=okD?String(d.getMonth()+1).padStart(2,'0'):'';
         const place = (e.venue||'').trim();
-        const img = heroOk ? `<img src="${_mediaUrl(hero.mediaId)}" alt="" style="object-position:${pos}"/>` : '';
+        // Same zoom/darken the non-fx "over" header applies — a cover photo is a cover
+        // photo whatever the surrounding layout, and both formats always show one.
+        const img = heroOk ? `<img src="${_mediaUrl(hero.mediaId)}" alt="" style="object-position:${pos};transform:scale(${zoom/100});transform-origin:${pos}"/>` : '';
+        const scrimSpan = (heroOk && scrim!==0) ? `<span class="hero-scrim" style="background:${_wbScrimRgba(scrim)}"></span>` : '';
         const extra = [homeSlot('top'), h.sub?`<p class="sub">${_escHtml(h.sub)}</p>`:'', homeSlot('bottom')].filter(Boolean).join('');
         if(t.format==='magazine'){
           return `<header id="home" class="fx-cover${heroOk?'':' fx-noimg'}${hero.ink==='dark'?' fx-ink-dark':''}">
         <div class="fx-topbar"><span>The Wedding Issue</span><span>${okD?`${mos[d.getMonth()]} ${d.getFullYear()}`:'Special Edition'}</span></div>
-        <div class="fx-coverimg" style="min-height:${WB_HERO_H[hero.height]||WB_HERO_H.tall}">${img}
+        <div class="fx-coverimg" style="min-height:${WB_HERO_H[hero.height]||WB_HERO_H.tall}">${img}${scrimSpan}
           ${showN?`<div class="fx-mast">${namesHtml}</div>`:''}
           <div class="fx-lines">
             <span class="fx-sc">${okD?'Save the date':'Together with their families'}</span>
@@ -4795,13 +5573,36 @@ function _wbBuildSite(forDownload){
         return `<header id="home" class="fx-atelier-head${heroOk?'':' fx-noimg'}">
         <div class="fx-names">
           <span class="fx-sc fx-acc">The wedding of</span>
-          ${showN?`<h1>${(a&&b2)?`${_escHtml(a)}<i>&amp;</i>${_escHtml(b2)}`:_escHtml(_wbCouple())}</h1>`:''}
+          ${showN?`<h1>${(a&&b2)?`${_escHtml(a)}<i>${_escHtml(nameSep)}</i>${_escHtml(b2)}`:_escHtml(_wbCouple())}</h1>`:''}
           ${h.headline?`<p class="lead">${_escHtml(h.headline)}</p>`:''}
           <div class="fx-meta">${(showD&&okD)?`<div><span class="fx-sc">Date</span><b>${_escHtml(d.getDate()+' '+mos[d.getMonth()]+' '+d.getFullYear())}</b></div>`:''}${place?`<div><span class="fx-sc">Place</span><b>${_escHtml(place)}</b></div>`:''}</div>
           ${icsBtn}
         </div>
-        ${img?`<figure class="fx-hfig">${img}</figure>`:''}
+        ${img?`<figure class="fx-hfig" style="min-height:${WB_HERO_H[hero.height]||WB_HERO_H.tall}">${img}${scrimSpan}</figure>`:''}
         ${extra?`<div class="fx-cover-extra">${extra}</div>`:''}
+      </header>`;
+      }
+
+      // "Photo above names" — a full-width photo (edge to edge, no overlay text to protect)
+      // with the couple's names in a plain band underneath. Distinct from `below`, where the
+      // photo sits boxed and rounded underneath names that come first.
+      if(heroOk && hero.style==='above'){
+        const bandInner = [
+          wantName ? `<h1>${_escHtml(_wbCouple())}</h1>` : '',
+          `<p class="hero-above-sub">Our Wedding</p>`,
+          `<div class="hero-above-rule"><span></span><i></i><span></span></div>`,
+          (wantDate && e.date) ? `<p class="eyebrow">${_escHtml(fmtDate(e.date))}</p>` : '',
+          icsBtn,
+          homeSlot('top'),
+          h.headline ? `<p class="lead">${_escHtml(h.headline)}</p>` : '',
+          h.sub ? `<p class="sub">${_escHtml(h.sub)}</p>` : '',
+          homeSlot('bottom')
+        ].filter(Boolean).join('\n          ');
+        return `<header id="home" class="hero-above-wrap">
+        <img class="hero-above" src="${_mediaUrl(hero.mediaId)}" alt="" style="height:${WB_HERO_H[hero.height]||WB_HERO_H.tall};object-position:${pos};transform:scale(${zoom/100});transform-origin:${pos}"/>
+        <div class="hero-above-band">
+          ${bandInner}
+        </div>
       </header>`;
       }
 
@@ -4810,7 +5611,7 @@ function _wbBuildSite(forDownload){
         (wantDate && e.date) ? `<p class="eyebrow">${_escHtml(fmtDate(e.date))}</p>` : '',
         icsBtn,
         (heroOk && hero.style==='below')
-          ? `<img class="hero-below" src="${_mediaUrl(hero.mediaId)}" alt="" style="object-position:${_escHtml(hero.pos||'50% 50%')}"/>` : '',
+          ? `<div class="hero-below${hero.belowSize==='short'?' bsz-short':hero.belowSize==='tall'?' bsz-tall':''}${hero.belowWidth==='full'?' bw-full':''}"><img src="${_mediaUrl(hero.mediaId)}" alt="" style="object-position:${pos};transform:scale(${zoom/100});transform-origin:${pos}"/></div>` : '',
         homeSlot('top'),
         h.headline ? `<p class="lead">${_escHtml(h.headline)}</p>` : '',
         h.sub ? `<p class="sub">${_escHtml(h.sub)}</p>` : '',
@@ -4907,11 +5708,27 @@ function _wbBuildSite(forDownload){
     }
     if(k==='gallery'){
       const gs=_wbGalleryItems();
-      // v148: gallery grid layout. l.grid in {left(default), center, rows}. `left` is the
-      // pre-v148 look (auto-fill stretch), so an existing site is unchanged on upgrade.
+      // v148: gallery grid layout. l.grid in {left(default), center, rows, masonry,
+      // carousel, featured}. `left` is the pre-v148 look (auto-fill stretch), so an
+      // existing site is unchanged on upgrade. masonry/carousel/featured each have their
+      // own self-contained CSS class (not combined with the base .grid rule) since their
+      // layout model — columns, a scrolling row, or a split hero+grid — isn't a variant of
+      // the plain CSS-grid tile layout the other three share.
       const gl=((w.layout||{}).gallery||{}).grid;
+      if(!gs.length) return wrap(k,'');
+      const img=i=>`<img src="${_mediaUrl(i.image)}" alt="${_escHtml(i.title||'')}" loading="lazy"/>`;
+      if(gl==='masonry'){
+        const cols=[[],[]];
+        gs.forEach((it,i)=>cols[i%2].push(it));
+        return wrap(k, `<div class="grid-masonry">${cols.map(c=>`<div class="gm-col">${c.map(img).join('')}</div>`).join('')}</div>`);
+      }
+      if(gl==='carousel') return wrap(k, `<div class="grid-carousel">${gs.map(img).join('')}</div>`);
+      if(gl==='featured'){
+        const [first,...rest]=gs;
+        return wrap(k, `<div class="grid-featured"><img class="gf-main" src="${_mediaUrl(first.image)}" alt="${_escHtml(first.title||'')}" loading="lazy"/>${rest.length?`<div class="gf-rest">${rest.map(img).join('')}</div>`:''}</div>`);
+      }
       const gcls = gl==='center' ? 'grid grid-center' : gl==='rows' ? 'grid grid-rows' : 'grid';
-      return wrap(k, gs.length?`<div class="${gcls}">${gs.map(i=>`<img src="${_mediaUrl(i.image)}" alt="${_escHtml(i.title||'')}" loading="lazy"/>`).join('')}</div>`:'');
+      return wrap(k, `<div class="${gcls}">${gs.map(img).join('')}</div>`);
     }
     if(k==='wishingwell'){
       const ww=STATE.wishingwell||{};
@@ -5086,7 +5903,7 @@ function _wbBuildSite(forDownload){
 <\/script>`;
 
       return wrap(k, [
-        ww.message?`<p class="lead">${_escHtml(ww.message)}</p>`:'',
+        ww.message?`<p class="sub">${_escHtml(ww.message)}</p>`:'',
         formHtml,
         ww.closing?`<p class="sub">${_escHtml(ww.closing)}</p>`:'',
         registryHtml
@@ -5142,11 +5959,11 @@ function _wbBuildSite(forDownload){
       const btnC = t.button||'#8B7355';
       const btnI = _wbInk(btnC);
       const bw = t.btnBorder==='thin'?'1px':t.btnBorder==='bold'?'3px':'2px';
-      const btnSty = t.btnStyle==='filled'
+      const btnSty = (t.btnStyle==='filled'
         ? `background:${btnC};border:${bw} solid ${btnC};color:${btnI}`
         : t.btnStyle==='soft'
         ? `background:${btnC}1A;border:${bw} solid ${btnC};color:${btnC}`
-        : `background:transparent;border:${bw} solid ${btnC};color:${btnC}`;
+        : `background:transparent;border:${bw} solid ${btnC};color:${btnC}`) + `;font-family:${t.btnFont||t.bodyFont}`;
       const corners = WB_CORNERS[t.corners]||'10px';
       const rPad = t.btnSize==='sm'?'7px 16px':t.btnSize==='lg'?'14px 36px':'10px 24px';
       const rShad = t.btnShadow==='soft'?'0 2px 12px rgba(0,0,0,.14)':t.btnShadow==='strong'?'0 4px 22px rgba(0,0,0,.28)':'none';
@@ -5163,7 +5980,12 @@ function _wbBuildSite(forDownload){
   // anything set in `headFont` is a heading. Everything else — prose, labels, small caps,
   // nav, footer — is body, which is what it all scaled with before, so nothing moves.
   const sch = (n)=>Math.round(n*(Number(t2.headScale)||100)/100);   // headings
-  const scb = (n)=>Math.round(n*(Number(t2.bodyScale)||100)/100);   // body + furniture
+  const scn = (n)=>Math.round(n*(Number(t2.nameScale)||100)/100);   // couple's names
+  const scb = (n)=>Math.round(n*(Number(t2.bodyScale)||100)/100);   // base text + anything below with no scale of its own
+  const scnav = (n)=>Math.round(n*(Number(t2.navScale)||100)/100);  // navigation: nav links, nav icon, sidebar names
+  const sclabel = (n)=>Math.round(n*(Number(t2.labelScale)||100)/100); // small uppercase labels, date/time labels, icons beside them
+  const sclink = (n)=>Math.round(n*(Number(t2.linkScale)||100)/100);   // inline links: map, accommodation, video caption, store
+  const scfoot = (n)=>Math.round(n*(Number(t2.footerScale)||100)/100); // the footer line (not the made-with badge, which is fixed)
   const scs = (n)=>Math.round(n*(Number(t2.secBodyScale)||100)/100); // section body text
   const sc  = scb;   // legacy alias — every call site below is re-pointed explicitly
   const sp = (n)=>Math.round(n*(Number(t2.space)||100)/100);
@@ -5179,15 +6001,17 @@ function _wbBuildSite(forDownload){
   const btnInk = _wbInk(t2.button);
   const btnBW = t2.btnBorder==='thin'?'1px':t2.btnBorder==='bold'?'3px':'2px';
   const btnPad = t2.btnSize==='sm'?'7px 16px':t2.btnSize==='lg'?'14px 36px':'10px 24px';
-  const btnFs  = t2.btnSize==='sm'?scb(11):t2.btnSize==='lg'?scb(14):scb(12);
+  // Independent of every text-size slider now — Size (S/M/L) picks the final px value
+  // outright instead of being multiplied again by the base text scale underneath it.
+  const btnFs  = t2.btnSize==='sm'?11:t2.btnSize==='lg'?14:12;
   const btnShad= t2.btnShadow==='soft'?'0 2px 12px rgba(0,0,0,.14)':t2.btnShadow==='strong'?'0 4px 22px rgba(0,0,0,.28)':'none';
   const btnBevInset = t2.btnBevel?'inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.12)':'none';
   const btnShadFull = [btnShad, btnBevInset].filter(x=>x!=='none').join(',') || 'none';
   const BTN = (()=>{
     const c=t2.button;
-    if(t2.btnStyle==='filled') return `background:${c};border:${btnBW} solid ${c};color:${btnInk}`;
-    if(t2.btnStyle==='soft')   return `background:${c}1A;border:${btnBW} solid ${c};color:${c}`;
-    return `background:transparent;border:${btnBW} solid ${c};color:${c}`;   // outline
+    if(t2.btnStyle==='filled') return `background:${c};border:${btnBW} solid ${c};color:${btnInk};font-family:${t2.btnFont||t2.bodyFont}`;
+    if(t2.btnStyle==='soft')   return `background:${c}1A;border:${btnBW} solid ${c};color:${c};font-family:${t2.btnFont||t2.bodyFont}`;
+    return `background:transparent;border:${btnBW} solid ${c};color:${c};font-family:${t2.btnFont||t2.bodyFont}`;   // outline
   })();
   const _sv=typeof t2.shadow==='number'?Math.max(0,Math.min(100,t2.shadow)):0;
   const _cv=typeof t2.cardStyle==='number'?Math.max(0,Math.min(100,t2.cardStyle)):0;
@@ -5198,6 +6022,10 @@ function _wbBuildSite(forDownload){
   const secShadow=_allSh?`box-shadow:${_allSh}`:'';
   const secBorder=_cv>0?`;border:1px solid rgba(0,0,0,${(_cv/100*0.12).toFixed(3)});border-radius:${Math.round(_cv/100*14)}px;padding-left:28px;padding-right:28px`:'';
   const secAlign = t2.align==='left'?'left':(t2.align==='right'?'right':'center');
+  // One toggle for every format — the magazine masthead used to force this on with no way
+  // to turn it off, and no other format could turn it on. h1 covers the couple's names in
+  // the classic/modern/above/below hero styles AND the atelier format's .fx-names h1.
+  const nameCapsCss = t2.nameCaps ? 'uppercase' : 'none';
   // The mark's colourway, resolved once from the PAGE colour — that is what the footer sits
   // on. Not the accent, and not the app's own theme (which is Mandy's, not her guests').
   const brand = _wbBrand(t2.page);
@@ -6176,21 +7004,26 @@ function _wbBuildSite(forDownload){
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>${_escHtml(_wbCouple())}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Cinzel:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Lora:ital,wght@0,400;0,500;1,400&family=Libre+Baskerville:ital,wght@0,400;1,400&family=Inter:wght@300;400;500;600&family=Montserrat:wght@300;400;500;600&family=Lato:wght@300;400;700&family=Raleway:wght@300;400;500;600&family=Josefin+Sans:wght@300;400;600&display=swap" rel="stylesheet"/>
+<link href="${_wbSiteFontsHref(t2)}" rel="stylesheet"/>
+${(()=>{const nfh=_wbNameFontHref(t2);return nfh?`<link href="${nfh}" rel="stylesheet"/>`:'';})()}
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html{color-scheme:${(()=>{const c=String(t2.background||t2.page||'#ffffff').trim();const m=c.match(/^#([0-9a-f]{6})$/i);if(!m) return 'light';const n=parseInt(m[1],16);return(((n>>16)&255)*299+((n>>8)&255)*587+(n&255)*114)/1000<128?'dark':'light';})()}}
-body{background:${t2.background||t2.page};color:${t2.text};font-family:${t2.bodyFont};font-size:${scb(16)}px;line-height:1.7}
-nav{position:sticky;top:0;z-index:100;background:${t2.background||t2.page};padding:${sp(16)}px;border-bottom:1px solid ${t2.heading}1A}
+body{background:${t2.background||t2.page};color:${t2.text};font-family:${t2.bodyFont};font-size:${scb(16)}px;line-height:${(t2.lineHeight||170)/100}}
+/* transform:translateZ(0) promotes the nav to its own compositing layer — same mobile
+   address-bar reveal/hide glitch as the footer badge below: without it, a sticky element
+   can repaint transparent (showing the hero photo through it) for a frame or two while
+   the browser's dynamic toolbar animates during a scroll. */
+nav{position:sticky;top:0;z-index:100;background:${t2.background||t2.page};padding:${sp(16)}px;border-bottom:1px solid ${t2.heading}1A;transform:translateZ(0);-webkit-transform:translateZ(0);will-change:transform}
 main{background:${t2.background||t2.page}}
 .navlinks{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 22px}
-nav a{color:${t2.heading};text-decoration:none;font-size:${scb(12)}px;letter-spacing:.1em;text-transform:uppercase;opacity:.7}
+nav a{color:${t2.heading};text-decoration:none;font-size:${scnav(12)}px;letter-spacing:.1em;text-transform:uppercase;opacity:.7}
 nav a:hover{opacity:1;color:${t2.accent}}
 body.sidenav{display:flex;align-items:flex-start}
-body.sidenav nav{position:sticky;top:0;height:100dvh;overflow-y:auto;width:${scb(200)}px;flex-shrink:0;border-bottom:none;border-right:1px solid ${t2.heading}1A;padding:${sp(24)}px ${sp(16)}px;display:flex;flex-direction:column}
+body.sidenav nav{position:sticky;top:0;height:100dvh;overflow-y:auto;width:${scnav(200)}px;flex-shrink:0;border-bottom:none;border-right:1px solid ${t2.heading}1A;padding:${sp(24)}px ${sp(16)}px;display:flex;flex-direction:column}
 body.sidenav .navlinks{flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:0;margin-top:${sp(8)}px}
 body.sidenav nav a{display:block;padding:${sp(9)}px ${sp(6)}px;opacity:.7}
-body.sidenav .navtoggle{display:flex;align-items:center;gap:6px;background:none;border:0;padding:${sp(6)}px ${sp(4)}px;cursor:pointer;color:${t2.heading};font-family:inherit;font-size:${scb(10)}px;letter-spacing:.1em;text-transform:uppercase;opacity:.65;margin-bottom:${sp(4)}px;width:100%}
+body.sidenav .navtoggle{display:flex;align-items:center;gap:6px;background:none;border:0;padding:${sp(6)}px ${sp(4)}px;cursor:pointer;color:${t2.heading};font-family:inherit;font-size:${scnav(10)}px;letter-spacing:.1em;text-transform:uppercase;opacity:.65;margin-bottom:${sp(4)}px;width:100%}
 body.sidenav .navtoggle svg{width:14px;height:14px;flex-shrink:0;transition:transform .2s}
 body.sidenav.collapsed .navtoggle svg{transform:rotate(180deg)}
 body.sidenav.collapsed .navlinks,body.sidenav.collapsed .sidebar-brand,body.sidenav.collapsed .sidebar-names{display:none}
@@ -6207,16 +7040,19 @@ body.sidenav .sb-collapsed-crest{display:none}
 body.sidenav.collapsed .sb-collapsed-crest{display:block;margin-top:auto;padding-top:${sp(12)}px}
 body.sidenav.collapsed .sb-collapsed-crest img{width:20px;height:auto;display:block}
 body.sidenav .sidebar-names{margin-top:auto;padding-top:${sp(16)}px}
-body.sidenav .sidebar-brand{text-align:center;padding-top:${sp(12)}px}
+/* .madewith's own margin-top (22px, sized for sitting under a full page of sections)
+   was still landing here on top of this padding — nearly 35px before "Website made
+   with" even starts, for a lockup that's otherwise this compact. Reset it. */
+body.sidenav .sidebar-brand{text-align:center;margin-top:0;padding-top:${sp(6)}px}
 body.sidenav nav:not(:has(.sidebar-names)) .sidebar-brand{margin-top:auto}
 /* The content column is only ever centred in whatever's left beside the
    sidebar, so it visually drifts off-centre by half the sidebar's width.
    Mirroring the sidebar's own current width as right padding here makes the
    centred content inside (section{max-width;margin:0 auto}) symmetric
    around the page's true centre instead, in every width/collapsed state. */
-.site-content{flex:1;min-width:0;padding-right:${scb(200)}px}
+.site-content{flex:1;min-width:0;padding-right:${scnav(200)}px}
 body.sidenav.collapsed .site-content{padding-right:48px}
-@media(max-width:620px) and (min-width:481px){body.sidenav nav{width:${scb(160)}px;padding:${sp(16)}px ${sp(10)}px}body.sidenav nav a{font-size:${scb(11)}px;padding:${sp(7)}px ${sp(4)}px}.sidebar-names{font-size:${scb(13)}px}.site-content{padding-right:${scb(160)}px}}
+@media(max-width:620px) and (min-width:481px){body.sidenav nav{width:${scnav(160)}px;padding:${sp(16)}px ${sp(10)}px}body.sidenav nav a{font-size:${scnav(11)}px;padding:${sp(7)}px ${sp(4)}px}.sidebar-names{font-size:${scnav(13)}px}.site-content{padding-right:${scnav(160)}px}}
 /* Below 480px the sidebar stays a sidebar — a slim rail pinned to the LEFT,
    the same look as the desktop collapsed icon-strip (toggle + crest only),
    never a bar across the top. Tapping it opens the full nav — links, names,
@@ -6230,17 +7066,22 @@ body.sidenav.collapsed .site-content{padding-right:48px}
   body.sidenav .sidebar-names{display:none}
   body.sidenav .sb-collapsed-crest{display:block;margin-top:auto;padding-top:${sp(12)}px}
   body.sidenav .site-content{padding-right:48px}
-  body.sidenav.mnav-open nav{position:fixed;top:0;left:0;bottom:0;height:100dvh;width:${scb(220)}px;min-width:0;align-items:stretch;padding:${sp(24)}px ${sp(16)}px;box-shadow:0 0 28px rgba(0,0,0,.28);z-index:40;background:${t2.background||t2.page}}
+  body.sidenav.mnav-open nav{position:fixed;top:0;left:0;bottom:0;height:100dvh;width:${scnav(220)}px;min-width:0;align-items:stretch;padding:${sp(24)}px ${sp(16)}px;box-shadow:0 0 28px rgba(0,0,0,.28);z-index:40;background:${t2.background||t2.page}}
   body.sidenav.mnav-open .navlinks{display:flex;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:0;margin-top:${sp(8)}px}
   body.sidenav.mnav-open nav a{display:block;padding:${sp(9)}px ${sp(6)}px}
-  body.sidenav.mnav-open .sidebar-brand{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:${sp(12)}px}
+  /* nav a{display:block} above is meant for the .navlinks rows, but .mw-lock is ALSO an
+     <a> inside <nav>, and this selector is more specific than .mw-lock's own
+     display:inline-flex — so the crest ends up stacked above "UNION VAULT" instead of
+     beside it. Give it back its row layout, specifically, in this one state. */
+  body.sidenav.mnav-open .mw-lock{display:flex;align-items:center;justify-content:center;padding:0}
+  body.sidenav.mnav-open .sidebar-brand{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:0;padding-top:${sp(6)}px}
   body.sidenav.mnav-open .sidebar-names{display:block;margin-top:auto;padding-top:${sp(16)}px}
   body.sidenav.mnav-open .sb-collapsed-crest{display:none}
   body.sidenav.mnav-open .site-content{padding-right:0px}
   body.sidenav.mnav-open .navtoggle svg{transform:rotate(180deg)}
   body.sidenav.mnav-open::before{content:'';position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:39}
 }
-header{text-align:center;padding:${sp(72)}px 24px ${sp(60)}px}
+header{text-align:${secAlign};padding:${sp(72)}px 24px ${sp(60)}px}
 /* v125: min-height is set INLINE (it depends on hero.height), so the padding here is only
    breathing room, not the thing that sizes the box. Before, padding WAS the height — and
    cover cropped the photo to whatever accidental shape the text made. */
@@ -6257,7 +7098,29 @@ header.hero>.hero-bg{position:absolute;z-index:0}
 header.hero>.hero-scrim{position:absolute;z-index:1}
 /* object-position needs a box to position within, which needs a fixed aspect. Without it,
    the img is its own natural height and there is nothing to shift. */
-.hero-below{display:block;width:100%;max-width:820px;margin:${sp(28)}px auto 0;border-radius:${imgRad};aspect-ratio:3/2;object-fit:cover}
+/* .hero-below is the CLIPPING FRAME, not the photo — the photo is a plain <img> inside it.
+   A zoomed photo (transform:scale) renders past its own box with nothing to clip it; the
+   frame's overflow:hidden is what crops the zoomed-in excess at its rounded edges. */
+.hero-below{display:block;width:100%;max-width:820px;margin:${sp(28)}px auto 0;border-radius:${imgRad};aspect-ratio:3/2;overflow:hidden}
+.hero-below>img{display:block;width:100%;height:100%;object-fit:cover}
+/* Size options for "Photo below names" — unset/"full" keeps the original 3/2 crop so no
+   existing site changes shape just because this got options. */
+.hero-below.bsz-short{aspect-ratio:16/9}
+.hero-below.bsz-tall{aspect-ratio:4/5}
+/* Width option: "Full width" breaks the photo out of the header's own side padding to the
+   viewport edge, however wide or narrow that padding is — the standard full-bleed-breakout
+   trick, not a hardcoded 100vw (which can overshoot by a scrollbar's width on some browsers). */
+.hero-below.bw-full{max-width:none;width:auto;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);border-radius:0}
+/* "Photo above names" — edge-to-edge photo, then a plain band underneath. header{padding}
+   would inset the photo on every side, so this wrapper cancels it and the band supplies
+   its own padding instead. */
+header.hero-above-wrap{padding:0}
+.hero-above{display:block;width:100%;object-fit:cover}
+.hero-above-band{padding:${sp(44)}px 24px ${sp(56)}px}
+.hero-above-sub{font-size:11px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:${t2.heading}99;margin:0 0 16px}
+.hero-above-rule{display:flex;align-items:center;justify-content:center;gap:9px;width:130px;margin:0 auto 18px}
+.hero-above-rule span{flex:1;height:1px;background:${t2.heading}40}
+.hero-above-rule i{width:4px;height:4px;border-radius:50%;background:${t2.heading}70;flex-shrink:0}
 /* The hero ink applies to the NAMES. It does NOT apply to the button — the button has its
    own colour, and being swept into this selector is what made it hardcoded white on every
    hero, invisible on a pale photo, and unfixable from the theme editor. .ics is NOT listed
@@ -6268,25 +7131,32 @@ header.hero.heroink-dark h1,header.hero.heroink-dark .eyebrow,header.hero.heroin
    context — on the photo, off the photo, everywhere. The colour you pick is the colour you
    get; the preview shows you the result. A shadow keeps it legible on a busy photo without
    overriding the colour. */
-.ics{display:inline-flex;align-items:center;gap:7px;margin-top:${sp(18)}px;padding:${btnPad};${BTN};border-radius:${rad};text-decoration:none;font-size:${btnFs}px;letter-spacing:.1em;text-transform:uppercase;box-shadow:${btnShadFull}}
+.ics{display:inline-flex;align-items:center;gap:7px;margin-top:${sp(18)}px;padding:${btnPad};${BTN};border-radius:${rad};text-decoration:none;font-size:${btnFs}px;letter-spacing:.1em;text-transform:${t2.btnUppercase===false?'none':'uppercase'};box-shadow:${btnShadFull}}
 header.hero .ics{box-shadow:0 2px 14px rgba(0,0,0,.22)}
-.ics svg{width:${scb(14)}px;height:${scb(14)}px;flex-shrink:0}
-.maplink{white-space:nowrap;margin-left:8px;color:${t2.accent};text-decoration:none;font-size:${scb(13)}px;border-bottom:1px solid ${t2.accent}66}
+.ics svg{width:${sclabel(14)}px;height:${sclabel(14)}px;flex-shrink:0}
+.maplink{white-space:nowrap;margin-left:8px;color:${t2.accent};text-decoration:none;font-size:${sclink(13)}px;border-bottom:1px solid ${t2.accent}66}
 .navtoggle{display:none}
-h1{font-family:${t2.headFont};font-weight:400;font-size:clamp(${sch(34)}px,7vw,${sch(60)}px);line-height:1.1;margin-bottom:10px;color:${t2.heading}}
-.eyebrow{font-size:${scb(11)}px;letter-spacing:.24em;text-transform:uppercase;color:${t2.accent}}
-.lead{font-family:${t2.headFont};font-size:clamp(${sch(19)}px,3vw,${sch(24)}px);font-style:italic;margin-top:${sp(22)}px;max-width:34ch;margin-left:auto;margin-right:auto;color:${t2.heading}}
-.sub{margin-top:${sp(14)}px;max-width:52ch;margin-left:auto;margin-right:auto;color:${t2.text};font-size:${scs(15)}px}
-section{max-width:${t2.maxWidth||720}px;margin:0 auto;padding:${secPad}px ${secPadH}px;background:${t2.page};border-top:${secGap>0?'none':`1px solid ${t2.heading}12`};text-align:${secAlign}${secBorder}${secShadow?';'+secShadow:''}}
-section+section{margin-top:${secGap}px}
+h1{font-family:${t2.nameFont};font-weight:400;font-size:clamp(${scn(34)}px,7vw,${scn(60)}px);line-height:calc(1.1 + ${(t2.nameLineHeight||0)/100});margin-bottom:10px;color:${t2.heading};text-transform:${nameCapsCss};text-align:${['left','center','right'].includes(t2.nameAlign)?t2.nameAlign:'center'};letter-spacing:${(t2.nameLetterSpacing||0)/100}em}
+.eyebrow{font-size:${sclabel(11)}px;letter-spacing:.24em;text-transform:uppercase;color:${t2.accent}}
+.lead{font-family:${t2.headFont};font-size:clamp(${sch(19)}px,3vw,${sch(24)}px);font-style:italic;margin-top:${sp(22)}px;max-width:34ch;margin-left:auto;margin-right:auto;color:${t2.heading};white-space:pre-wrap}
+.sub{margin-top:${sp(14)}px;max-width:52ch;margin-left:auto;margin-right:auto;color:${t2.text};font-size:${scs(15)}px;white-space:pre-wrap}
+section{max-width:${t2.maxWidth||720}px;margin:0 auto;padding:${secPad}px ${secPadH}px;background:${t2.page};border-top:${secGap>0?'none':`1px solid ${t2.heading}12`};text-align:${secAlign}${secBorder}${secShadow?';'+secShadow:''}${t2.sectionBorder?`;border:1px solid ${t2.heading}22`:''}}
+section+section{margin-top:${secGap}px${t2.sectionDivider==='line'?`;border-top:1px solid ${t2.heading}22`:''}}
+${t2.sectionDivider==='ornamental'?`section+section{position:relative}
+section+section::before{content:'\\2766';position:absolute;top:-13px;left:50%;transform:translateX(-50%);color:${t2.accent};font-size:19px;background:${t2.page};padding:0 12px;line-height:1}`:''}
+${t2.mobileCustom?`@media(max-width:620px){
+section{padding-top:${Math.max(0,Number(t2.mobilePadding)||0)}px;padding-bottom:${Math.max(0,Number(t2.mobilePadding)||0)}px}
+section+section{margin-top:${Math.max(0,Number(t2.mobileGap)||0)}px}
+}`:''}
 section.lft{text-align:left}
+section.ctr{text-align:center}
 section.band{max-width:none;background:${t2.band};border-top:none}
 section.band>*{max-width:${t2.maxWidth||720}px;margin-left:auto;margin-right:auto}
-h2{font-family:${t2.headFont};font-weight:400;font-size:clamp(${sch(24)}px,4vw,${sch(32)}px);margin-bottom:${sp(12)}px;color:${t2.heading}}
-.intro{max-width:52ch;margin:0 auto ${sp(24)}px;color:${t2.text};font-size:${scs(15)}px}
+h2{font-family:${t2.headFont};font-weight:${t2.headWeight==='bold'?700:400};font-size:clamp(${sch(24)}px,4vw,${sch(32)}px);margin-bottom:${sp(12)}px;color:${t2.heading};text-transform:${t2.headCaps?'uppercase':'none'};letter-spacing:${(t2.headLetterSpacing||0)/100}em}
+.intro{max-width:52ch;margin:0 auto ${sp(24)}px;color:${t2.text};font-size:${scs(15)}px;white-space:pre-wrap}
 section.lft .intro{margin-left:0}
 h2+.imgs-grid,h2+.imgs-rows,.intro+.imgs-grid,.intro+.imgs-rows{margin-top:${sp(18)}px}
-.para{max-width:60ch;margin:0 auto ${sp(16)}px;font-size:${scs(16)}px;text-align:${(['left','center','right','justify'].includes(t2.bodyAlign)?t2.bodyAlign:'left')};${t2.bodyAlign==='justify'?'hyphens:auto;-webkit-hyphens:auto;':''}color:${t2.text}}
+.para{max-width:${t2.measure||60}ch;margin:0 auto ${t2.paraSpacing!=null?t2.paraSpacing:16}px;font-size:${scs(16)}px;text-align:${(['left','center','right','justify'].includes(t2.bodyAlign)?t2.bodyAlign:'left')};${t2.bodyAlign==='justify'?'hyphens:auto;-webkit-hyphens:auto;':''}color:${t2.text}}
 section.lft .para{margin-left:0}
 /* Right alignment (heading/intro = .rgt, body = .b-right; site-wide via secAlign). Text runs
    to the right edge and its block sits against it — the mirror of Left. */
@@ -6305,8 +7175,8 @@ section.b-right .lks{align-items:flex-end}
 section.b-right .btns{justify-content:flex-end}
 section.b-right .stays,section.b-right .faq{text-align:right}
 section.b-right .faq summary{flex-direction:row-reverse;gap:10px}
-${secAlign==='right'?`section:not(.lft):not(.rgt) .intro{margin-left:auto;margin-right:0}
-section:not(.lft):not(.rgt) h2::after{margin-left:auto;margin-right:0}`:''}
+${secAlign==='right'?`section:not(.lft):not(.rgt):not(.ctr) .intro{margin-left:auto;margin-right:0}
+section:not(.lft):not(.rgt):not(.ctr) h2::after{margin-left:auto;margin-right:0}`:''}
 ${t2.bodyAlign==='right'?`.para{margin-left:auto;margin-right:0}`:''}
 section.b-center .para{text-align:center}
 section.b-justify .para{text-align:justify;hyphens:auto;-webkit-hyphens:auto}
@@ -6314,7 +7184,7 @@ section.b-justify .intro{text-align:justify;hyphens:auto;-webkit-hyphens:auto}
 dl{text-align:left}
 dl div{display:flex;gap:18px;padding:${sp(12)}px 0;border-bottom:1px solid ${t2.heading}12}
 dl div:last-child{border-bottom:none}
-dt{font-size:${scb(11)}px;letter-spacing:.14em;text-transform:uppercase;color:${t2.accent};width:100px;flex-shrink:0;padding-top:4px}
+dt{font-size:${sclabel(11)}px;letter-spacing:.14em;text-transform:uppercase;color:${t2.accent};width:100px;flex-shrink:0;padding-top:4px}
 dd{flex:1;font-size:${scs(15)}px}
 /* Centring a structured row means STACKING it. A plain text-align:center on a flex row
    leaves the label and the value side by side and drifts both — the column is gone and
@@ -6334,7 +7204,7 @@ section.lft .sched{text-align:left}
 section:not(.lft) .sched{max-width:520px;margin-left:auto;margin-right:auto}
 .sched li{display:flex;gap:18px;padding:${sp(14)}px 0;border-bottom:1px solid ${t2.heading}12}
 .sched li:last-child{border-bottom:none}
-.sched .t{width:82px;flex-shrink:0;font-size:${scb(13)}px;letter-spacing:.06em;color:${t2.accent};padding-top:3px}
+.sched .t{width:82px;flex-shrink:0;font-size:${sclabel(13)}px;letter-spacing:.06em;color:${t2.accent};padding-top:3px}
 .sched .d{flex:1;font-size:${scs(15)}px}
 section.b-center .sched{text-align:center}
 section.b-center .sched li{flex-direction:column;gap:2px;text-align:center}
@@ -6353,22 +7223,46 @@ section.b-center .sched-label{text-align:center}
    immersive; best for a curated few. Default (no extra class) is the pre-v148 stretch grid. */
 .grid-center{grid-template-columns:repeat(auto-fit,minmax(150px,160px));justify-content:center}
 .grid-rows{display:flex;flex-direction:column;align-items:center;gap:${sp(12)}px}
-.grid-rows img{width:100%;max-width:${scb(560)}px;aspect-ratio:16/10;height:auto}
+.grid-rows img{width:100%;max-width:560px;aspect-ratio:16/10;height:auto}
 /* Stretch (auto-fill + 1fr): tiles grow to fill the row. Two photos become two half-width
    tiles. Centre (auto-fit at a fixed 160px + justify-content): tiles keep their size and
    sit in the middle. The 1fr must go — a fractional unit IS the instruction to fill. */
+/* Masonry: two flex columns (photos pre-split left/right at build time, not CSS
+   column-count — multicol's height-of-container-vs-intrinsic-image-height interaction
+   turned out unreliable in testing, collapsing the whole gallery to a sliver). Each
+   column stacks independently, so a tall photo in one column doesn't force its neighbour
+   to match — photos keep their own aspect ratio instead of being cropped square, good for
+   a mixed batch of portrait and landscape shots. Two columns at every width, phone
+   included — simple and predictable rather than trying to rebalance at a breakpoint.*/
+.grid-masonry{display:flex;gap:${sp(10)}px;align-items:flex-start}
+.grid-masonry .gm-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:${sp(10)}px}
+.grid-masonry img{width:100%;height:auto;display:block;border-radius:${imgRad}}
+/* Carousel: one horizontal row that scrolls on touch/trackpad instead of stacking forever —
+   the mobile-friendliest option for a large batch, since it never pushes the rest of the
+   page down. Cards are sized so the next one peeks in at the edge (a deliberate affordance
+   that there's more to scroll), narrower still on phones so two-plus peek in. */
+.grid-carousel{display:flex;gap:${sp(10)}px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+.grid-carousel img{flex:0 0 auto;width:200px;aspect-ratio:1;object-fit:cover;border-radius:${imgRad};scroll-snap-align:start}
+@media(max-width:600px){.grid-carousel img{width:60vw}}
+/* Featured: first photo runs large and full-width (the "hero shot"), the rest sit in a
+   normal stretch grid underneath — a quick way to lead with a couple's favourite image
+   without a separate hero section. */
+.grid-featured{display:flex;flex-direction:column;gap:${sp(10)}px}
+.grid-featured .gf-main{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:${imgRad};display:block}
+.grid-featured .gf-rest{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:${sp(10)}px}
+.grid-featured .gf-rest img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:${imgRad};display:block;margin:0}
 /* ── v133 blocks. NO BACKTICKS IN THESE COMMENTS: this is inside _wbBuildSite()'s template
    literal, where a backtick is live syntax even in a comment. It has bitten three times. */
 .lks{display:flex;flex-direction:column;align-items:center;gap:2px;margin:${sp(18)}px 0}
 .lks .lk{display:inline-block;padding:${sp(7)}px 2px;color:${t2.accent};text-decoration:none;
-  border-bottom:1px solid ${t2.accent}55;font-size:${scb(14)}px;width:fit-content}
+  border-bottom:1px solid ${t2.accent}55;font-size:${sclink(14)}px;width:fit-content}
 .lks .lk-dead{color:${t2.text};border-bottom:none;opacity:.75}
 section.b-left .lks,section.b-justify .lks{align-items:flex-start}
 .lks-rows{list-style:none;margin:${sp(18)}px 0;padding:0}
 .lks-rows li{display:flex;justify-content:space-between;align-items:baseline;gap:16px;
   padding:${sp(12)}px 0;border-bottom:1px solid ${t2.heading}12;text-align:left}
 .lks-rows b{font-family:${t2.headFont};font-weight:500;font-size:${sch(17)}px;color:${t2.item}}
-.lks-rows a{color:${t2.accent};text-decoration:none;font-size:${scb(12.5)}px;white-space:nowrap;
+.lks-rows a{color:${t2.accent};text-decoration:none;font-size:${sclink(12.5)}px;white-space:nowrap;
   border-bottom:1px solid ${t2.accent}55}
 .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:${sp(20)}px 0}
 section.b-left .btns,section.b-justify .btns{justify-content:flex-start}
@@ -6377,7 +7271,7 @@ section.b-left .btns,section.b-justify .btns{justify-content:flex-start}
    height letterboxes itself on a phone. */
 .vid-embed{position:relative;width:100%;aspect-ratio:16/9;margin:${sp(20)}px 0;border-radius:${imgRad};overflow:hidden;background:${t2.band}}
 .vid-embed iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
-.vid-cap{font-size:${scb(12.5)}px;color:${t2.text};opacity:.75;margin-top:${sp(8)}px}
+.vid-cap{font-size:${sclink(12.5)}px;color:${t2.text};opacity:.75;margin-top:${sp(8)}px}
 .vid-link{position:relative;display:block;margin:${sp(20)}px 0;border-radius:${imgRad};overflow:hidden;text-decoration:none}
 .vid-link img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
 .vid-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:56px;height:56px;
@@ -6385,15 +7279,15 @@ section.b-left .btns,section.b-justify .btns{justify-content:flex-start}
   color:${t2.heading};box-shadow:0 2px 14px rgba(0,0,0,.28)}
 .vid-play svg{width:24px;height:24px;margin-left:3px}
 .vid-cap-over{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);color:#fff;
-  font-size:${scb(11.5)}px;padding:7px 10px;text-align:center}
+  font-size:${sclink(11.5)}px;padding:7px 10px;text-align:center}
 .vid-plain{margin:${sp(18)}px 0}
-.vid-plain a{color:${t2.accent};text-decoration:none;border-bottom:1px solid ${t2.accent}55;font-size:${scb(14)}px}
+.vid-plain a{color:${t2.accent};text-decoration:none;border-bottom:1px solid ${t2.accent}55;font-size:${sclink(14)}px}
 .dv{border:none;margin:${sp(26)}px auto}
 .dv-line{width:56%;border-top:1px solid ${t2.accent}44;height:0}
-.dv-dots{color:${t2.accent};letter-spacing:.5em;font-size:${scb(13)}px;text-align:center;opacity:.8}
+.dv-dots{color:${t2.accent};letter-spacing:.5em;font-size:${sclabel(13)}px;text-align:center;opacity:.8}
 .dv-leaf{display:flex;align-items:center;gap:14px;width:64%}
 .dv-leaf span{flex:1;height:1px;background:${t2.accent}44}
-.dv-leaf i{color:${t2.accent};font-style:normal;font-size:${scb(15)}px;line-height:1}
+.dv-leaf i{color:${t2.accent};font-style:normal;font-size:${sclabel(15)}px;line-height:1}
 .imgs-grid{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:8px;margin:${sp(22)}px 0}
 .imgs-grid.ctr{grid-template-columns:repeat(var(--n,3),minmax(0,160px));justify-content:center}
 .imgs-grid img{width:100%;aspect-ratio:1;object-fit:cover;display:block;border-radius:${imgRad}}
@@ -6435,7 +7329,7 @@ section.b-center .stays{text-align:center}
 .stays li:last-child{border-bottom:none}
 .stays b{font-family:${t2.headFont};font-size:${sch(20)}px;font-weight:500;display:block;color:${t2.item}}
 .stays i{font-style:normal;font-size:${scs(13)}px;color:${t2.text};opacity:.75;display:block;margin-top:2px}
-.stays a{color:${t2.accent};font-size:${scb(13)}px;text-decoration:none;border-bottom:1px solid ${t2.accent}66;display:inline-block;margin-top:6px}
+.stays a{color:${t2.accent};font-size:${sclink(13)}px;text-decoration:none;border-bottom:1px solid ${t2.accent}66;display:inline-block;margin-top:6px}
 .ww-chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:18px 0}
 .ww-chip{font-size:${scb(13)}px;padding:8px 18px;border-radius:22px;border:1px solid ${t2.accent}66;color:${t2.text};background:transparent;cursor:pointer;transition:all .15s;font-family:inherit}
 .ww-chip.active,.ww-chip:hover{background:${t2.accent};color:#fff;border-color:${t2.accent}}
@@ -6454,9 +7348,9 @@ section.b-center .stays{text-align:center}
 .ww-email-err{font-size:12px;color:#DC2626;min-height:16px;margin:6px 0 0}
 .ww-pay-row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:8px 0;border-bottom:1px solid ${t2.heading}10;font-size:${scb(14)}px}
 .ww-pay-row:last-child{border-bottom:none}
-.ww-pay-label{font-size:${scb(11)}px;letter-spacing:.1em;text-transform:uppercase;color:${t2.accent};flex-shrink:0}
+.ww-pay-label{font-size:${sclabel(11)}px;letter-spacing:.1em;text-transform:uppercase;color:${t2.accent};flex-shrink:0}
 .ww-pay-value{color:${t2.text};text-align:right;min-width:0;overflow-wrap:anywhere;word-break:break-word}
-.ww-store-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid ${t2.accent};border-radius:8px;padding:8px 16px;font-size:${scb(13)}px;color:${t2.accent};text-decoration:none;transition:background .15s}
+.ww-store-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid ${t2.accent};border-radius:8px;padding:8px 16px;font-size:${sclink(13)}px;color:${t2.accent};text-decoration:none;transition:background .15s}
 .ww-store-btn:hover{background:${t2.accent}11}
 .ww-registry{margin-top:28px}
 .ww-reg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:11px}
@@ -6476,12 +7370,12 @@ section.b-center .faq summary{justify-content:center}
 section.b-center .faq summary::after{position:absolute;right:0}
 section.b-center .faq details{position:relative}
 .faq b{font-family:${t2.headFont};font-size:${sch(19)}px;font-weight:500;display:block;color:${t2.item}}
-.faq p{color:${t2.text};opacity:.85;font-size:${scs(15)}px;margin:0 0 ${sp(14)}px}
+.faq p{color:${t2.text};opacity:.85;font-size:${scs(15)}px;margin:0 0 ${sp(14)}px;white-space:pre-wrap}
 .faq-static .faq-i{border-bottom:1px solid ${t2.heading}12;padding:${sp(14)}px 0}
 .faq-static .faq-i:last-child{border-bottom:none}
 .faq-static .faq-i b{font-family:${t2.headFont};font-size:${sch(19)}px;font-weight:500;display:block;color:${t2.item};margin-bottom:4px}
 .faq-static .faq-i p{margin:0}
-footer{text-align:center;padding:${sp(44)}px 24px;font-size:${scb(11)}px;letter-spacing:.14em;text-transform:uppercase;color:${t2.text};border-top:1px solid ${t2.heading}12}
+footer{text-align:center;padding:${sp(44)}px 24px;font-size:${scfoot(11)}px;letter-spacing:.14em;text-transform:uppercase;color:${t2.text};border-top:1px solid ${t2.heading}12}
 /* The couple-name caption's own fade. This used to sit on <footer> itself, which also wraps
    .madewith — but ANY opacity below 1 makes an element a stacking context AND a containing
    block for its position:fixed descendants (same family as transform/filter), so the badge's
@@ -6496,49 +7390,57 @@ footer{text-align:center;padding:${sp(44)}px 24px;font-size:${scb(11)}px;letter-
    take the couple's. A mark that renders in their heading colour and their heading font is
    not a mark; it is a label, and it is a different label on every site. Only the LABEL
    above it ("Website made with") is theirs, because that is their sentence, not our name. */
-.madewith{margin-top:${sp(22)}px;display:flex;flex-direction:column;align-items:center;gap:8px;text-transform:none;letter-spacing:0}
+.madewith{margin-top:${sp(22)}px;display:flex;flex-direction:column;align-items:center;gap:4px;text-transform:none;letter-spacing:0}
 /* opacity:.7 here (not on <footer>) reproduces the fixed badge's old inherited fade without
    the trap above. Scoped to top-nav only: the side-nav badge lives in <nav>, not <footer> —
    it was never faded, and shouldn't newly become so. */
-body:not(.sidenav) .madewith{position:fixed;left:0;right:0;bottom:0;z-index:50;margin-top:0;padding:34px 18px 16px;opacity:.7;background:linear-gradient(to top, ${t2.background||t2.page} 0, ${t2.background||t2.page} calc(100% - 34px), transparent 100%)}
+/* transform:translateZ(0) promotes the badge to its own compositing layer — on mobile
+   Safari/Chrome, a plain position:fixed;bottom:0 element can visibly duck behind the
+   address bar for a frame while it slides back in on an upward scroll (the browser
+   chrome's reveal and the fixed element's repaint aren't synced otherwise). A fixed
+   element on its own layer tracks the real viewport through that transition instead. */
+body:not(.sidenav) .madewith{position:fixed;left:0;right:0;bottom:0;z-index:50;margin-top:0;padding:34px 18px 16px;opacity:.7;background:linear-gradient(to top, ${t2.background||t2.page} 0, ${t2.background||t2.page} calc(100% - 34px), transparent 100%);transform:translateZ(0);-webkit-transform:translateZ(0);will-change:transform}
 @media(max-height:400px){body:not(.sidenav) .madewith{position:static;background:none;padding:0;margin-top:${sp(22)}px}}
-.mw-lbl{font-family:${t2.bodyFont};font-size:${scb(10)}px;letter-spacing:.08em;color:${t2.text};opacity:.75}
+/* Fixed size, deliberately not wired to any slider — this is the "Made with Union Vault"
+   attribution badge, not the couple's own content, so it isn't user-resizable. */
+.mw-lbl{font-family:${t2.bodyFont};font-size:10px;letter-spacing:.08em;color:${t2.text};opacity:.75}
 .mw-lock{display:inline-flex;align-items:center;gap:7px}
-.mw-crest{width:${scb(26)}px;height:auto;display:block;flex-shrink:0}
+.mw-crest{width:26px;height:auto;display:block;flex-shrink:0}
 .mw-txt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.05;font-family:'Cinzel',serif;font-weight:400}
-.mw-txt b{font-size:${scb(13)}px;letter-spacing:.1em;font-weight:400;color:${brand.main}}
-.mw-txt i{font-size:${scb(9)}px;letter-spacing:.18em;font-style:normal;color:${brand.sub}}
-.sidebar-names{font-family:${t2.headFont};font-size:${scb(16)}px;font-weight:400;color:${t2.heading};text-align:center;padding:0 ${sp(6)}px;line-height:1.4;letter-spacing:.02em}
-body.sidenav .mw-lock{display:flex;align-items:center;justify-content:center;gap:7px}
+.mw-txt b{font-size:13px;letter-spacing:.1em;font-weight:400;color:${brand.main}}
+.mw-txt i{font-size:9px;letter-spacing:.18em;font-style:normal;color:${brand.sub}}
+.sidebar-names{font-family:${t2.nameFont};font-size:${scnav(16)}px;font-weight:400;color:${t2.heading};text-align:center;padding:0 ${sp(6)}px;line-height:1.4;letter-spacing:.02em;text-transform:${nameCapsCss}}
+body.sidenav .mw-lock{display:flex;align-items:center;justify-content:center;gap:4px}
+body.sidenav .mw-txt{margin-top:2px}
 @media(max-width:520px){
   dl div{flex-direction:column;gap:2px}
   dt{width:auto;padding-top:0}
   .sched li{gap:12px}
-  .sched .t{width:66px;font-size:${scb(12)}px}
+  .sched .t{width:66px;font-size:${sclabel(12)}px}
   header.hero{padding:${sp(32)}px 20px}
   .maplink{display:block;margin:6px 0 0}
   /* The collapsed nav is opt-IN, via the .js class the site's own script adds. Without
      JS none of this fires and the nav stays the plain wrapping list it is today — a menu
      button that cannot open is worse than a nav that takes three lines. */
   nav.js{display:block;text-align:center;padding:${sp(12)}px}
-  nav.js .navtoggle{display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:6px 10px;cursor:pointer;color:${t2.heading};font-family:inherit;font-size:${scb(11)}px;letter-spacing:.14em;text-transform:uppercase}
-  nav.js .navtoggle svg{width:${scb(16)}px;height:${scb(16)}px}
+  nav.js .navtoggle{display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:6px 10px;cursor:pointer;color:${t2.heading};font-family:inherit;font-size:${scnav(11)}px;letter-spacing:.14em;text-transform:uppercase}
+  nav.js .navtoggle svg{width:${scnav(16)}px;height:${scnav(16)}px}
   nav.js .navlinks{display:none;flex-direction:column;gap:0;padding-top:${sp(6)}px}
   nav.js.open .navlinks{display:flex}
-  nav.js .navlinks a{padding:11px 0;font-size:${scb(12)}px}
+  nav.js .navlinks a{padding:11px 0;font-size:${scnav(12)}px}
 }
 ${t2.format==='editorial'?`
-.edit-eyebrow{font-size:${scb(10)}px;letter-spacing:.24em;text-transform:uppercase;color:${t2.accent};margin:0 0 ${sp(10)}px;opacity:.8;font-family:${t2.bodyFont}}
+.edit-eyebrow{font-size:${sclabel(10)}px;letter-spacing:.24em;text-transform:uppercase;color:${t2.accent};margin:0 0 ${sp(10)}px;opacity:.8;font-family:${t2.bodyFont}}
 section.lft .edit-eyebrow{text-align:left}
 h2{font-weight:300!important;letter-spacing:.04em!important}
 h2::after{content:'';display:block;width:44px;height:1px;background:${t2.accent};opacity:.55;margin:${sp(12)}px auto 0}
 section.lft h2::after{margin-left:0;margin-right:auto}
 .intro{font-weight:300;letter-spacing:.03em}
-dl dt{font-size:${scb(9.5)}px!important;opacity:.5!important;letter-spacing:.18em!important}
+dl dt{font-size:${sclabel(9.5)}px!important;opacity:.5!important;letter-spacing:.18em!important}
 `:''}
 ${(t2.format==='magazine'||t2.format==='atelier')?`
 /* ── Editorial + Atelier: shared ── */
-.fx-sc,.fx-eyebrow{font-family:${t2.bodyFont};font-size:${scb(10)}px;letter-spacing:.26em;text-transform:uppercase;font-weight:500}
+.fx-sc,.fx-eyebrow{font-family:${t2.bodyFont};font-size:${sclabel(10)}px;letter-spacing:.26em;text-transform:uppercase;font-weight:500}
 .fx-eyebrow{color:${t2.accent};margin:0 0 ${sp(16)}px}
 section.fx h2{font-size:clamp(${sch(34)}px,5vw,${sch(58)}px);line-height:1.02;letter-spacing:-.01em;margin-bottom:${sp(22)}px}
 section.fx-spread{max-width:none;margin:0;padding:0;text-align:left;position:relative;background:${t2.background||t2.page}}
@@ -6563,7 +7465,7 @@ ${t2.format==='magazine'?`
 .fx-coverimg>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
 header.fx-cover:not(.fx-noimg) .fx-coverimg::after{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(0,0,0,.3) 0%,rgba(0,0,0,0) 34%,rgba(0,0,0,0) 58%,rgba(0,0,0,.5) 100%)}
 .fx-mast,.fx-lines,.fx-issue{position:relative;z-index:2;color:#fff}
-.fx-mast{text-align:center;padding:${sp(26)}px ${sp(20)}px 0;font-family:${t2.headFont};font-weight:400;font-size:clamp(${sch(48)}px,10vw,${sch(138)}px);line-height:.88;letter-spacing:-.02em;text-transform:uppercase}
+.fx-mast{text-align:${['left','center','right'].includes(t2.nameAlign)?t2.nameAlign:'center'};padding:${sp(26)}px ${sp(20)}px 0;font-family:${t2.nameFont};font-weight:400;font-size:clamp(${scn(48)}px,10vw,${scn(138)}px);line-height:calc(.88 + ${(t2.nameLineHeight||0)/100});letter-spacing:calc(-0.02em + ${(t2.nameLetterSpacing||0)/100}em);text-transform:${nameCapsCss}}
 .fx-mast i{font-style:italic;text-transform:none;font-size:.5em;vertical-align:.3em;letter-spacing:0}
 .fx-lines{max-width:440px;padding:0 0 ${sp(40)}px ${sp(40)}px;margin-top:auto}
 .fx-big{font-family:${t2.headFont};font-size:clamp(${sch(26)}px,3.4vw,${sch(40)}px);line-height:1.08;margin:${sp(6)}px 0 ${sp(12)}px}
@@ -6598,17 +7500,17 @@ section.fx h2{font-weight:400}
     border:1px solid ${t2.heading}1F;box-shadow:0 14px 34px -22px rgba(0,0,0,.45)}
   section.fx-spread.flip .fx-copy{grid-column:1;margin:${sp(22)}px -18vw ${sp(22)}px 10px}
   section.fx-spread.band .fx-copy{background:${/^#[0-9a-f]{6}$/i.test(t2.band)?t2.band+'B3':'rgba(255,255,255,.7)'}}
-  .fx-copy .fx-eyebrow{font-size:${scb(8)}px;letter-spacing:.2em;margin-bottom:${sp(8)}px}
+  .fx-copy .fx-eyebrow{font-size:${sclabel(8)}px;letter-spacing:.2em;margin-bottom:${sp(8)}px}
   section.fx-spread h2{font-size:${sch(25)}px;margin-bottom:${sp(10)}px}
   .fx-copy .intro{font-size:${scs(13)}px;line-height:1.5;margin-bottom:${sp(12)}px}
   .fx-copy .intro::first-letter{font-size:3em}
   .fx-copy .para{font-size:${scs(13)}px;line-height:1.55}
   .fx-copy dl div{display:block;padding:${sp(6)}px 0}
-  .fx-copy dt{width:auto;font-size:${scb(8.5)}px;padding-top:0}
+  .fx-copy dt{width:auto;font-size:${sclabel(8.5)}px;padding-top:0}
   .fx-copy dd{font-size:${scs(12.5)}px;line-height:1.4}
-  .fx-copy .maplink{margin-left:0;display:inline-block;font-size:${scb(11)}px}
+  .fx-copy .maplink{margin-left:0;display:inline-block;font-size:${sclink(11)}px}
   .fx-copy .sched li{gap:8px;padding:${sp(7)}px 0}
-  .fx-copy .sched .t{width:52px;font-size:${scb(10)}px;letter-spacing:.02em;padding-top:2px}
+  .fx-copy .sched .t{width:52px;font-size:${sclabel(10)}px;letter-spacing:.02em;padding-top:2px}
   .fx-copy .sched .d b{font-size:${sch(14)}px;line-height:1.3}
   .fx-copy .sched .d i{font-size:${scs(11)}px}
   .fx-copy .sched-label{font-size:${sch(14)}px}
@@ -6621,7 +7523,7 @@ header.fx-atelier-head.fx-noimg{grid-template-columns:1fr;min-height:0}
 .fx-names{padding:${sp(52)}px 0 ${sp(52)}px ${sp(52)}px;display:flex;flex-direction:column;justify-content:center;gap:${sp(22)}px;position:relative;z-index:2}
 .fx-acc{color:${t2.accent}}
 .fx-names .ics{align-self:flex-start;margin-top:0}
-header.fx-atelier-head h1{font-size:clamp(${sch(64)}px,10vw,${sch(150)}px);line-height:.86;letter-spacing:-.03em;margin:0 -30% 0 0;color:${t2.heading}}
+header.fx-atelier-head h1{font-size:clamp(${scn(64)}px,10vw,${scn(150)}px);line-height:calc(.86 + ${(t2.nameLineHeight||0)/100});letter-spacing:calc(-0.03em + ${(t2.nameLetterSpacing||0)/100}em);margin:0 -30% 0 0;color:${t2.heading}}
 header.fx-atelier-head.fx-noimg h1{margin-right:0}
 header.fx-atelier-head h1 i{display:block;font-size:.42em;color:${t2.accent};margin:.12em 0 .05em .1em;letter-spacing:0}
 header.fx-atelier-head .lead{margin:0;text-align:left}
@@ -6642,9 +7544,15 @@ section.fx h2 i,header.fx-atelier-head .lead i{color:${t2.accent}}
 @media(max-width:640px){
   header.fx-atelier-head{grid-template-columns:1fr;min-height:0}
   .fx-names{padding:${sp(30)}px 20px 0}
-  header.fx-atelier-head h1{margin-right:0;font-size:clamp(${sch(52)}px,17vw,${sch(80)}px)}
+  header.fx-atelier-head h1{margin-right:0;font-size:clamp(${scn(52)}px,17vw,${scn(80)}px)}
   .fx-meta{gap:16px}.fx-meta div{min-width:0;flex:1}
-  .fx-hfig{margin:${sp(24)}px 20px ${sp(32)}px;min-height:0;aspect-ratio:4/5}
+  /* !important: the figure carries an inline min-height (WB_HERO_H, a desktop "how tall
+     should the hero be" preset) that a plain selector here can never outrank. Left in
+     place on mobile, that inline height combined with aspect-ratio:4/5 forces the WIDTH
+     needed to keep that ratio at that height — wider than the single-column layout has
+     room for, overflowing the figure (and the whole page) off the right edge. Same fix
+     already used below for the no-photo case (header.fx-noimg .fx-coverimg). */
+  .fx-hfig{margin:${sp(24)}px 20px ${sp(32)}px;min-height:0!important;aspect-ratio:4/5}
   section.fx-spread{display:flex;flex-direction:column;padding:${sp(40)}px 0 ${sp(48)}px}
   .fx-fig{width:74%;align-self:flex-start;box-shadow:none}
   section.fx-spread.flip .fx-fig{align-self:flex-end}
@@ -8381,10 +9289,14 @@ function renderVisionboard(c,actions){
       </div>`).join('')}
     </div>
   </div>` : '';
+  // Same brush-stroke swatches as Inspiration's "Your palette" (brushSwatchHtml), not the
+  // plain graduated circles this used to draw — one visual language for a palette
+  // wherever it's shown. Read-only here (removable:false, no × — the board isn't an
+  // editor) and smaller (board real estate is tighter than Inspiration's own page).
   const colPaletteHtml = colors.length ? `<div style="margin-bottom:32px">
     <div style="font-family:'Cormorant Garamond',serif;font-size:13px;font-style:italic;color:${mutedInk};margin-bottom:12px;letter-spacing:.04em">colour palette</div>
-    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
-      ${colors.map((hex,i)=>{const col=allCols.find(x=>x.hex===hex);const size=28+((i%3)*5);return`<div title="${col?col.name:hex}" style="width:${size}px;height:${size}px;border-radius:50%;background:${hex};box-shadow:inset 0 -2px 6px rgba(0,0,0,.15),0 1px 4px rgba(0,0,0,.1);transform:translateY(${(i%2)*3}px)"></div>`;}).join('')}
+    <div class="brush-strokes" style="gap:14px 10px">
+      ${colors.map((hex,i)=>{const col=allCols.find(x=>x.hex===hex);return brushSwatchHtml(hex, col?col.name:hex, i, false, 64);}).join('')}
     </div>
   </div>` : '';
 

@@ -16,11 +16,41 @@
 <meta name="twitter:title" content="Union Vault — Wedding Planning App"/>
 <meta name="twitter:description" content="Plan your wedding in one place — guests, seating, budget, timeline and more."/>
 <meta name="twitter:image" content="https://unionvault.app/og-image.png"/>
-<title>Wedding Planning App | Guests, RSVPs, Budget &amp; Seating | Union Vault</title>
-<meta name="description" content="Wedding planning app for couples. Manage your guest list, RSVPs, budget, vendors, seating plan and wishing well in one place, synced across your devices."/>
+<title>Union Vault | Wedding Planning App for Australian Couples</title>
+<meta name="description" content="Union Vault is a free-to-start wedding planning app for Australian couples — manage your guest list, RSVPs, seating chart and budget in one place."/>
 <link rel="canonical" href="https://unionvault.app/"/>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Union Vault","url":"https://unionvault.app/"},{"@type":"Organization","name":"Union Vault","url":"https://unionvault.app/","logo":"https://unionvault.app/icons/icon-512.png","email":"support@unionvault.app"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Union Vault","url":"https://unionvault.app/"},{"@type":"Organization","name":"Union Vault","url":"https://unionvault.app/","logo":"https://unionvault.app/icons/icon-512.png","email":"support@unionvault.app","sameAs":["https://www.instagram.com/unionvault.app/","https://www.facebook.com/unionvault.app/","https://www.tiktok.com/@unionvault.app"]}]}</script>
 <script>(function(){var h=location.hash.slice(1);if((h&&/^[a-z0-9][a-z0-9-]{0,59}$/.test(h)&&['auth','faq','contact','signup','login','register','pricing','features','hero','about'].indexOf(h)<0)||location.search.indexOf('rsvp=')>=0){document.documentElement.style.visibility='hidden';}}());</script>
+<!-- ══ AD PIXELS ══════════════════════════════════════════════════════════════
+     TODO: replace the two placeholder IDs below before this does anything.
+     - Meta: Events Manager → Data Sources → your Pixel → Settings → copy the
+       Pixel ID (a number, e.g. 1234567890123456).
+     - TikTok: Ads Manager → Assets → Events → Web Events → your Pixel → Setup
+       → copy the Pixel Code ID (starts with "C", e.g. C4A1B2C3D4E5F6).
+     Until real IDs are in, both snippets load but send events to nobody. -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', 'REPLACE_WITH_META_PIXEL_ID');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=REPLACE_WITH_META_PIXEL_ID&ev=PageView&noscript=1"
+/></noscript>
+<script>
+!function (w, d, t) {
+  w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<e.length;n++)ttq.setAndDefer(e,e[n]);return e},ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=document.createElement("script");n.type="text/javascript",n.async=!0,n.src=r+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};
+  ttq.load('REPLACE_WITH_TIKTOK_PIXEL_ID');
+  ttq.page();
+}(window, document, 'ttq');
+</script>
+<!-- ══ END AD PIXELS ══════════════════════════════════════════════════════════ -->
 <!-- ── PWA (Stage 1) ─────────────────────────────────────────────────────────────
      Installable + offline app shell. Purely additive: with no network, no service
      worker support, or opened straight from disk as a file://, every tag below is
@@ -47,9 +77,25 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <link rel="stylesheet" href="/css/app.css">
 <link rel="stylesheet" href="/css/setup-wizard.css">
+<link rel="stylesheet" href="/css/landing.css?v=388">
+<link rel="stylesheet" href="/css/demo-cards.css">
 </head>
 <body>
 <script>(function(){try{var s=localStorage.getItem('uv_sb_session');if(s&&s!=='null')document.documentElement.setAttribute('data-uv-auth','');}catch(_){}}());</script>
+<script>(function(){
+  // Hide the app shell immediately for any load that boot() (js/init.js) will intercept as a
+  // standalone public page, so the signed-in sidebar never flashes before that later script
+  // (which only runs once every script tag below has loaded) gets a chance to replace it.
+  // type=recovery is deliberately left out — that flow overlays a modal on the shell rather
+  // than replacing it, so hiding the shell for it would need a matching reveal added there too.
+  try{
+    var qs=new URLSearchParams(window.location.search);
+    var hp=new URLSearchParams(window.location.hash.slice(1));
+    var isPublicPage = qs.has('rsvp') || qs.has('vendor') || qs.has('invite') || qs.has('runsheet')
+      || window.location.hash.slice(1)==='library' || hp.get('type')==='signup';
+    if(isPublicPage) document.body.style.visibility='hidden';
+  }catch(_){}
+}());</script>
 <div id="undo-toast-wrap"></div>
 <div class="app" id="app">
   <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
@@ -112,6 +158,9 @@
       <li class="nav-item"><button onclick="navigate('website')" id="nav-website">
         <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
         <span class="nav-label">Website</span></button></li>
+      <li class="nav-item"><button onclick="_tipsOpen(null)" id="nav-tips">
+        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4.5A2.5 2.5 0 0 1 4.5 2H12v18H4.5A2.5 2.5 0 0 0 2 22.5v-18z"/><path d="M22 4.5A2.5 2.5 0 0 0 19.5 2H12v18h7.5a2.5 2.5 0 0 1 2.5 2.5v-18z"/></svg></span>
+        <span class="nav-label">Library</span></button></li>
       <li class="nav-item"><button onclick="navigate('settings')" id="nav-settings">
         <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
         <span class="nav-label">Settings</span></button></li>
@@ -169,14 +218,29 @@
       <button onclick="_syncFailBannerRetry()" style="background:rgba(255,255,255,0.2);border:none;color:#fff;font-size:12px;padding:4px 10px;border-radius:6px;cursor:pointer;white-space:nowrap">Retry now</button>
       <button onclick="_syncFailBannerDismiss()" style="background:none;border:none;color:rgba(255,255,255,0.7);font-size:16px;line-height:1;cursor:pointer;padding:2px 4px" title="Dismiss">×</button>
     </div>
+    <div id="rsvp-live-banner" onclick="_rsvpBannerClick()" style="display:none;cursor:pointer;color:#fff;font-size:13.5px;font-weight:500;padding:11px 16px;align-items:center;gap:10px;flex-shrink:0">
+      <span id="rsvp-live-banner-icon" style="flex-shrink:0;display:inline-flex"></span>
+      <span id="rsvp-live-banner-text" style="flex:1">New RSVP</span>
+      <span style="font-size:11.5px;font-weight:600;opacity:.9;white-space:nowrap">View &rarr;</span>
+      <button onclick="event.stopPropagation();clearTimeout(_rsvpBannerTimer);_dismissRsvpLiveBanner()" style="background:rgba(255,255,255,0.22);border:none;color:#fff;font-size:16px;line-height:1;cursor:pointer;padding:2px 8px;border-radius:6px;flex-shrink:0" title="Dismiss">&times;</button>
+    </div>
     <div class="content" id="main-content"></div>
   </main>
+
+  <div id="rsvp-summary-modal-overlay" class="rsvp-summary-modal-overlay" onclick="if(event.target===this)_closeRsvpSummaryModal()" style="display:none">
+    <div class="rsvp-summary-modal-card">
+      <button class="rsvp-summary-modal-close" onclick="_closeRsvpSummaryModal()" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <div class="section-eyebrow" style="text-align:center;margin-bottom:18px">Response Summary</div>
+      <div id="rsvp-summary-modal-body"></div>
+    </div>
+  </div>
 </div>
 
 <!-- WELCOME INTRO -->
 <div class="welcome-overlay" id="welcome-overlay">
 <div class="lp-wrap" id="lp-wrap">
-<link rel="stylesheet" href="/css/landing.css?v=388">
 <style>.price-amount{font-size:48px!important;margin-bottom:0!important}.price-tagline{margin-bottom:4px!important}.price-cycle{margin-bottom:6px!important}</style>
 
 
@@ -272,24 +336,19 @@
               </button>
             </div>
           </div>
-          <div class="form-group">
-            <label class="form-label">Confirm Password</label>
-            <div class="pw-wrap">
-              <input class="form-input" type="password" id="auth-up-pw2" placeholder="Repeat password" autocomplete="new-password">
-              <button class="pw-toggle" tabindex="-1" onclick="togglePw('auth-up-pw2',this)">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-              </button>
-            </div>
-          </div>
           <div id="lp-up-err" style="display:none;font-size:12px;color:#c0392b;margin-bottom:8px;padding:8px 10px;background:rgba(192,57,43,0.08);border-radius:6px"></div>
           <button class="btn-gold" id="lp-up-btn" onclick="_lpSignUp()">Create free account</button>
+          <div class="trust-row">
+            <span>✓ Free to start, no card required</span>
+            <span>✓ Hosted &amp; secured in Australia</span>
+          </div>
           <div class="auth-links">
             <div class="auth-legal">By creating an account you agree to our <a href="#" onclick="event.preventDefault();_openTermsModal()">Terms &amp; Privacy</a></div>
+            <div class="auth-disclosure">You'll also get occasional planning tips and offers by email — unsubscribe anytime.</div>
             <div class="auth-disclosure">We partner with amazing wedding vendors who may earn a referral commission when you join or upgrade your Union Vault account.</div>
           </div>
         </div>
       </div>
-      <div style="display:none"><button onclick="_lpContinueOffline()" style="background:none;border:none;color:rgba(120,113,108,0.8);font-size:12px;cursor:pointer;text-decoration:underline;font-family:inherit">Continue without an account →</button></div>
     </div>
   </div>
 
@@ -303,6 +362,262 @@
     <div class="section-body">From your first guest invite to your last dance, Union Vault keeps every detail in one beautiful place.</div>
     <div class="feat-img">
       <img src="assets/union-vault-planning-hub.png" alt="Union Vault planning hub — guest list, budget, seating, vendors and more in one place" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<!-- ══ SEE IT IN ACTION — live demo cards, not recordings (see css/demo-cards.css) ══ -->
+<section class="section" id="demo">
+  <div class="section-inner">
+    <div class="section-eyebrow">See it in action</div>
+    <div class="section-title">Watch it work, <em>end to end</em></div>
+    <div class="section-body">A guest RSVPs in under a minute. You find out the moment it lands — and if two of them end up at the same table, you'll know before they do.</div>
+    <div class="dcard-row">
+      <div class="dcard-demo">
+        <div class="dcard-frame">
+          <div class="rc-card" id="demoRsvpCard">
+            <div class="rc-head">
+              <span class="rc-title">RSVP</span>
+              <span class="rc-close">&times;</span>
+            </div>
+            <div class="rc-steps">
+              <div class="rc-step active" id="rcStep1"><span class="rc-dot">1</span><span class="rc-lbl">YOU</span></div>
+              <div class="rc-line" id="rcLine1"><i></i></div>
+              <div class="rc-step" id="rcStep2"><span class="rc-dot">2</span><span class="rc-lbl">DINING</span></div>
+              <div class="rc-line" id="rcLine2"><i></i></div>
+              <div class="rc-step" id="rcStep3"><span class="rc-dot">3</span><span class="rc-lbl">DETAILS</span></div>
+            </div>
+            <div class="rc-divider"></div>
+            <div class="rc-body">
+
+              <div class="rc-scene on" id="sceneSearch">
+                <div class="rc-label">Find your name</div>
+                <div class="rc-search-row">
+                  <div class="rc-input" id="rcInput"><span id="rcInputText"></span><span class="rc-caret" id="rcCaret"></span></div>
+                  <button class="rc-btn">Search</button>
+                </div>
+                <div class="rc-hint">Enter at least 3 characters of your first or last name</div>
+                <div class="rc-group-lbl" id="rcGroupLbl">Select your group</div>
+                <div class="rc-group-card" id="rcGroupCard">
+                  <div class="rc-group-name">The Young Family</div>
+                  <div class="rc-group-meta">Family &middot; 3 guests</div>
+                  <div class="rc-group-members">Matilda Young, Henry Young, Florence Young</div>
+                </div>
+                <div class="rc-contact" id="rcContact">Can't find your name? <a>Contact Liam &amp; Mandy</a></div>
+                <button class="rc-next" id="rcNext1">Next &rarr;</button>
+              </div>
+
+              <div class="rc-scene" id="sceneAttend">
+                <div class="rc-not-you">Not you? <a>Change</a></div>
+                <div class="rc-label">Will you be attending?</div>
+                <div class="rc-guest-row">
+                  <div><div class="rc-guest-name">Matilda Young</div><div class="rc-guest-sub" id="gSub1">Tap &#10003; or &#10007;</div></div>
+                  <div class="rc-pills"><span class="rc-pill" id="gYes1">&#10003;</span><span class="rc-pill">&#10007;</span></div>
+                </div>
+                <div class="rc-guest-row">
+                  <div><div class="rc-guest-name">Henry Young</div><div class="rc-guest-sub" id="gSub2">Tap &#10003; or &#10007;</div></div>
+                  <div class="rc-pills"><span class="rc-pill" id="gYes2">&#10003;</span><span class="rc-pill">&#10007;</span></div>
+                </div>
+                <div class="rc-guest-row">
+                  <div><div class="rc-guest-name">Florence Young</div><div class="rc-guest-sub" id="gSub3">Tap &#10003; or &#10007;</div></div>
+                  <div class="rc-pills"><span class="rc-pill" id="gYes3">&#10003;</span><span class="rc-pill">&#10007;</span></div>
+                </div>
+                <button class="rc-next" id="rcNext2" style="margin-top:14px">Next &rarr;</button>
+              </div>
+
+              <div class="rc-scene" id="sceneDining">
+                <div class="rc-fc-name">Matilda Young</div>
+                <div class="rc-diet-row">Dietary requirements <span id="dietArrow">&#8964;</span></div>
+                <div class="rc-diet-grid" id="dietGrid">
+                  <span class="rc-diet-opt"><span class="rc-checkbox" id="dietVegBox" style="width:12px;height:12px"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M5 13l4 4L19 7"/></svg></span>Vegetarian</span>
+                  <span class="rc-diet-opt"><span class="rc-checkbox" style="width:12px;height:12px"></span>Pescatarian</span>
+                  <span class="rc-diet-opt"><span class="rc-checkbox" style="width:12px;height:12px"></span>Vegan</span>
+                  <span class="rc-diet-opt"><span class="rc-checkbox" style="width:12px;height:12px"></span>Halal</span>
+                  <span class="rc-diet-opt"><span class="rc-checkbox" style="width:12px;height:12px"></span>Kosher</span>
+                  <span class="rc-diet-opt"><span class="rc-checkbox" style="width:12px;height:12px"></span>Lactose-free</span>
+                </div>
+                <div class="rc-fc-name">Henry Young</div>
+                <div class="rc-diet-row" style="border-top:none;padding-top:0">Dietary requirements <span>&#8964;</span></div>
+                <div class="rc-fc-name">Florence Young</div>
+                <div class="rc-check-row">
+                  <span class="rc-checkbox" id="hcBox"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7"/></svg></span>
+                  High chair required
+                </div>
+                <div class="rc-diet-row" style="border-top:none;padding-top:0">Dietary requirements <span>&#8964;</span></div>
+                <button class="rc-next ready" style="margin-top:12px">Next &rarr;</button>
+              </div>
+
+              <div class="rc-scene" id="sceneDetails">
+                <div class="rc-label">Your details</div>
+                <div class="rc-field-label">Phone</div>
+                <div class="rc-input rc-field-input"><span id="rcPhoneText"></span></div>
+                <div class="rc-field-label">Email</div>
+                <div class="rc-input rc-field-input"><span id="rcEmailText"></span></div>
+                <div class="rc-field-label">Song request</div>
+                <div class="rc-input rc-field-input"><span id="rcSongText"></span></div>
+                <button class="rc-next" id="rcNext3" style="margin-top:14px">Send my RSVP</button>
+              </div>
+
+              <div class="rc-scene rc-confirm" id="sceneConfirm">
+                <div class="rc-check-circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div>
+                <div class="rc-confirm-title">See you there!</div>
+                <div class="rc-confirm-sub">Thank you Matilda, Henry &amp; Florence for your RSVP. We'll see you on the big day!</div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+        <div class="dcard-caption">A guest RSVPs</div>
+        <p class="dcard-caption-sub">Find your name, mark who's attending, done in under a minute.</p>
+      </div>
+      <div class="dcard-demo">
+        <div class="dcard-frame" id="demoDashFrame">
+          <div class="dc-card" id="demoDashCard">
+            <div class="dc-head">
+              <span class="dc-menu">&#9776;</span>
+              <span class="dc-head-rule"></span>
+              <span class="dc-head-text"><span class="dc-crumb">Overview</span><span class="dc-pagetitle">Dashboard</span></span>
+            </div>
+            <div class="dc-toast" id="dcToast">
+              <span class="dc-toast-check">&#10003;</span>
+              <span class="dc-toast-text"><b>Henry Young</b> just RSVP'd &mdash; Attending! &#127881;</span>
+              <span class="dc-toast-view">View &rarr;</span>
+            </div>
+            <div class="dc-hero">
+              <div class="dc-mono">LM</div>
+              <div class="dc-hero-eyebrow">The wedding of</div>
+              <div class="dc-hero-names">Liam <i>&amp;</i> Mandy</div>
+              <div class="dc-hero-meta">30 Oct 2027 &middot; Ocean View Estates</div>
+              <div class="dc-hero-rule"></div>
+              <div class="dc-hero-count"><b>11</b> months <b>1</b> day to go</div>
+            </div>
+          </div>
+          <!-- Pops up over the card exactly like the real app's "Response update"
+               modal (index.html#rsvp-summary-modal-overlay / js/rsvp.js
+               _openRsvpSummaryModal): dimmed backdrop, centred card, donut
+               reveal from empty, then a "+1" badge on whichever row moved. -->
+          <div class="dc-modal-overlay" id="dcModalOverlay">
+            <div class="dc-modal-card">
+              <span class="dc-modal-close">&times;</span>
+              <div class="dc-modal-eyebrow">Response Summary</div>
+              <svg width="140" height="140" viewBox="0 0 42 42" style="margin:0 auto 16px;display:block">
+                <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--dc-border)" stroke-width="6"/>
+                <circle id="dcDonutAttend" cx="21" cy="21" r="15.9" fill="none" stroke="var(--dc-green)" stroke-width="6" stroke-dasharray="0 99.90" stroke-dashoffset="24.98" transform="rotate(0 21 21)"/>
+                <circle id="dcDonutDecline" cx="21" cy="21" r="15.9" fill="none" stroke="var(--dc-red)" stroke-width="6" stroke-dasharray="0 99.90" stroke-dashoffset="24.98"/>
+                <text id="dcDonutPct" x="21" y="20.5" text-anchor="middle" style="font-size:7px;font-weight:600;fill:var(--dc-ink)">0%</text>
+                <text x="21" y="26" text-anchor="middle" style="font-size:2.6px;fill:var(--dc-muted)">responded</text>
+              </svg>
+              <div class="dc-donut-legend">
+                <div class="dc-donut-item"><span><span class="dc-donut-swatch" style="background:var(--dc-green)"></span>Attending</span><span><span class="dc-delta" id="dcDeltaAttend"></span><span class="dc-donut-pct" id="dcRowAttendPct">0%</span><span class="dc-donut-n" id="dcRowAttendN">0</span></span></div>
+                <div class="dc-donut-item"><span><span class="dc-donut-swatch" style="background:var(--dc-red)"></span>Declined</span><span><span class="dc-donut-pct" id="dcRowDeclinePct">0%</span><span class="dc-donut-n" id="dcRowDeclineN">0</span></span></div>
+                <div class="dc-donut-item"><span><span class="dc-donut-swatch" style="background:var(--dc-border)"></span>Awaiting</span><span><span class="dc-donut-pct" id="dcRowAwaitPct">0%</span><span class="dc-donut-n" id="dcRowAwaitN">0</span></span></div>
+              </div>
+              <div class="dc-rate-line"><span id="dcRateLine">0%</span> response rate &middot; 112 guests on list</div>
+            </div>
+          </div>
+        </div>
+        <div class="dcard-caption">You find out instantly</div>
+        <p class="dcard-caption-sub">Every response lands on your dashboard the moment it's sent.</p>
+      </div>
+      <div class="dcard-demo">
+        <div class="dcard-frame">
+          <div class="sp-card" id="demoSeatCard">
+            <div class="dc-head">
+              <span class="dc-menu">&#9776;</span>
+              <span class="dc-head-rule"></span>
+              <span class="dc-head-text"><span class="dc-crumb">Layout</span><span class="dc-pagetitle">Seating Plan</span></span>
+            </div>
+            <div class="sp-canvas">
+              <div class="sp-table" id="spTable2Wrap">
+                <div class="sp-table-circle" id="spTable2Circle">
+                  <div class="sp-table-label">Table 2<span id="spTable2Count">4/6</span></div>
+                </div>
+                <div class="sp-table-badge" id="spTable2Badge">Conflict</div>
+                <div class="sp-seat" style="--ang:-30deg" id="spSeatTaylor">
+                  <span class="sp-seat-dot">TE</span>
+                  <span class="sp-seat-label on">Taylor</span>
+                  <span class="sp-seat-flag" id="spFlagTaylor">!</span>
+                </div>
+                <div class="sp-seat" style="--ang:30deg" id="spSeatEllaSlot">
+                  <span class="sp-seat-dot sp-seat-empty" id="spSeatEllaDot"></span>
+                  <span class="sp-seat-label" id="spSeatEllaLabel">Ella</span>
+                  <span class="sp-seat-flag" id="spFlagElla">!</span>
+                </div>
+                <div class="sp-seat" style="--ang:90deg"><span class="sp-seat-dot">TA</span><span class="sp-seat-label on">Theodore</span></div>
+                <div class="sp-seat" style="--ang:150deg" id="spSeatThomas">
+                  <span class="sp-seat-dot">TR</span>
+                  <span class="sp-seat-label on">Thomas</span>
+                  <span class="sp-seat-flag sp-seat-flag-sep" id="spFlagThomas">&#9099;</span>
+                </div>
+                <div class="sp-seat" style="--ang:210deg" id="spSeatHarrisonA">
+                  <span class="sp-seat-dot" id="spHarrisonDotA">HR</span>
+                  <span class="sp-seat-label on">Harrison</span>
+                </div>
+                <div class="sp-seat" style="--ang:-90deg"><span class="sp-seat-dot sp-seat-empty"></span></div>
+              </div>
+              <div class="sp-table" id="spTable6Wrap">
+                <div class="sp-table-circle" id="spTable6Circle">
+                  <div class="sp-table-label">Table 6<span id="spTable6Count">3/6</span></div>
+                </div>
+                <div class="sp-seat" style="--ang:-90deg"><span class="sp-seat-dot">ZJ</span><span class="sp-seat-label on">Zoe</span></div>
+                <div class="sp-seat" style="--ang:-30deg"><span class="sp-seat-dot">NA</span><span class="sp-seat-label on">Noah</span></div>
+                <div class="sp-seat" style="--ang:30deg"><span class="sp-seat-dot">AC</span><span class="sp-seat-label on">Alice</span></div>
+                <div class="sp-seat" style="--ang:90deg" id="spSeatEllaB">
+                  <span class="sp-seat-dot sp-seat-empty" id="spEllaDotB"></span>
+                  <span class="sp-seat-label" id="spEllaLabelB">Ella</span>
+                </div>
+                <div class="sp-seat" style="--ang:150deg" id="spSeatHarrisonB">
+                  <span class="sp-seat-dot sp-seat-empty" id="spHarrisonDotB"></span>
+                  <span class="sp-seat-label" id="spHarrisonLabelB">Harrison</span>
+                  <span class="sp-seat-flag sp-seat-flag-sep" id="spFlagHarrisonB">&#9099;</span>
+                </div>
+                <div class="sp-seat" style="--ang:210deg"><span class="sp-seat-dot sp-seat-empty"></span></div>
+              </div>
+            </div>
+            <div class="sp-guestlist">
+              <div class="sp-guestlist-title" id="spGuestlistTitle">Unassigned guests</div>
+              <div class="sp-guest-row" id="spGuestRowElla">
+                <span class="sp-grip">&#8942;&#8942;</span>
+                <span class="sp-guest-avatar" id="spGuestAvatarElla">EK</span>
+                <span class="sp-guest-name">Ella King</span>
+              </div>
+            </div>
+            <div class="sp-alerts" id="spAlerts">
+              <div class="sp-alerts-head">
+                <span class="sp-alerts-title">Seating alerts</span>
+                <span class="sp-alerts-sub" id="spAlertsSub"></span>
+                <span class="sp-alerts-badge" id="spAlertsBadge">0</span>
+              </div>
+              <div class="sp-alert-row" id="spConflictRow">
+                <span class="sp-alert-icon sp-alert-icon-conflict">!</span>
+                <div class="sp-alert-text"><b>Ella King &amp; Taylor Evans</b> are at the same table (Table 2). Noted: shouldn't be seated together.</div>
+                <button class="sp-actions-btn" id="spActionsBtn">Actions <span>&#8964;</span></button>
+              </div>
+              <div class="sp-alert-row sp-alert-row-sep" id="spSepRow">
+                <span class="sp-alert-icon sp-alert-icon-sep">&#9099;</span>
+                <div class="sp-alert-text"><b>Thomas &amp; Harrison Robinson</b> are now separated &mdash; Table 2 &amp; Table 6.</div>
+                <button class="sp-actions-btn" id="spSepActionsBtn">Actions <span>&#8964;</span></button>
+              </div>
+            </div>
+            <!-- Lives outside .sp-alerts (which clips to its own collapsed/expanded
+                 height) so the open dropdown is never cut off; JS positions it
+                 under the real Actions button each time it opens. -->
+            <div class="sp-actions-menu" id="spActionsMenu">
+              <div class="sp-actions-item" id="spActionMove6"><b>Move Ella King &rarr; Table 6</b><span>1 table away &middot; room for 3</span></div>
+              <div class="sp-actions-divider"></div>
+              <div class="sp-actions-item sp-actions-ignore">Ignore this conflict</div>
+            </div>
+            <div class="sp-actions-menu" id="spSepActionsMenu">
+              <div class="sp-actions-item" id="spSepActionMove2"><b>Move Harrison Robinson &rarr; Table 2</b><span>Reunite with Thomas &middot; room for 1</span></div>
+              <div class="sp-actions-divider"></div>
+              <div class="sp-actions-item sp-actions-ignore">Leave them separated</div>
+            </div>
+            <div class="sp-drag-ghost" id="spDragGhost">EK</div>
+          </div>
+        </div>
+        <div class="dcard-caption">Catches a clash the moment it happens</div>
+        <p class="dcard-caption-sub">Drop a guest next to someone they're flagged against — or pull a couple apart — and it's caught on the spot.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -322,7 +637,7 @@
         <div class="price-divider"></div>
         <div class="price-features">
           <div class="price-feat"><span class="price-check">✓</span> Dashboard</div>
-          <div class="price-feat"><span class="price-check">✓</span> Up to 50 guests</div>
+          <div class="price-feat"><span class="price-check">✓</span> Up to 80 guests</div>
           <div class="price-feat"><span class="price-check">✓</span> Basic budget</div>
           <div class="price-feat"><span class="price-check">✓</span> Vendor management</div>
           <div class="price-feat"><span class="price-check">✓</span> Day-of timeline</div>
@@ -347,7 +662,7 @@
           <button class="price-pill active" data-months="1" onclick="_uvSelectPricePill(this)">1 mo</button>
           <button class="price-pill" data-months="3" onclick="_uvSelectPricePill(this)">3 mo <small>save 20%</small></button>
           <button class="price-pill" data-months="6" onclick="_uvSelectPricePill(this)">6 mo <small>save 30%</small></button>
-          <button class="price-pill" data-months="12" onclick="_uvSelectPricePill(this)">12 mo <small>save 50%</small></button>
+          <button class="price-pill" data-months="12" onclick="_uvSelectPricePill(this)">12 mo <small>save ~50%</small></button>
         </div>
         <div class="price-divider"></div>
         <div class="price-features">
@@ -449,7 +764,7 @@
 <ul style="padding-left:0;list-style:none;display:flex;flex-direction:column;gap:7px">
 <li style="padding-left:16px;position:relative"><span style="position:absolute;left:0">•</span><strong style="font-weight:500">Use of Your Data:</strong> Your personal data is used to operate, maintain, and provide the features of Union Vault to you, to calculate and pay vendor referral commissions, and to keep the Service secure.</li>
 <li style="padding-left:16px;position:relative"><span style="position:absolute;left:0">•</span><strong style="font-weight:500">Vendors We Recommend and Referral Commissions:</strong> We recommend vendors we have used or reviewed (&quot;Preferred vendors&quot;). We have referral arrangements with some of them: a vendor who introduces a couple to Union Vault through their referral link may receive a commission on that couple&#x27;s paid subscription. This commission is paid by us out of what we receive. It does not increase the price you pay. Vendors do not pay us, or give us any other benefit, to be listed. Their only benefit is the referral commission, which is earned only on successful paid sign-ups they refer.</li>
-<li style="padding-left:16px;position:relative"><span style="position:absolute;left:0">•</span><strong style="font-weight:500">What Vendors Can See:</strong> When you click a vendor&#x27;s link we add a random click reference and standard tracking parameters (such as utm_source=unionvault) to the vendor&#x27;s web address. This tells the vendor that the visit came from Union Vault. The click reference is not your user ID. Vendors can also see, in their vendor portal, how many clicks their listing received and, for referrals, a short anonymous code for each referred sign-up and whether that sign-up is subscribed. The code is generated so that it cannot be traced back to you and is different for each vendor. We never give vendors your name, email address, contact details, or planning data. If you choose to contact a vendor (for example by email, phone, or a message sent through Union Vault) or visit their website, that vendor will receive whatever you give them, and their own privacy policy applies.</li>
+<li style="padding-left:16px;position:relative"><span style="position:absolute;left:0">•</span><strong style="font-weight:500">What Vendors Can See:</strong> When you click a vendor&#x27;s link we add a random click reference and standard tracking parameters (such as utm_source=unionvault) to the vendor&#x27;s web address. This tells the vendor that the visit came from Union Vault. The click reference is not your user ID. Vendors can also see, in their vendor portal, how many clicks their listing received and, for referrals, a short anonymous code for each referred sign-up and whether that sign-up is subscribed. The code is generated so that it cannot be traced back to you and is different for each vendor. For a small number of Preferred vendors who have a separate, signed agreement to pay us a commission on bookings they receive through Union Vault (currently only Storyline Ceremonies), we may share your name and email address together with your click record, so that bookings referred through Union Vault can be identified and the agreed commission reconciled. We only ever share your name and email for this purpose &mdash; never your guest list, budget, seating plan, or any other planning data. Outside this one named exception, we never give vendors your name, email address, contact details, or planning data. If you choose to contact a vendor (for example by email, phone, or a message sent through Union Vault) or visit their website, that vendor will receive whatever you give them, and their own privacy policy applies.</li>
 <li style="padding-left:16px;position:relative"><span style="position:absolute;left:0">•</span><strong style="font-weight:500">Service Providers:</strong> We use trusted providers to run the Service. They process data only on our behalf and for these purposes: Supabase (database, authentication and file storage, hosted in Sydney, Australia); Stripe (payments); and Resend (delivery of emails you instruct us to send). Some of these providers operate or store data outside Australia, including in the United States. Fonts and code libraries used by the app may be loaded from content delivery networks, which will see your IP address when you load the app.</li>
 <li style="padding-left:16px;position:relative"><span style="position:absolute;left:0">•</span><strong style="font-weight:500">No Sale of Data:</strong> Apart from the limited sharing described above, we never sell, share, rent, or lease your personal information or planning data to third parties, unless the law requires us to.</li>
 <li style="padding-left:16px;position:relative"><span style="position:absolute;left:0">•</span><strong style="font-weight:500">Secure Infrastructure:</strong> Data is securely processed and hosted via Supabase in an Australian-region cloud database environment.</li>
@@ -468,7 +783,8 @@
 <div style="font-family:var(--font-display,'Cormorant Garamond',serif);font-size:18px;font-weight:600;margin-bottom:6px;">4. Communications From Us</div>
 <ul style="padding-left:0;list-style:none;display:flex;flex-direction:column;gap:7px">
 <li style="padding-left:16px;position:relative"><span style="position:absolute;left:0">•</span><strong style="font-weight:500">User-Triggered Emails:</strong> Union Vault triggers emails strictly upon your explicit instruction (e.g., sending appointment confirmations to your vendors or distributing digital invitations/save-the-dates to your guests).</li>
-<li style="padding-left:16px;position:relative"><span style="position:absolute;left:0">•</span><strong style="font-weight:500">System Emails:</strong> We will not send you unsolicited marketing material. We reserve the right to send mandatory transactional or administrative updates (such as password resets or critical service notices).</li>
+<li style="padding-left:16px;position:relative"><span style="position:absolute;left:0">•</span><strong style="font-weight:500">Marketing Emails:</strong> Creating an account means we may occasionally send you planning tips, product updates, and offers by email. Every marketing email includes a one-click unsubscribe.</li>
+<li style="padding-left:16px;position:relative"><span style="position:absolute;left:0">•</span><strong style="font-weight:500">System Emails:</strong> We reserve the right to send mandatory transactional or administrative updates (such as password resets or critical service notices), regardless of your marketing email preferences.</li>
 </ul>
 </div>
 <div>
@@ -565,6 +881,7 @@
     <img src="/logos/White%20full%20(Dark%20mode).png" alt="EA">
   </div>
   <div class="footer-links">
+    <a href="/uses/">Wedding Planning Tools</a>
     <a href="#" onclick="event.preventDefault();_openTermsModal()">Terms &amp; Privacy</a>
     <a href="#contact">Contact</a>
   </div>
@@ -572,6 +889,7 @@
 </footer>
 
 <script src="/js/landing.js"></script>
+<script src="/js/demo-cards.js"></script>
 </div>
 </div>
 
@@ -583,6 +901,9 @@
 
   <!-- Header -->
   <div class="wz-head">
+    <button class="wz-close" onclick="wzCloseToDashboard()" aria-label="Close and save for later" type="button">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
     <div class="wz-eyebrow">Account setup</div>
     <div class="wz-title" id="wz-title">Meet <em>the couple.</em></div>
     <div class="wz-sub"  id="wz-sub">Start with the most important detail — you two.</div>
@@ -1071,6 +1392,7 @@
 <script src="/js/sent-log.js"></script>
 <script src="/js/invitations.js"></script>
 <script src="/js/events.js"></script>
+<script src="/js/tips.js"></script>
 <script src="/js/settings.js"></script>
 <script src="/js/import.js"></script>
 <script src="/js/attachments.js"></script>

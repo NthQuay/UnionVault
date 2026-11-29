@@ -54,6 +54,7 @@ window.addEventListener('resize',(function(){
     if(isDesktop===wasDesktop) return;
     wasDesktop=isDesktop;
     const sidebar=document.getElementById('sidebar');
+    if(!sidebar) return; // a standalone public page (run sheet, invite, tips library…) has no app shell
     const overlay=document.getElementById('sidebar-overlay');
     if(isDesktop){
       document.body.classList.add('icon-sidebar');
@@ -394,10 +395,13 @@ function _rsvpPageHeadHtml(ev, t){
       <div class="rh-meta">${when?`<div><span class="rh-k">When</span><span class="rh-v">${esc(when)}</span></div>`:''}${venueHtml?`<div><span class="rh-k">Where</span>${venueHtml}</div>`:''}</div>
     </div>`;
   }
-  // Classic ('modern') and Modern ('editorial'): centred.
+  // Classic ('modern') and Modern ('editorial'): centred. "Wedding" is split into its
+  // own block line so it never crams onto the end of the couple's names at any width.
+  const titleNames=names?`${esc(names)}\u2019s`:esc(title);
+  const titleWord=names?'Wedding':'';
   return `<div class="rh rh-${fmt==='editorial'?'mod':'cls'}">
     <div class="rh-eyebrow">You\u2019re invited to</div>
-    <h1 class="rh-title">${esc(title)}</h1>
+    <h1 class="rh-title"><span class="rh-title-names">${titleNames}</span>${titleWord?`<span class="rh-title-word">${titleWord}</span>`:''}</h1>
     <div class="rh-orn"></div>
     ${when?`<div class="rh-when">${esc(when)}</div>`:''}
     ${venueHtml?`<div class="rh-venues">${venueHtml}</div>`:''}
@@ -419,6 +423,7 @@ function _rsvpPageHeadCss(){
    +`#uv-rsvp-head .rh-cls,#uv-rsvp-head .rh-mod{text-align:center}`
    +`#uv-rsvp-head .rh-eyebrow{font-size:10.5px;letter-spacing:.26em;text-transform:uppercase;color:${ac};margin-bottom:10px}`
    +`#uv-rsvp-head .rh-title{font-family:${head};font-weight:400;font-size:clamp(30px,8vw,44px);line-height:1.08;color:${ink};margin:0}`
+   +`#uv-rsvp-head .rh-title-word{display:block}`
    +`#uv-rsvp-head .rh-mod .rh-title{text-transform:uppercase;letter-spacing:.08em;font-size:clamp(24px,6.4vw,34px)}`
    +`#uv-rsvp-head .rh-orn{width:46px;height:1px;background:${ac};margin:16px auto}`
    +`#uv-rsvp-head .rh-when{font-size:14px;letter-spacing:.04em;color:${ink}}`
@@ -770,6 +775,11 @@ function _showVendorError(type){
    — the planner works, images just show as missing rather than the whole app
    refusing to load. */
 (async function boot(){
+  // Loaded again later (just before the general wedding-slug check) for the comment that
+  // explains it there — but the #library gate, right below, also needs to know this early
+  // whether the visitor already has a session, so it's loaded once upfront too.
+  _sbLoadSession();
+
   // ── Stage 5: intercept public URL params BEFORE the normal app boot ────────
   const _bootParams = new URLSearchParams(window.location.search);
   const _rsvpParam     = _bootParams.get('rsvp');
@@ -811,6 +821,13 @@ function _showVendorError(type){
     return; // do NOT boot the planner app
   }
 
+  if(window.location.hash.slice(1)==='library'){
+    // Public Wedding Tips Library — no login, no per-account data at all. Reserved below
+    // too, so no couple's own wedding-site slug can ever collide with it.
+    _showPublicTipsLibrary();
+    return; // do NOT boot the planner app
+  }
+
   // Recovery token from password-reset email: #access_token=...&type=recovery
   const _hashParams=new URLSearchParams(window.location.hash.slice(1));
   if(_hashParams.get('type')==='recovery'){
@@ -820,15 +837,71 @@ function _showVendorError(type){
     return; // do NOT boot the planner app
   }
 
+  // Signup confirmation token: #access_token=...&type=signup — establish the session.
+  // A signup made via the library gate stamped its email in uv_pending_library_signup
+  // (see _pubLibrarySignUp in js/tips.js) before sending the confirmation email; if this
+  // confirmed email matches, it's a library signup, so it lands in the unlocked library
+  // and is remembered as a library user for the bare-visit redirect below. Otherwise this
+  // was a normal homepage signup, and falls through to the ordinary boot below — which
+  // already shows the dashboard + setup modal for any brand-new, no-data account.
+  if(_hashParams.get('type')==='signup'){
+    const _confAT=_hashParams.get('access_token'), _confRT=_hashParams.get('refresh_token');
+    history.replaceState(null,'',window.location.pathname+window.location.search);
+    if(_confAT && _confRT){
+      document.body.style.visibility='hidden';
+      const _confRes=await _sbEstablishSessionFromHash(_confAT,_confRT);
+      let _fromLibrary=false;
+      try{
+        const _pending=(localStorage.getItem('uv_pending_library_signup')||'').toLowerCase();
+        if(_confRes.ok && _pending && _confRes.user.email && _confRes.user.email.toLowerCase()===_pending){
+          _fromLibrary=true;
+          localStorage.setItem('uv_library_user','1');
+        }
+        localStorage.removeItem('uv_pending_library_signup');
+      }catch(_){}
+      if(_fromLibrary){
+        _pubTipsJustUnlocked=true;
+        _showPublicTipsLibrary();
+        document.body.style.visibility='visible';
+        return; // do NOT boot the planner app
+      }
+      document.body.style.visibility='visible';
+      // fall through to the ordinary boot sequence below
+    }
+  }
+
   // Load session before public site render so the owner can generate signed URLs for their own photos
   _sbLoadSession();
+
+  // A library-origin account that hasn't actually finished the setup wizard yet always
+  // lands back in the (now unlocked) library on a bare visit, rather than the normal
+  // dashboard — the whole point of the library funnel is that the planner is opt-in.
+  // ?setup=1 is the one explicit escape hatch (the wizard-nudge banner's own link), and
+  // once real event data exists this stops firing on its own, so it's self-clearing.
+  if(_sbSession && !window.location.hash && !_bootParams.has('setup')){
+    let _isLibraryUser=false;
+    try{ _isLibraryUser=localStorage.getItem('uv_library_user')==='1'; }catch(_){}
+    if(_isLibraryUser){
+      let _hasRealData=false;
+      try{
+        const _raw=localStorage.getItem(STORAGE_KEY);
+        if(_raw){ const _saved=JSON.parse(_raw); _hasRealData=!!(_saved.event&&(_saved.event.partner1||_saved.event.partner2)); }
+      }catch(_){}
+      if(!_hasRealData){
+        document.body.style.visibility='hidden';
+        _showPublicTipsLibrary();
+        document.body.style.visibility='visible';
+        return; // do NOT boot the planner app
+      }
+    }
+  }
 
   // Load subscription tier now that session exists (must be awaited before dashboard renders)
   if(typeof _uvLoadSubscription==='function') await _uvLoadSubscription();
 
   const _hashSlug=window.location.hash.slice(1);
   // Reserved landing-page anchors that must never be treated as wedding site slugs
-  const _lpAnchors=new Set(['auth','faq','contact','signup','login','register','pricing','features','hero','about']);
+  const _lpAnchors=new Set(['auth','faq','contact','signup','login','register','pricing','features','hero','about','library','terms']);
   if(_hashSlug && !_lpAnchors.has(_hashSlug) && /^[a-z0-9][a-z0-9-]{0,59}$/.test(_hashSlug)){
     // Hash matches a wedding site slug — render the public wedding website
     document.body.style.visibility='hidden';
@@ -852,6 +925,8 @@ function _showVendorError(type){
     if(_bootUID && _bootUID !== _sbSession.user.id){
       // Local data belongs to a different user — wipe it and reload so we fetch our own cloud data.
       try{ localStorage.removeItem(STORAGE_KEY); }catch(_){}
+      try{ localStorage.removeItem('uv_library_user'); }catch(_){}
+      try{ if(typeof wzClearDraft === 'function') wzClearDraft(); }catch(_){}
       try{ localStorage.setItem('uv_uid', _sbSession.user.id); }catch(_){}
       // Without this, the beforeunload saveToStorage() writes the OTHER account's STATE
       // straight back under the new uv_uid, and the next boot trusts it.
@@ -877,6 +952,10 @@ function _showVendorError(type){
       if(_bootCloud.saved.settings) Object.assign(STATE.settings, _bootCloud.saved.settings);
       ['guests','checklist','vendors','quotes','checklistCategories','checklistDrafts','checklistCatOrder','tables','timeline','timelines','timelineCats','families','invites'].forEach(function(k){ if(_bootCloud.saved[k]) STATE[k]=_bootCloud.saved[k]; });
       ['budget','seating','inspo','visionboard','wishingwell','website','events','tagDefs','inviteMeta','groupRejects','invitation','dashWidgetOrder','dashLayout','dashHiddenWidgets','activeTimelineId'].forEach(function(k){ if(_bootCloud.saved[k]) STATE[k]=_bootCloud.saved[k]; });
+      // This merge is the authoritative cloud copy for this account — safe to let the
+      // save below schedule auto-sync normally. This path never calls
+      // _autoSyncCheckOnBoot, so nothing else would clear the boot-race guard.
+      _autoSyncBootPending=false;
       saveToStorage();
       document.getElementById('welcome-overlay').classList.add('hidden');
       updateTopbarSub();
@@ -887,15 +966,19 @@ function _showVendorError(type){
         window._autoSyncState='saved'; window._autoSyncLastSaved=Date.now();
         if(typeof _syncStatusRefresh !== 'undefined') _syncStatusRefresh();
         setTimeout(_mediaCloudSync, 800);
-      } else {
+      } else if(!(typeof wzHasDraft === 'function' && wzHasDraft())){
         _showSetupModal();
       }
     } else {
-      // No cloud data for this account → show setup
+      // No cloud data for this account → show setup. Nothing to protect, and nothing
+      // else on this path would clear the boot-race guard.
+      _autoSyncBootPending=false;
       document.getElementById('welcome-overlay').classList.add('hidden');
       updateTopbarSub();
       navigate('dashboard');
-      _showSetupModal();
+      // A saved wizard draft means they left the wizard on purpose — keep them on
+      // the dashboard, where the resume banner offers to pick it back up.
+      if(!(typeof wzHasDraft === 'function' && wzHasDraft())) _showSetupModal();
     }
   } else if(alreadySetUp && !_sbSession){
     // Has local data but not signed in → show landing (auth prompt)
@@ -903,9 +986,21 @@ function _showVendorError(type){
     navigate('dashboard');
     document.getElementById('welcome-overlay').classList.remove('hidden');
   } else {
-    // First-time visitor → show landing first; after auth/_lpContinueOffline the setup modal appears
+    // First-time visitor → show landing first; after auth the setup modal appears
     updateTopbarSub();
     navigate('dashboard');
     document.getElementById('welcome-overlay').classList.remove('hidden');
   }
+
+  // The #terms link opens straight into the Terms & Privacy modal — used by the Tips
+  // Library gate's "Terms & Privacy" link, since that standalone page has no app shell
+  // (and so no _openTermsModal() target) of its own to open the modal into.
+  if(window.location.hash.slice(1)==='terms' && typeof _openTermsModal==='function') _openTermsModal();
+
+  // Live RSVP updates: start/stop the short-interval poll as sign-in state changes,
+  // and start it now if already signed in on this boot.
+  if(typeof _sbOnAuthChange==='function' && typeof _rsvpStartPolling==='function'){
+    _sbOnAuthChange(function(user){ if(user) _rsvpStartPolling(); else if(typeof _rsvpStopPolling==='function') _rsvpStopPolling(); });
+  }
+  if(_sbSession && typeof _rsvpStartPolling==='function') _rsvpStartPolling();
 })();

@@ -59,6 +59,8 @@ async function _sbSignOut(){
   try{ localStorage.removeItem(_SB_SK); }catch(_){}
   // Clear app data so a different user signing in on the same device starts clean
   try{ localStorage.removeItem(STORAGE_KEY); }catch(_){}
+  try{ localStorage.removeItem('uv_library_user'); }catch(_){}
+  try{ if(typeof wzClearDraft === 'function') wzClearDraft(); }catch(_){}
 }
 async function _sbResetPassword(email){
   const r=await _sbAuthPost('/recover',{email});
@@ -74,6 +76,20 @@ async function _sbUpdatePassword(accessToken, newPassword){
   const b=await r.json().catch(()=>({}));
   if(!r.ok) return {error:b.msg||b.error_description||b.message||b.error||'Update failed'};
   return {ok:true};
+}
+// Establishes a real session from the access/refresh tokens Supabase appends to an email
+// confirmation link (#access_token=...&type=signup). GoTrue doesn't include the user's
+// id/email in that hash, so one extra call fetches them — same pattern already used
+// elsewhere (see js/dashboard.js's _termsAccountCreated).
+async function _sbEstablishSessionFromHash(accessToken,refreshToken){
+  try{
+    const r=await fetch(_SB_URL+'/auth/v1/user',{headers:{'apikey':_SB_KEY,'Authorization':'Bearer '+accessToken}});
+    if(!r.ok) return {error:'Could not verify session'};
+    const u=await r.json();
+    const s={access_token:accessToken,refresh_token:refreshToken,user:{id:u.id,email:u.email}};
+    _sbPersist(s);
+    return {ok:true,user:s.user};
+  }catch(e){ return {error:'Could not verify session'}; }
 }
 function _showResetPasswordModal(token){
   const overlay=document.createElement('div');
@@ -225,6 +241,32 @@ async function _cloudSave(silent,keepalive){
     dashWidgetOrder:STATE.dashWidgetOrder,
     dashLayout:STATE.dashLayout, dashHiddenWidgets:STATE.dashHiddenWidgets
   };
+  // Safety net against slug collisions reaching the server at all: the website builder's
+  // own availability check (_wbSaveSlug) only runs when a session is live at the moment
+  // someone edits the slug — so a slug typed or carried over without a session (e.g. the
+  // ?bypass=uvadmin admin preview, which never has a real session) can reach STATE unchecked
+  // and later ride along on an ordinary, unrelated autosave once a real session exists. This
+  // re-checks right before every save, independent of how the slug got into STATE, and
+  // silently resolves a collision with the same uid-suffix scheme _wbSite() already uses for
+  // auto-generated defaults — never blocks the save, never touches an unrelated account's row.
+  if(pay.website && pay.website.slug){
+    try{
+      const chk=await fetch(`${_SB_URL}/rest/v1/rpc/check_slug_available`,{
+        method:'POST',
+        headers:{'apikey':_SB_KEY,'Authorization':_sbAuthHdr(),'Content-Type':'application/json'},
+        body:JSON.stringify({p_slug:pay.website.slug,p_user_id:uid})
+      });
+      if(chk.ok){
+        const available=await chk.json();
+        if(!available){
+          const suffix=uid.replace(/-/g,'').slice(0,5);
+          const resolved=pay.website.slug+'-'+suffix;
+          pay.website=Object.assign({},pay.website,{slug:resolved});
+          if(STATE.website) STATE.website.slug=resolved;
+        }
+      }
+    }catch(e){ console.warn('Slug availability check failed during save',e); }
+  }
   // Ensure all locally-available images have been uploaded to Storage before
   // persisting the media IDs to the database (runs once per session).
   if(!keepalive) await _mediaEnsureUploaded();
@@ -303,6 +345,10 @@ async function cloudLoadClick(silent){
   // Cancel the auto-sync push-back that saveToStorage just scheduled — data came FROM the cloud
   // so there is nothing to push; the next real user edit will reschedule it naturally
   if(typeof _autoSyncTimer!=='undefined' && _autoSyncTimer){ clearTimeout(_autoSyncTimer); _autoSyncTimer=null; }
+  // STATE now mirrors the cloud copy, so it's safe to let future schedule() calls through —
+  // every other caller of cloudLoadClick (manual restore, conflict resolution, the periodic
+  // boot check) funnels through here, so clearing it in this one place covers them all.
+  if(typeof _autoSyncBootPending!=='undefined') _autoSyncBootPending=false;
   if(typeof updateTopbarSub==='function') updateTopbarSub();
   navigate(_currentPage||'dashboard');
   if(!silent) _cloudToast('Loaded from cloud ✓');

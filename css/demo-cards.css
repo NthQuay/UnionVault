@@ -1,0 +1,379 @@
+/* ══ "See it in action" — landing page demo section ══
+   Two live DOM recreations of real app screens (an RSVP modal, a dashboard
+   notification), not screen recordings or images. A recording carries a status
+   bar, a keyboard and a dimmed backdrop that shift between steps — none of
+   which a crop can ever fully remove. A recreation has nothing to crop: it IS
+   the screen. Internals use the real app's own white/green card styling
+   (matching the actual RSVP modal and dashboard), while the surrounding
+   section chrome uses the landing page's own tokens so it sits naturally
+   among #features/#pricing. */
+#demo{background:var(--cream-mid);border-bottom:1px solid var(--border)}
+.dcard-row{
+  display:grid; grid-template-columns:1fr 1fr 1fr; gap:32px; align-items:start;
+  max-width:1100px; margin:40px auto 0;
+}
+@media(max-width:980px){ .dcard-row{ grid-template-columns:1fr 1fr; max-width:700px } }
+@media(max-width:620px){ .dcard-row{ grid-template-columns:1fr; max-width:380px } }
+.dcard-demo{ text-align:center; transition:opacity .5s ease, filter .5s ease }
+.dcard-demo.resting{ opacity:.46; filter:saturate(.7) }
+.dcard-caption{
+  font-family:var(--font-display); font-size:20px; font-weight:400; color:var(--ink);
+  margin:18px 0 6px;
+}
+.dcard-caption-sub{ font-size:12.5px; color:var(--muted); line-height:1.5; max-width:30ch; margin:0 auto }
+
+:root{
+  --dc-green:#4A7C59; --dc-red:#C0392B; --dc-purple:#9A4F95; --dc-card:#FFFFFF; --dc-border:#E7DECE; --dc-ink:#3A352F; --dc-muted:#8A7F6E;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){ --dc-card:#272320; --dc-border:#3A332C; --dc-ink:#EDE7DD; --dc-muted:#A79C8C; --dc-green:#6FA07E; --dc-red:#C27070; --dc-purple:#D8A9D3; }
+}
+:root[data-theme="dark"]{ --dc-card:#272320; --dc-border:#3A332C; --dc-ink:#EDE7DD; --dc-muted:#A79C8C; --dc-green:#6FA07E; --dc-red:#C27070; --dc-purple:#D8A9D3; }
+
+/* ───── Shared frame ─────
+   Plain centering wrapper — every demo card already carries its own
+   background, border and shadow, so the frame itself stays invisible and
+   each card sizes to its own content. (Used to give the RSVP card a taller
+   phone-bezel box here too, but that left dead white space above/below the
+   card whenever its content didn't fill the fixed aspect-ratio.) */
+.dcard-frame{ display:flex; align-items:center; justify-content:center }
+
+/* ───── RSVP card ───── */
+.rc-card{
+  width:100%; max-width:380px; background:var(--dc-card); border-radius:20px;
+  box-shadow:0 20px 44px -14px rgba(58,53,47,.28), 0 2px 10px rgba(58,53,47,.1);
+  padding:26px 24px 24px; position:relative; overflow:hidden;
+  display:flex; flex-direction:column; color:var(--dc-ink); font-family:var(--font-body);
+}
+.rc-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:18px }
+.rc-title{ font-family:var(--font-display); font-weight:600; font-size:23px }
+.rc-close{ color:var(--dc-muted); font-size:19px; line-height:1 }
+
+.rc-steps{ display:flex; align-items:flex-start; margin-bottom:18px }
+.rc-step{ display:flex; flex-direction:column; align-items:center; gap:6px; width:56px; flex-shrink:0 }
+.rc-dot{
+  width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:13px; font-weight:600; color:var(--dc-muted); border:1.5px solid var(--dc-border);
+  background:var(--dc-card); transition:all .45s cubic-bezier(.4,0,.2,1);
+}
+.rc-step.done .rc-dot{ background:var(--dc-green); border-color:var(--dc-green); color:#fff }
+.rc-step.active .rc-dot{ border-color:var(--dc-green); color:var(--dc-green) }
+.rc-lbl{ font-size:9.5px; font-weight:700; letter-spacing:.1em; color:var(--dc-muted) }
+.rc-step.active .rc-lbl, .rc-step.done .rc-lbl{ color:var(--dc-green) }
+.rc-line{ flex:1; min-width:10px; height:1.5px; background:var(--dc-border); margin-top:15px; position:relative; overflow:hidden }
+.rc-line i{ position:absolute; inset:0; width:0; background:var(--dc-green); transition:width .5s cubic-bezier(.4,0,.2,1) }
+.rc-line.fill i{ width:100% }
+
+.rc-divider{ height:1px; background:var(--dc-border); margin:0 -24px 16px }
+
+.rc-body{ position:relative; height:340px; overflow:hidden }
+.rc-scene{
+  position:absolute; inset:0; opacity:0; transform:translateY(10px);
+  pointer-events:none;
+}
+/* Transition lives only on .on, not the base rule, so leaving a scene snaps
+   it away instantly instead of cross-fading with the scene coming in —
+   without that, both are briefly stacked and readable at once. */
+.rc-scene.on{
+  opacity:1; transform:translateY(0); pointer-events:auto;
+  transition:opacity .4s cubic-bezier(.4,0,.2,1), transform .4s cubic-bezier(.4,0,.2,1);
+}
+
+.rc-label{ font-family:var(--font-display); font-weight:600; font-size:16px; margin-bottom:12px }
+.rc-not-you{ font-size:12.5px; color:var(--dc-muted); font-style:italic; margin-bottom:10px }
+.rc-not-you a{ color:var(--dc-green); font-style:normal; font-weight:500 }
+
+.rc-search-row{ display:flex; gap:8px; margin-bottom:8px }
+.rc-input{
+  flex:1; min-width:0; border:1.5px solid var(--dc-border); border-radius:10px; padding:11px 13px;
+  font-family:var(--font-display); font-size:16px; color:var(--dc-ink); background:var(--dc-card);
+}
+.rc-caret{ display:inline-block; width:1.5px; height:15px; background:var(--dc-ink); margin-left:1px;
+  vertical-align:-2px; animation:rc-blink 1s step-end infinite }
+@keyframes rc-blink{ 50%{ opacity:0 } }
+.rc-btn{
+  flex-shrink:0; border:none; border-radius:10px; padding:0 18px; font-size:13.5px; font-weight:600;
+  color:#fff; background:var(--dc-green); cursor:default; font-family:var(--font-body);
+}
+.rc-hint{ font-size:11.5px; color:var(--dc-muted); line-height:1.5; margin-bottom:14px }
+
+.rc-group-lbl{ font-size:10.5px; font-weight:700; letter-spacing:.08em; color:var(--dc-ink); margin-bottom:8px;
+  opacity:0; transition:opacity .4s; text-transform:uppercase }
+.rc-group-lbl.on{ opacity:1 }
+.rc-group-card{
+  border:1.5px solid var(--dc-border); border-radius:12px; padding:12px 14px; margin-bottom:12px;
+  opacity:0; transform:translateY(6px); transition:opacity .4s cubic-bezier(.4,0,.2,1), transform .4s cubic-bezier(.4,0,.2,1);
+}
+.rc-group-card.on{ opacity:1; transform:translateY(0) }
+.rc-group-name{ font-family:var(--font-display); font-weight:600; font-size:15.5px; margin-bottom:2px }
+.rc-group-meta{ font-size:11px; color:var(--dc-muted); margin-bottom:5px }
+.rc-group-members{ font-size:12px; color:var(--dc-ink) }
+.rc-contact{ font-size:11px; color:var(--dc-muted); margin-bottom:14px; opacity:0; transition:opacity .4s }
+.rc-contact.on{ opacity:1 }
+.rc-contact a{ color:var(--dc-green) }
+
+.rc-field-label{ font-size:11px; font-weight:600; color:var(--dc-muted); margin:14px 0 6px }
+.rc-field-label:first-of-type{ margin-top:0 }
+.rc-field-input{ width:100%; box-sizing:border-box }
+
+.rc-next{
+  width:100%; border:none; border-radius:10px; padding:12px; font-size:13.5px; font-weight:600;
+  color:#fff; background:var(--dc-border); font-family:var(--font-body); transition:background .4s;
+}
+.rc-next.ready{ background:var(--dc-green) }
+
+.rc-guest-row{ display:flex; align-items:center; justify-content:space-between; padding:10px 0;
+  border-bottom:1px solid var(--dc-border) }
+.rc-guest-row:last-of-type{ border-bottom:none }
+.rc-guest-name{ font-family:var(--font-display); font-weight:600; font-size:15px }
+.rc-guest-sub{ font-size:11px; color:var(--dc-muted); margin-top:1px }
+.rc-guest-sub.yes{ color:var(--dc-green) }
+.rc-pills{ display:flex; gap:7px }
+.rc-pill{
+  width:28px; height:28px; border-radius:50%; border:1.5px solid var(--dc-border); display:flex;
+  align-items:center; justify-content:center; font-size:12px; color:var(--dc-muted);
+  transition:all .35s cubic-bezier(.34,1.56,.64,1);
+}
+.rc-pill.yes{ background:var(--dc-green); border-color:var(--dc-green); color:#fff; transform:scale(1.08) }
+
+.rc-fc-name{ font-family:var(--font-display); font-weight:600; font-size:13.5px; letter-spacing:.03em;
+  text-transform:uppercase; margin:10px 0 8px }
+.rc-fc-name:first-child{ margin-top:0 }
+.rc-check-row{ display:flex; align-items:center; gap:9px; font-size:12.5px; margin-bottom:9px }
+.rc-checkbox{ width:16px; height:16px; border:1.5px solid var(--dc-border); border-radius:4px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; transition:all .3s }
+.rc-checkbox.on{ background:var(--dc-green); border-color:var(--dc-green) }
+.rc-checkbox svg{ opacity:0; transition:opacity .2s; width:10px; height:10px }
+.rc-checkbox.on svg{ opacity:1 }
+.rc-diet-row{ display:flex; align-items:center; justify-content:space-between; font-size:12.5px;
+  padding:8px 0 2px; border-top:1px solid var(--dc-border); margin-top:2px }
+.rc-diet-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px 10px; overflow:hidden;
+  max-height:0; transition:max-height .45s cubic-bezier(.4,0,.2,1), margin .45s; font-size:11px }
+.rc-diet-grid.on{ max-height:110px; margin-top:8px }
+.rc-diet-opt{ display:flex; align-items:center; gap:5px; color:var(--dc-muted); min-width:0 }
+
+.rc-confirm{ text-align:center; padding:30px 6px 6px }
+.rc-check-circle{
+  width:52px; height:52px; border-radius:50%; border:2px solid var(--dc-green); color:var(--dc-green);
+  display:flex; align-items:center; justify-content:center; margin:0 auto 14px;
+  transform:scale(.6); opacity:0; transition:all .5s cubic-bezier(.34,1.56,.64,1);
+}
+.rc-confirm.on .rc-check-circle{ transform:scale(1); opacity:1 }
+.rc-confirm-title{ font-family:var(--font-display); font-weight:600; font-size:20px; margin-bottom:8px }
+.rc-confirm-sub{ font-size:12.5px; color:var(--dc-muted); line-height:1.6; max-width:26ch; margin:0 auto }
+
+/* ───── Dashboard card ───── */
+.dc-card{
+  width:100%; max-width:380px; background:var(--dc-card); border-radius:20px;
+  box-shadow:0 20px 44px -14px rgba(58,53,47,.28), 0 2px 10px rgba(58,53,47,.1);
+  overflow:hidden; position:relative; color:var(--dc-ink); font-family:var(--font-body);
+}
+.dc-head{ display:flex; align-items:center; gap:10px; padding:18px 20px 14px }
+.dc-menu{ font-size:16px; color:var(--dc-ink); opacity:.7 }
+.dc-head-rule{ width:2px; align-self:stretch; background:var(--gold); border-radius:1px }
+.dc-head-text{ display:flex; flex-direction:column; line-height:1.25 }
+.dc-crumb{ font-size:9px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--dc-muted) }
+.dc-pagetitle{ font-family:var(--font-display); font-size:18px; font-weight:500 }
+
+.dc-toast{
+  margin:0 20px 14px; border-radius:11px; background:var(--dc-green); color:#fff;
+  padding:12px 14px; display:flex; align-items:center; gap:10px; font-size:12px; line-height:1.4;
+  transform:translateY(-14px); opacity:0; max-height:0; overflow:hidden;
+  transition:transform .45s cubic-bezier(.34,1.2,.5,1), opacity .4s, max-height .45s cubic-bezier(.4,0,.2,1), margin .45s;
+}
+.dc-toast.on{ transform:translateY(0); opacity:1; max-height:90px; margin-bottom:14px }
+.dc-toast-check{ width:20px; height:20px; border-radius:50%; background:rgba(255,255,255,.2); display:flex;
+  align-items:center; justify-content:center; flex-shrink:0; font-size:11px }
+.dc-toast-text{ flex:1 }
+.dc-toast-text b{ font-weight:700 }
+.dc-toast-view{ font-size:11.5px; font-weight:600; white-space:nowrap; opacity:.9 }
+
+.dc-hero{
+  margin:0 20px 16px; border-radius:14px; padding:26px 16px; text-align:center;
+  background:linear-gradient(160deg, color-mix(in srgb, var(--dc-green) 18%, var(--dc-card)) 0%, color-mix(in srgb, var(--gold) 16%, var(--dc-card)) 100%);
+  border:1px solid var(--dc-border);
+}
+.dc-mono{
+  width:44px; height:44px; border-radius:50%; border:1.5px solid var(--gold); color:var(--gold-deep);
+  display:flex; align-items:center; justify-content:center; margin:0 auto 10px;
+  font-family:var(--font-display); font-size:15px; font-weight:600;
+}
+.dc-hero-eyebrow{ font-size:9.5px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--dc-muted); margin-bottom:4px }
+.dc-hero-names{ font-family:var(--font-display); font-size:23px; font-weight:500; margin-bottom:4px }
+.dc-hero-names i{ font-style:italic; color:var(--gold-deep) }
+.dc-hero-meta{ font-size:11.5px; color:var(--dc-muted); margin-bottom:10px }
+.dc-hero-rule{ width:36px; height:1px; background:var(--gold); opacity:.6; margin:0 auto 10px }
+.dc-hero-count{ font-size:10.5px; letter-spacing:.08em; color:var(--dc-muted); text-transform:uppercase }
+.dc-hero-count b{ font-family:var(--font-display); font-weight:600; color:var(--dc-ink); font-size:13px }
+
+/* ── Response Summary pop-up — mirrors the real app's "Response update"
+   modal (index.html#rsvp-summary-modal-overlay, js/rsvp.js
+   _openRsvpSummaryModal / rsvpSummaryBody "large" donut): dimmed backdrop
+   over the card, centred panel, donut reveal from empty, "+1" delta badge. */
+.dcard-frame{ position:relative }
+.dc-modal-overlay{
+  position:absolute; inset:0; z-index:5; border-radius:22px;
+  background:rgba(26,22,18,.5); display:flex; align-items:center; justify-content:center;
+  padding:16px; opacity:0; pointer-events:none; transition:opacity .22s ease;
+}
+.dc-modal-overlay.on{ opacity:1; pointer-events:auto }
+.dc-modal-card{
+  background:var(--dc-card); border-radius:18px; padding:26px 22px 20px; width:100%; max-width:280px;
+  box-shadow:0 30px 70px rgba(0,0,0,.28), 0 0 0 1px var(--dc-border);
+  transform:scale(.94) translateY(8px); transition:transform .28s cubic-bezier(.22,.8,.3,1);
+  position:relative; text-align:center; color:var(--dc-ink); font-family:var(--font-body);
+}
+.dc-modal-overlay.on .dc-modal-card{ transform:scale(1) translateY(0) }
+.dc-modal-close{ position:absolute; top:10px; right:12px; font-size:16px; color:var(--dc-muted); line-height:1 }
+.dc-modal-eyebrow{ font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--dc-muted); margin-bottom:16px }
+.dc-donut-legend{ text-align:left }
+.dc-donut-item{ display:flex; justify-content:space-between; align-items:center; padding:5px 0; font-size:12.5px }
+.dc-donut-swatch{ display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:7px; vertical-align:middle }
+.dc-donut-pct{ font-size:11px; color:var(--dc-muted); margin-right:7px }
+.dc-donut-n{ font-weight:600 }
+.dc-rate-line{ font-size:11px; color:var(--dc-muted); margin-top:14px }
+.dc-delta{
+  display:inline-flex; align-items:center; gap:2px; font-size:11px; font-weight:700; color:var(--dc-green);
+  margin-right:7px; opacity:0; transform:translateY(2px); transition:opacity .3s ease, transform .3s ease;
+}
+.dc-delta.on{ opacity:1; transform:translateY(0) }
+
+/* ───── Seating plan card (3rd demo) — simplified on purpose: two round
+   tables, six seats each, 60° apart. That spacing (vs. the ten-seat, 36°
+   layout tried earlier) leaves a real gap between every neighbouring pair of
+   avatars, so names never need to be dropped to stay legible. Two live
+   drag-and-drops: Ella lands next to Taylor (conflict, Actions menu, pick a
+   fix), then Harrison is dragged away from Thomas (separated alert, matching
+   css/app.css --sep-ink). ───── */
+.sp-card{
+  width:100%; max-width:420px; background:var(--dc-card); border-radius:20px;
+  box-shadow:0 20px 44px -14px rgba(58,53,47,.28), 0 2px 10px rgba(58,53,47,.1);
+  overflow:visible; position:relative; color:var(--dc-ink); font-family:var(--font-body);
+}
+.sp-canvas{
+  position:relative; margin:14px 20px 16px; padding:28px 14px; border-radius:14px;
+  background-image:radial-gradient(var(--dc-border) 1px, transparent 1px); background-size:15px 15px;
+  background-color:color-mix(in srgb, var(--dc-card) 92%, var(--dc-border));
+  border:1px solid var(--dc-border); display:flex; gap:28px;
+}
+.sp-table{ flex:1; position:relative; aspect-ratio:1 }
+.sp-table-circle{
+  position:absolute; inset:7%; border-radius:50%; background:var(--dc-card);
+  border:1.5px solid var(--dc-border); display:flex; align-items:center; justify-content:center;
+  text-align:center; transition:border-color .5s ease, box-shadow .5s ease; z-index:1;
+}
+.sp-table-circle.conflict{ border-color:var(--dc-red); box-shadow:0 0 0 3px color-mix(in srgb, var(--dc-red) 16%, transparent) }
+.sp-table-label{ font-family:var(--font-display); font-size:14px; line-height:1.25 }
+.sp-table-label span{ display:block; font-family:var(--font-body); font-size:10.5px; color:var(--dc-muted) }
+
+/* "Right there on the table" conflict chip */
+.sp-table-badge{
+  position:absolute; top:-11px; left:50%; transform:translateX(-50%) scale(.5); z-index:5;
+  background:var(--dc-red); color:#fff; font-size:10px; font-weight:700; white-space:nowrap;
+  border-radius:20px; padding:3px 10px; box-shadow:0 4px 10px -2px rgba(0,0,0,.3);
+  opacity:0; transition:opacity .3s ease, transform .3s cubic-bezier(.34,1.4,.64,1);
+}
+.sp-table-badge.on{ opacity:1; transform:translateX(-50%) scale(1) }
+
+/* Seats sit just outside the table's rim — generous 60° spacing means
+   adjacent avatars (and their name labels) never fight for the same space.
+   Position is in % of the table's own box (trig in calc()), not a fixed
+   pixel radius, so it still clears the rim correctly when the card is
+   narrower in a 2- or 3-column row instead of always assuming one width. */
+.sp-seat{
+  position:absolute; width:30px; height:30px; margin:-15px;
+  top:calc(50% + sin(var(--ang)) * 45%); left:calc(50% + cos(var(--ang)) * 45%);
+  transition:transform .4s cubic-bezier(.22,.8,.3,1), opacity .4s ease; z-index:3;
+}
+.sp-seat.gone{ opacity:0; transform:scale(.5) }
+.sp-seat-dot{
+  display:flex; align-items:center; justify-content:center; width:100%; height:100%; border-radius:50%;
+  background:var(--gold-deep); color:#fff; font-size:10.5px; font-weight:700; border:2px solid var(--dc-card);
+}
+.sp-seat-dot.sp-seat-empty{ background:transparent; border:1.5px dashed var(--dc-border); color:transparent }
+.sp-seat-label{
+  position:absolute; top:100%; left:50%; transform:translateX(-50%); margin-top:3px;
+  font-size:10.5px; color:var(--dc-ink); white-space:nowrap; background:var(--dc-card);
+  padding:0 3px; border-radius:3px; line-height:1.3; opacity:0; transition:opacity .3s ease;
+}
+.sp-seat-label.on{ opacity:1 }
+.sp-seat-flag{
+  position:absolute; top:-3px; right:-3px; width:15px; height:15px; border-radius:50%;
+  background:var(--dc-red); color:#fff; font-size:9px; font-weight:700; display:flex; align-items:center;
+  justify-content:center; border:1.5px solid var(--dc-card); opacity:0; transform:scale(.4); z-index:4;
+  transition:opacity .3s ease, transform .3s cubic-bezier(.34,1.4,.64,1);
+}
+.sp-seat-flag.on{ opacity:1; transform:scale(1) }
+.sp-seat-flag-sep{ background:var(--dc-purple); font-size:8px }
+
+/* Dragged guest: a lifted copy of their avatar travels from its start point
+   (the guest list, or another seat) to the drop target. */
+.sp-drag-ghost{
+  position:absolute; width:30px; height:30px; border-radius:50%; background:var(--gold-deep); color:#fff;
+  display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:700;
+  box-shadow:0 10px 20px -6px rgba(0,0,0,.4); border:2px solid var(--dc-card);
+  opacity:0; pointer-events:none; z-index:20; transition:opacity .2s ease, left .85s cubic-bezier(.3,.7,.3,1), top .85s cubic-bezier(.3,.7,.3,1), transform .85s cubic-bezier(.3,.7,.3,1);
+}
+.sp-drag-ghost.on{ opacity:1; transform:scale(1.15) }
+
+.sp-guestlist{ margin:0 20px 16px; border:1px solid var(--dc-border); border-radius:12px; padding:12px 14px; background:var(--dc-card); min-height:20px }
+.sp-guestlist-title{ font-size:10.5px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--dc-muted); margin-bottom:8px; transition:opacity .3s ease }
+.sp-guestlist-title.empty{ opacity:.45 }
+.sp-guest-row{ display:flex; align-items:center; gap:9px; padding:5px 4px; border-radius:8px; transition:opacity .35s ease, max-height .35s ease, margin .35s ease; max-height:40px; overflow:hidden }
+.sp-guest-row.gone{ opacity:0; max-height:0; padding:0; margin:0 }
+.sp-grip{ color:var(--dc-muted); font-size:12px; letter-spacing:-1px; flex-shrink:0 }
+.sp-guest-avatar{
+  width:26px; height:26px; border-radius:50%; background:var(--gold-deep); color:#fff;
+  display:flex; align-items:center; justify-content:center; font-size:9.5px; font-weight:700; flex-shrink:0;
+  transition:opacity .2s ease;
+}
+.sp-guest-avatar.sp-guest-avatar-hidden{ opacity:0 }
+.sp-guest-name{ font-size:13px; font-weight:500 }
+
+.sp-alerts{ margin:0 20px 20px; position:relative; max-height:0; opacity:0; overflow:hidden; transition:max-height .4s ease, opacity .3s ease }
+.sp-alerts.on{ max-height:260px; opacity:1 }
+.sp-alerts-head{ display:flex; align-items:center; gap:9px; margin-bottom:12px; font-size:13px }
+.sp-alerts-title{ font-family:var(--font-display); font-weight:600; font-size:16px }
+.sp-alerts-sub{ color:var(--dc-muted); flex:1; transition:opacity .25s ease }
+.sp-alerts-badge{
+  width:22px; height:22px; border-radius:50%; background:var(--dc-red); color:#fff;
+  display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;
+}
+.sp-alert-row{
+  display:flex; align-items:flex-start; gap:11px; padding:13px; border-radius:11px;
+  background:color-mix(in srgb, var(--dc-red) 6%, var(--dc-card));
+  border:1px solid color-mix(in srgb, var(--dc-red) 20%, var(--dc-border));
+  margin-bottom:10px; font-size:13.5px; line-height:1.45; overflow:hidden; position:relative;
+  opacity:0; max-height:0; transition:opacity .4s ease, max-height .4s ease, margin .4s ease;
+}
+.sp-alert-row.on{ opacity:1; max-height:110px }
+.sp-alert-icon{
+  flex-shrink:0; width:20px; height:20px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:12px; font-weight:700; color:#fff; margin-top:1px;
+}
+.sp-alert-icon-conflict{ background:var(--dc-red) }
+.sp-alert-icon-sep{ background:var(--dc-purple); font-size:14px }
+.sp-alert-text{ flex:1 }
+.sp-alert-row-sep{
+  background:color-mix(in srgb, var(--dc-purple) 6%, var(--dc-card));
+  border-color:color-mix(in srgb, var(--dc-purple) 20%, var(--dc-border));
+}
+.sp-actions-btn{
+  flex-shrink:0; border:1px solid var(--dc-border); background:var(--dc-card); border-radius:8px;
+  padding:5px 11px; font-size:11.5px; font-weight:600; color:var(--dc-ink); display:flex; align-items:center; gap:3px;
+  transition:background .2s ease; margin-top:-2px;
+}
+.sp-actions-btn.tapped{ background:color-mix(in srgb, var(--gold) 22%, var(--dc-card)) }
+.sp-actions-menu{
+  position:absolute; width:220px; background:var(--dc-card); border-radius:12px;
+  box-shadow:0 16px 36px -10px rgba(0,0,0,.26), 0 0 0 1px var(--dc-border); z-index:6;
+  opacity:0; transform:translateY(-6px) scale(.97); pointer-events:none; transform-origin:top right;
+  transition:opacity .25s ease, transform .25s ease;
+}
+.sp-actions-menu.on{ opacity:1; transform:translateY(0) scale(1) }
+.sp-actions-item{ padding:9px 13px; display:flex; flex-direction:column; gap:1px; transition:background .2s ease }
+.sp-actions-item b{ font-size:12.5px; font-weight:600 }
+.sp-actions-item span{ font-size:10px; color:var(--dc-muted) }
+.sp-actions-item.tapped{ background:color-mix(in srgb, var(--dc-green) 14%, transparent) }
+.sp-actions-divider{ height:1px; background:var(--dc-border); margin:2px 0 }
+.sp-actions-ignore{ font-size:12.5px; color:var(--dc-muted); padding:10px 13px }
