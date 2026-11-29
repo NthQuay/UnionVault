@@ -1035,7 +1035,7 @@ function _floorMoreMenuHtml(){
   const sw=(on,onclick,disabled)=>`<div onclick="${disabled?'':onclick}" style="width:32px;height:18px;border-radius:9px;background:${on?'var(--gold)':'var(--border)'};position:relative;transition:background .2s;flex-shrink:0;cursor:${disabled?'not-allowed':'pointer'};opacity:${disabled?'.5':'1'}">
     <div style="position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;top:2.5px;left:${on?'16px':'2.5px'};transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)"></div>
   </div>`;
-  return `<div id="floor-more-menu" style="display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:60;width:196px;background:var(--cream);border:1px solid var(--border);border-radius:11px;box-shadow:0 4px 24px rgba(26,26,24,.12);padding:6px;text-align:left">
+  return `<div id="floor-more-menu" style="display:none;position:absolute;top:calc(100% + 6px);right:0;z-index:60;width:196px;background:var(--cream);border:1px solid var(--border);border-radius:11px;box-shadow:0 4px 24px rgba(26,26,24,.12);padding:6px;text-align:left">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 7px;font-size:12.5px;color:var(--ink);${locked?'opacity:.5':''}">
       <span style="display:flex;align-items:center;gap:8px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted);flex-shrink:0"><path d="M5 3v16a2 2 0 0 0 2 2h16"/><path d="M5 7h4"/><path d="M5 11h4"/><path d="M5 15h4"/><path d="M11 19v-4"/><path d="M15 19v-4"/><path d="M19 19v-4"/></svg>Snap to grid</span>
       ${sw(snapOn,'toggleFloorSnap()',locked)}
@@ -2646,22 +2646,22 @@ function renderSeatingFloor(c,actions){
   ${_unseatedBannerHtml()}
   ${_seatingAlertsBanner(cf,sep,'floor')}
   <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:12px">
+    <button class="snap-toggle" onclick="_floorUndo()" title="Undo the last move, resize, rotate, duplicate or delete (Ctrl/⌘+Z)" ${_floorUndoStack.length?'':'disabled style="opacity:.45;cursor:not-allowed"'} style="margin-right:auto">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+      Undo
+    </button>
     <button class="btn btn-outline btn-sm" onclick="openAddDecor()" ${_floorLayoutLocked()?'disabled style="display:inline-flex;align-items:center;gap:5px;opacity:.45;cursor:not-allowed"':'style="display:inline-flex;align-items:center;gap:5px"'}>
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
       Add Area
     </button>
     ${_floorLockBtnHtml()}
-    <button class="snap-toggle" onclick="_floorUndo()" title="Undo the last move, resize, rotate, duplicate or delete (Ctrl/⌘+Z)" ${_floorUndoStack.length?'':'disabled style="opacity:.45;cursor:not-allowed"'}>
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
-      Undo
-    </button>
     <span id="floor-more-wrap" style="position:relative;display:inline-flex;align-items:center">
       <button class="snap-toggle" onclick="_floorToggleMoreMenu(event)" title="Snap, grid &amp; multi-select" aria-label="More tools" aria-haspopup="true" style="padding-left:9px;padding-right:9px">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="19" cy="12" r="2.6"/></svg>
       </button>
       ${_floorMoreMenuHtml()}
     </span>
-    <span style="font-size:11.5px;color:var(--muted);margin-left:auto;text-align:right">${_floorLayoutLocked()?(_floorAllLocked()?'Locked — nothing can be moved · zoom &amp; pan still work':'Tables &amp; areas locked · guests can still be seated'):'<span class="floor-hint-full">Drag tables to arrange · Ctrl + scroll to zoom · Ctrl + drag to move the plan</span><span class="floor-hint-short">Drag tables to arrange</span>'}</span>
+    <span style="font-size:11.5px;color:var(--muted);width:100%;text-align:right">${_floorLayoutLocked()?(_floorAllLocked()?'Locked — nothing can be moved · zoom &amp; pan still work':'Tables &amp; areas locked · guests can still be seated'):'<span class="floor-hint-full">Drag tables to arrange · Ctrl + scroll to zoom · Ctrl + drag to move the plan</span><span class="floor-hint-short">Drag tables to arrange</span>'}</span>
   </div>
   ${_floorSelectMode&&_floorSelected.size?`<div style="display:flex;align-items:center;gap:10px;margin:-6px 0 12px;padding:8px 12px;background:var(--parchment);border:.5px solid var(--gold);border-radius:9px;font-size:12.5px">
     <span style="font-weight:600">${_floorSelected.size} selected</span>
