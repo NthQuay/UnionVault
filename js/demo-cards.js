@@ -31,6 +31,9 @@
         $('rcNext2').classList.remove('ready');
         $('hcBox').classList.remove('on');
         $('dietGrid').classList.remove('on');
+        $('dietVegBox').classList.remove('on');
+        $('rcPhoneText').textContent=''; $('rcEmailText').textContent=''; $('rcSongText').textContent='';
+        $('rcNext3').classList.remove('ready');
         ['rcStep1','rcStep2','rcStep3'].forEach((id,i)=>{ const el=$(id); el.classList.remove('done'); el.classList.toggle('active', i===0); el.querySelector('.rc-dot').textContent=String(i+1); });
         $('rcLine1').classList.remove('fill'); $('rcLine2').classList.remove('fill');
         $('sceneConfirm').classList.remove('on');
@@ -66,13 +69,28 @@
         $('hcBox').classList.add('on');
         await sleep(500);
         $('dietGrid').classList.add('on');
-        await sleep(1400);
+        await sleep(650);
+        $('dietVegBox').classList.add('on');
+        await sleep(750);
 
         $('rcStep2').classList.remove('active'); $('rcStep2').classList.add('done');
         $('rcStep2').querySelector('.rc-dot').textContent='✓';
         $('rcLine2').classList.add('fill');
         $('rcStep3').classList.add('active');
-        await sleep(350);
+        showScene('sceneDetails');
+        await sleep(500);
+        await typeText($('rcPhoneText'), '0400 000 000', 70);
+        await sleep(300);
+        await typeText($('rcEmailText'), 'matilda.young@email.com', 45);
+        await sleep(300);
+        await typeText($('rcSongText'), 'Mr Brightside', 80);
+        await sleep(300);
+        $('rcNext3').classList.add('ready');
+        await sleep(900);
+
+        $('rcStep3').classList.remove('active'); $('rcStep3').classList.add('done');
+        $('rcStep3').querySelector('.rc-dot').textContent='✓';
+        await sleep(250);
         showScene('sceneConfirm');
         $('sceneConfirm').classList.add('on');
         await sleep(2200);

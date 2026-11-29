@@ -53,7 +53,7 @@
 .rc-close{ color:var(--dc-muted); font-size:19px; line-height:1 }
 
 .rc-steps{ display:flex; align-items:flex-start; margin-bottom:18px }
-.rc-step{ display:flex; flex-direction:column; align-items:center; gap:6px; width:68px; flex-shrink:0 }
+.rc-step{ display:flex; flex-direction:column; align-items:center; gap:6px; width:56px; flex-shrink:0 }
 .rc-dot{
   width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center;
   font-size:13px; font-weight:600; color:var(--dc-muted); border:1.5px solid var(--dc-border);
@@ -63,7 +63,7 @@
 .rc-step.active .rc-dot{ border-color:var(--dc-green); color:var(--dc-green) }
 .rc-lbl{ font-size:9.5px; font-weight:700; letter-spacing:.1em; color:var(--dc-muted) }
 .rc-step.active .rc-lbl, .rc-step.done .rc-lbl{ color:var(--dc-green) }
-.rc-line{ flex:1; height:1.5px; background:var(--dc-border); margin-top:15px; position:relative; overflow:hidden }
+.rc-line{ flex:1; min-width:10px; height:1.5px; background:var(--dc-border); margin-top:15px; position:relative; overflow:hidden }
 .rc-line i{ position:absolute; inset:0; width:0; background:var(--dc-green); transition:width .5s cubic-bezier(.4,0,.2,1) }
 .rc-line.fill i{ width:100% }
 
@@ -110,6 +110,10 @@
 .rc-contact.on{ opacity:1 }
 .rc-contact a{ color:var(--dc-green) }
 
+.rc-field-label{ font-size:11px; font-weight:600; color:var(--dc-muted); margin:14px 0 6px }
+.rc-field-label:first-of-type{ margin-top:0 }
+.rc-field-input{ width:100%; box-sizing:border-box }
+
 .rc-next{
   width:100%; border:none; border-radius:10px; padding:12px; font-size:13.5px; font-weight:600;
   color:#fff; background:var(--dc-border); font-family:var(--font-body); transition:background .4s;
@@ -141,10 +145,10 @@
 .rc-checkbox.on svg{ opacity:1 }
 .rc-diet-row{ display:flex; align-items:center; justify-content:space-between; font-size:12.5px;
   padding:8px 0 2px; border-top:1px solid var(--dc-border); margin-top:2px }
-.rc-diet-grid{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px 10px; overflow:hidden;
+.rc-diet-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px 10px; overflow:hidden;
   max-height:0; transition:max-height .45s cubic-bezier(.4,0,.2,1), margin .45s; font-size:11px }
-.rc-diet-grid.on{ max-height:80px; margin-top:8px }
-.rc-diet-opt{ display:flex; align-items:center; gap:5px; color:var(--dc-muted) }
+.rc-diet-grid.on{ max-height:110px; margin-top:8px }
+.rc-diet-opt{ display:flex; align-items:center; gap:5px; color:var(--dc-muted); min-width:0 }
 
 .rc-confirm{ text-align:center; padding:30px 6px 6px }
 .rc-check-circle{

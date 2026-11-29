@@ -429,7 +429,7 @@ src="https://www.facebook.com/tr?id=REPLACE_WITH_META_PIXEL_ID&ev=PageView&noscr
                 <div class="rc-fc-name">Matilda Young</div>
                 <div class="rc-diet-row">Dietary requirements <span id="dietArrow">&#8964;</span></div>
                 <div class="rc-diet-grid" id="dietGrid">
-                  <span class="rc-diet-opt"><span class="rc-checkbox on" style="width:12px;height:12px"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M5 13l4 4L19 7"/></svg></span>Vegetarian</span>
+                  <span class="rc-diet-opt"><span class="rc-checkbox" id="dietVegBox" style="width:12px;height:12px"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M5 13l4 4L19 7"/></svg></span>Vegetarian</span>
                   <span class="rc-diet-opt"><span class="rc-checkbox" style="width:12px;height:12px"></span>Pescatarian</span>
                   <span class="rc-diet-opt"><span class="rc-checkbox" style="width:12px;height:12px"></span>Vegan</span>
                   <span class="rc-diet-opt"><span class="rc-checkbox" style="width:12px;height:12px"></span>Halal</span>
@@ -445,6 +445,17 @@ src="https://www.facebook.com/tr?id=REPLACE_WITH_META_PIXEL_ID&ev=PageView&noscr
                 </div>
                 <div class="rc-diet-row" style="border-top:none;padding-top:0">Dietary requirements <span>&#8964;</span></div>
                 <button class="rc-next ready" style="margin-top:12px">Next &rarr;</button>
+              </div>
+
+              <div class="rc-scene" id="sceneDetails">
+                <div class="rc-label">Your details</div>
+                <div class="rc-field-label">Phone</div>
+                <div class="rc-input rc-field-input"><span id="rcPhoneText"></span></div>
+                <div class="rc-field-label">Email</div>
+                <div class="rc-input rc-field-input"><span id="rcEmailText"></span></div>
+                <div class="rc-field-label">Song request</div>
+                <div class="rc-input rc-field-input"><span id="rcSongText"></span></div>
+                <button class="rc-next" id="rcNext3" style="margin-top:14px">Send my RSVP</button>
               </div>
 
               <div class="rc-scene rc-confirm" id="sceneConfirm">
