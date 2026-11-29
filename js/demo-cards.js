@@ -19,25 +19,27 @@
       root.querySelectorAll('.rc-scene').forEach(s => s.classList.toggle('on', s.id===id));
     }
 
-    async function runLoop(){
-      while(true){
-        showScene('sceneSearch');
-        $('rcInputText').textContent='';
-        $('rcGroupLbl').classList.remove('on');
-        $('rcGroupCard').classList.remove('on');
-        $('rcContact').classList.remove('on');
-        $('rcNext1').classList.remove('ready');
-        [1,2,3].forEach(n=>{ $('gYes'+n).classList.remove('yes'); $('gSub'+n).textContent='Tap ✓ or ✗'; $('gSub'+n).classList.remove('yes'); });
-        $('rcNext2').classList.remove('ready');
-        $('hcBox').classList.remove('on');
-        $('dietGrid').classList.remove('on');
-        $('dietVegBox').classList.remove('on');
-        $('rcPhoneText').textContent=''; $('rcEmailText').textContent=''; $('rcSongText').textContent='';
-        $('rcNext3').classList.remove('ready');
-        ['rcStep1','rcStep2','rcStep3'].forEach((id,i)=>{ const el=$(id); el.classList.remove('done'); el.classList.toggle('active', i===0); el.querySelector('.rc-dot').textContent=String(i+1); });
-        $('rcLine1').classList.remove('fill'); $('rcLine2').classList.remove('fill');
-        $('sceneConfirm').classList.remove('on');
-
+    function reset(){
+      showScene('sceneSearch');
+      $('rcInputText').textContent='';
+      $('rcGroupLbl').classList.remove('on');
+      $('rcGroupCard').classList.remove('on');
+      $('rcContact').classList.remove('on');
+      $('rcNext1').classList.remove('ready');
+      [1,2,3].forEach(n=>{ $('gYes'+n).classList.remove('yes'); $('gSub'+n).textContent='Tap ✓ or ✗'; $('gSub'+n).classList.remove('yes'); });
+      $('rcNext2').classList.remove('ready');
+      $('hcBox').classList.remove('on');
+      $('dietGrid').classList.remove('on');
+      $('dietVegBox').classList.remove('on');
+      $('rcPhoneText').textContent=''; $('rcEmailText').textContent=''; $('rcSongText').textContent='';
+      $('rcNext3').classList.remove('ready');
+      ['rcStep1','rcStep2','rcStep3'].forEach((id,i)=>{ const el=$(id); el.classList.remove('done'); el.classList.toggle('active', i===0); el.querySelector('.rc-dot').textContent=String(i+1); });
+      $('rcLine1').classList.remove('fill'); $('rcLine2').classList.remove('fill');
+      $('sceneConfirm').classList.remove('on');
+    }
+    async function playOnce(){
+      reset();
+      {
         await sleep(500);
         await typeText($('rcInputText'), 'Young', 140);
         await sleep(350);
@@ -98,7 +100,7 @@
         await sleep(250);
       }
     }
-    runLoop();
+    return {reset, playOnce};
   }
 
   // ── Dashboard notification card ──
@@ -134,18 +136,21 @@
     // banner fires, then the donut pops up over the card already empty (0%)
     // and counts all the way up to the real numbers, then a "+1" badge marks
     // whichever row moved — not a chart sitting there nudging by 1%.
-    async function runLoop(){
-      while(true){
-        setDonut(0, 0, false);
-        $('dcDonutPct').textContent='0%';
-        $('dcRateLine').textContent='0%';
-        $('dcRowAttendN').textContent='0'; $('dcRowAttendPct').textContent='0%';
-        $('dcRowDeclineN').textContent='0'; $('dcRowDeclinePct').textContent='0%';
-        $('dcRowAwaitN').textContent='0'; $('dcRowAwaitPct').textContent='0%';
-        $('dcDeltaAttend').classList.remove('on');
-        $('dcDeltaAttend').innerHTML='';
-        $('dcModalOverlay').classList.remove('on');
-        $('dcToast').classList.remove('on');
+    function reset(){
+      setDonut(0, 0, false);
+      $('dcDonutPct').textContent='0%';
+      $('dcRateLine').textContent='0%';
+      $('dcRowAttendN').textContent='0'; $('dcRowAttendPct').textContent='0%';
+      $('dcRowDeclineN').textContent='0'; $('dcRowDeclinePct').textContent='0%';
+      $('dcRowAwaitN').textContent='0'; $('dcRowAwaitPct').textContent='0%';
+      $('dcDeltaAttend').classList.remove('on');
+      $('dcDeltaAttend').innerHTML='';
+      $('dcModalOverlay').classList.remove('on');
+      $('dcToast').classList.remove('on');
+    }
+    async function playOnce(){
+      reset();
+      {
         await sleep(1600);
 
         $('dcToast').classList.add('on');
@@ -174,7 +179,7 @@
         await sleep(600);
       }
     }
-    runLoop();
+    return {reset, playOnce};
   }
 
   // ── Seating plan card ──
@@ -205,43 +210,45 @@
       menu.style.top = (br.bottom - cr.top + 8) + 'px';
     }
 
-    async function runLoop(){
-      while(true){
-        // reset
-        $('spTable2Circle').classList.remove('conflict');
-        $('spTable2Badge').classList.remove('on');
-        $('spTable2Count').textContent='4/6';
-        $('spTable6Count').textContent='3/6';
-        $('spFlagTaylor').classList.remove('on');
-        $('spFlagElla').classList.remove('on');
-        $('spSeatEllaDot').classList.add('sp-seat-empty');
-        $('spSeatEllaDot').textContent='';
-        $('spSeatEllaLabel').classList.remove('on');
-        $('spEllaDotB').classList.add('sp-seat-empty');
-        $('spEllaDotB').textContent='';
-        $('spEllaLabelB').classList.remove('on');
-        $('spHarrisonDotA').parentElement.classList.remove('gone');
-        $('spHarrisonDotA').textContent='HR';
-        $('spHarrisonDotB').classList.add('sp-seat-empty');
-        $('spHarrisonDotB').textContent='';
-        $('spHarrisonLabelB').classList.remove('on');
-        $('spGuestRowElla').classList.remove('gone');
-        $('spGuestAvatarElla').classList.remove('sp-guest-avatar-hidden');
-        $('spGuestlistTitle').classList.remove('empty');
-        $('spAlerts').classList.remove('on');
-        $('spConflictRow').classList.remove('on');
-        $('spSepRow').classList.remove('on');
-        $('spActionsMenu').classList.remove('on');
-        $('spActionsBtn').classList.remove('tapped');
-        $('spActionMove6').classList.remove('tapped');
-        $('spSepActionsMenu').classList.remove('on');
-        $('spSepActionsBtn').classList.remove('tapped');
-        $('spSepActionMove2').classList.remove('tapped');
-        $('spFlagThomas').classList.remove('on');
-        $('spFlagHarrisonB').classList.remove('on');
-        $('spAlertsBadge').textContent='0';
-        $('spAlertsSub').textContent='';
-        $('spDragGhost').classList.remove('on');
+    function reset(){
+      $('spTable2Circle').classList.remove('conflict');
+      $('spTable2Badge').classList.remove('on');
+      $('spTable2Count').textContent='4/6';
+      $('spTable6Count').textContent='3/6';
+      $('spFlagTaylor').classList.remove('on');
+      $('spFlagElla').classList.remove('on');
+      $('spSeatEllaDot').classList.add('sp-seat-empty');
+      $('spSeatEllaDot').textContent='';
+      $('spSeatEllaLabel').classList.remove('on');
+      $('spEllaDotB').classList.add('sp-seat-empty');
+      $('spEllaDotB').textContent='';
+      $('spEllaLabelB').classList.remove('on');
+      $('spHarrisonDotA').parentElement.classList.remove('gone');
+      $('spHarrisonDotA').textContent='HR';
+      $('spHarrisonDotB').classList.add('sp-seat-empty');
+      $('spHarrisonDotB').textContent='';
+      $('spHarrisonLabelB').classList.remove('on');
+      $('spGuestRowElla').classList.remove('gone');
+      $('spGuestAvatarElla').classList.remove('sp-guest-avatar-hidden');
+      $('spGuestlistTitle').classList.remove('empty');
+      $('spAlerts').classList.remove('on');
+      $('spConflictRow').classList.remove('on');
+      $('spSepRow').classList.remove('on');
+      $('spActionsMenu').classList.remove('on');
+      $('spActionsBtn').classList.remove('tapped');
+      $('spActionMove6').classList.remove('tapped');
+      $('spSepActionsMenu').classList.remove('on');
+      $('spSepActionsBtn').classList.remove('tapped');
+      $('spSepActionMove2').classList.remove('tapped');
+      $('spFlagThomas').classList.remove('on');
+      $('spFlagHarrisonB').classList.remove('on');
+      $('spAlertsBadge').textContent='0';
+      $('spAlertsSub').textContent='';
+      $('spDragGhost').classList.remove('on');
+    }
+    async function playOnce(){
+      reset();
+      {
         await sleep(1700);
 
         // ── drag 1: Ella, from the unassigned list onto the seat next to Taylor ──
@@ -364,15 +371,36 @@
         await sleep(600);
       }
     }
-    runLoop();
+    return {reset, playOnce};
+  }
+
+  // ── Spotlight orchestrator ──
+  // All three cards used to run their own infinite loop independently, so on
+  // a desktop screen (all three in view, not scrolled past one at a time like
+  // on a phone) three unrelated things were always moving at once. This runs
+  // exactly one of them at a time; the other two sit dimmed on their reset
+  // frame and wait their turn.
+  async function runSpotlight(cards){
+    while(true){
+      for(const c of cards){
+        cards.forEach(o => o.outer.classList.toggle('resting', o !== c));
+        await c.ctrl.playOnce();
+        c.ctrl.reset();
+        await sleep(400);
+      }
+    }
   }
 
   document.addEventListener('DOMContentLoaded', function(){
     const rc = document.getElementById('demoRsvpCard');
     const dcFrame = document.getElementById('demoDashFrame');
     const sp = document.getElementById('demoSeatCard');
-    if(rc) initRsvpCard(rc);
-    if(dcFrame) initDashCard(dcFrame);
-    if(sp) initSeatCard(sp);
+    if(!rc || !dcFrame || !sp) return;
+    const cards = [
+      {outer: rc.closest('.dcard-demo'), ctrl: initRsvpCard(rc)},
+      {outer: dcFrame.closest('.dcard-demo'), ctrl: initDashCard(dcFrame)},
+      {outer: sp.closest('.dcard-demo'), ctrl: initSeatCard(sp)},
+    ];
+    runSpotlight(cards);
   });
 })();

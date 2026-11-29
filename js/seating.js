@@ -451,13 +451,20 @@ function lookupSeatTable(val){
     return{g,tableName,tid};
   });
 
-  el.innerHTML=results.map(({g,tableName})=>`
+  el.innerHTML=results.map(({g,tableName})=>{
+    // "Unassigned" on its own reads as "still needs a seat" — true for an
+    // awaiting/attending guest, misleading for one who's declined (the seating
+    // pool deliberately never offers them a chair, same as every other seating
+    // reader; see _unseatedAttending/renderSeatingFloor's own listType+rsvp filters).
+    const label = tableName ? `📍 ${tableName}` : (g.rsvp==='declined' ? 'Unassigned · Declined' : 'Unassigned');
+    return `
     <span style="display:inline-flex;align-items:center;gap:6px;margin-right:12px;margin-bottom:4px">
       <span style="font-weight:500;color:var(--ink)">${g.name}</span>
       <span style="font-size:12px;color:${tableName?'var(--gold-deep)':'var(--muted)'};background:${tableName?'var(--parchment)':'var(--surface)'};border:1px solid ${tableName?'rgba(196,168,130,.4)':'var(--border)'};padding:2px 8px;border-radius:5px;white-space:nowrap">
-        ${tableName?`📍 ${tableName}`:'Unassigned'}
+        ${label}
       </span>
-    </span>`).join('');
+    </span>`;
+  }).join('');
 
   // On the floorplan, highlight + scroll to the first match (seated seat, else pool chip)
   if((STATE.settings.seatingLayout||'list')==='floorplan'){
