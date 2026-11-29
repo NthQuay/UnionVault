@@ -30,16 +30,12 @@
 :root[data-theme="dark"]{ --dc-card:#272320; --dc-border:#3A332C; --dc-ink:#EDE7DD; --dc-muted:#A79C8C; --dc-green:#6FA07E; --dc-red:#C27070; --dc-purple:#D8A9D3; }
 
 /* ───── Shared frame ─────
-   Plain centering wrapper — the RSVP/dashboard cards already carry their own
-   background, border and shadow, so the frame itself stays invisible. Only
-   the RSVP demo (a phone screen) gets the tall bezel aspect-ratio; the
-   dashboard card sizes to its own content so there's no dead space around it. */
+   Plain centering wrapper — every demo card already carries its own
+   background, border and shadow, so the frame itself stays invisible and
+   each card sizes to its own content. (Used to give the RSVP card a taller
+   phone-bezel box here too, but that left dead white space above/below the
+   card whenever its content didn't fill the fixed aspect-ratio.) */
 .dcard-frame{ display:flex; align-items:center; justify-content:center }
-.dcard-frame-rc{
-  aspect-ratio:886/1806; padding:14px; border-radius:22px;
-  background:var(--dc-card); border:1px solid var(--dc-border);
-  box-shadow:0 24px 48px -16px rgba(58,53,47,.18), 0 2px 8px rgba(58,53,47,.06);
-}
 
 /* ───── RSVP card ───── */
 .rc-card{
@@ -72,10 +68,15 @@
 .rc-body{ position:relative; height:340px; overflow:hidden }
 .rc-scene{
   position:absolute; inset:0; opacity:0; transform:translateY(10px);
-  transition:opacity .4s cubic-bezier(.4,0,.2,1), transform .4s cubic-bezier(.4,0,.2,1);
   pointer-events:none;
 }
-.rc-scene.on{ opacity:1; transform:translateY(0); pointer-events:auto }
+/* Transition lives only on .on, not the base rule, so leaving a scene snaps
+   it away instantly instead of cross-fading with the scene coming in —
+   without that, both are briefly stacked and readable at once. */
+.rc-scene.on{
+  opacity:1; transform:translateY(0); pointer-events:auto;
+  transition:opacity .4s cubic-bezier(.4,0,.2,1), transform .4s cubic-bezier(.4,0,.2,1);
+}
 
 .rc-label{ font-family:var(--font-display); font-weight:600; font-size:16px; margin-bottom:12px }
 .rc-not-you{ font-size:12.5px; color:var(--dc-muted); font-style:italic; margin-bottom:10px }

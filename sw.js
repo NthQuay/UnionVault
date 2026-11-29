@@ -1,4 +1,4 @@
-const CACHE = 'union-vault-v515.65';
+const CACHE = 'union-vault-v515.66';
 const SHELL = [
   '/', '/index.html',
   '/css/fonts.css', '/css/app.css', '/css/landing.css', '/css/demo-cards.css', '/css/setup-wizard.css',
