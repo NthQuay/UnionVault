@@ -20,7 +20,42 @@ function switchTab(btn, panel) {
   var ca = document.getElementById('create');
   if(si) si.style.display = panel === 'sign-in' ? '' : 'none';
   if(ca) ca.style.display = panel === 'create' ? '' : 'none';
+  var t = document.getElementById('lp-auth-title');
+  if(t) t.textContent = panel === 'create' ? 'Create your planner' : 'Welcome back';
 }
+
+// Open the sign-in / create-account card. On desktop it sits beside the hero headline, so
+// scroll back to the top and focus; on tablet/mobile it is a bottom sheet.
+function _lpOpenAuth(mode){
+  var tabs = document.querySelectorAll('#auth .tab');
+  var btn = tabs[mode === 'up' ? 1 : 0];
+  if(btn) switchTab(btn, mode === 'up' ? 'create' : 'sign-in');
+  var nav = document.getElementById('lp-nav'); if(nav) nav.classList.remove('open');
+  var focusId = mode === 'up' ? 'auth-up-email' : 'auth-in-email';
+  if(window.innerWidth <= 1020){
+    var w = document.getElementById('lp-authwrap'); if(w) w.classList.add('open');
+  } else {
+    var wrap = document.getElementById('lp-wrap'); if(wrap) wrap.scrollTo({top:0,behavior:'smooth'});
+  }
+  setTimeout(function(){ var e = document.getElementById(focusId); if(e) e.focus({preventScroll:true}); }, 400);
+}
+function _lpCloseAuth(){
+  var w = document.getElementById('lp-authwrap'); if(w) w.classList.remove('open');
+}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')_lpCloseAuth();});
+
+// Nav turns solid after the hero; mobile "Create account" bar appears once past the first screen.
+(function(){
+  var wrap = document.getElementById('lp-wrap'), nav = document.getElementById('lp-nav'), st = document.getElementById('lp-sticky');
+  if(!wrap || !nav) return;
+  function sync(){
+    var y = wrap.scrollTop;
+    nav.classList.toggle('solid', y > 60);
+    if(st) st.classList.toggle('show', y > wrap.clientHeight * 0.7);
+  }
+  wrap.addEventListener('scroll', sync, {passive:true});
+  sync();
+})();
 
 function togglePw(id, btn) {
   var inp = document.getElementById(id);
