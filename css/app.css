@@ -1883,7 +1883,7 @@ body.dark .floor-zoom-ctrl{box-shadow:0 2px 12px rgba(0,0,0,.5)}
 .floor-zoom-ctrl button{width:26px;height:24px;border:none;background:var(--surface);border-radius:6px;color:var(--gold-deep);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:background .12s}
 .floor-zoom-ctrl button:hover{background:var(--parchment)}
 .floor-zoom-ctrl .floor-zoom-pct{font-size:9px;font-weight:600;color:var(--muted);text-align:center;line-height:1;padding:1px 0;font-family:'Inter',sans-serif;letter-spacing:-.02em}
-.floor-table{position:absolute;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.floor-table{position:absolute;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 /* Layout locked: tables & areas can't be dragged/resized/rotated — hide their handles
    and drop the grab cursor so the plan reads as fixed. */
 .floor-canvas.floor-locked .floor-table,.floor-canvas.floor-locked .floor-decor{cursor:default}
@@ -1920,7 +1920,7 @@ body.dark .floor-zoom-ctrl{box-shadow:0 2px 12px rgba(0,0,0,.5)}
 .seat-match-pill{transition:background .15s}
 .modal-warn-ico{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;background:rgba(192,57,43,.14);color:var(--red,#C0392B)}
 body.dark .modal-warn-ico{background:rgba(224,128,128,.16);color:#E08080}
-.floor-decor{position:absolute;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.floor-decor{position:absolute;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .floor-decor .decor-x{opacity:0;transition:opacity .15s}
 .floor-decor:hover .decor-x{opacity:1}
 .decor-zone{position:absolute;inset:0;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;padding:2px 4px;overflow:hidden;border:2px dashed var(--gold-deep);color:var(--gold-deep);background:repeating-linear-gradient(45deg,rgba(201,161,74,.10),rgba(201,161,74,.10) 6px,transparent 6px,transparent 12px)}

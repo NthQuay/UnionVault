@@ -2301,6 +2301,13 @@ function _wireFloor(){
       if(_floorDrag && _floorDrag.mode==='seat'){ _floorAbortDrag(); }
       else { _floorClearStrayGhosts(); }
     });
+    // A long-press while dragging a table/area/seat on a touchscreen fires the
+    // browser's own "long press" gesture alongside ours, popping its native
+    // right-click/context menu mid-drag. Suppress it, but only over the canvas
+    // itself — elsewhere on the page a long-press's context menu is still normal.
+    document.addEventListener('contextmenu',function(e){
+      if(e.target&&e.target.closest&&e.target.closest('#floor-canvas')) e.preventDefault();
+    });
     _floorDocWired=true;
   }
   if(!_floorPanelDocWired){
