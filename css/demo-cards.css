@@ -9,10 +9,11 @@
    among #features/#pricing. */
 #demo{background:var(--cream-mid);border-bottom:1px solid var(--border)}
 .dcard-row{
-  display:grid; grid-template-columns:1fr 1fr; gap:36px; align-items:start;
-  max-width:860px; margin:40px auto 0;
+  display:grid; grid-template-columns:1fr 1fr 1fr; gap:32px; align-items:start;
+  max-width:1100px; margin:40px auto 0;
 }
-@media(max-width:760px){ .dcard-row{ grid-template-columns:1fr; max-width:400px } }
+@media(max-width:980px){ .dcard-row{ grid-template-columns:1fr 1fr; max-width:700px } }
+@media(max-width:620px){ .dcard-row{ grid-template-columns:1fr; max-width:380px } }
 .dcard-demo{ text-align:center }
 .dcard-caption{
   font-family:var(--font-display); font-size:20px; font-weight:400; color:var(--ink);
@@ -21,12 +22,12 @@
 .dcard-caption-sub{ font-size:12.5px; color:var(--muted); line-height:1.5; max-width:30ch; margin:0 auto }
 
 :root{
-  --dc-green:#4A7C59; --dc-red:#C0392B; --dc-card:#FFFFFF; --dc-border:#E7DECE; --dc-ink:#3A352F; --dc-muted:#8A7F6E;
+  --dc-green:#4A7C59; --dc-red:#C0392B; --dc-purple:#9A4F95; --dc-card:#FFFFFF; --dc-border:#E7DECE; --dc-ink:#3A352F; --dc-muted:#8A7F6E;
 }
 @media(prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){ --dc-card:#272320; --dc-border:#3A332C; --dc-ink:#EDE7DD; --dc-muted:#A79C8C; --dc-green:#6FA07E; --dc-red:#C27070; }
+  :root:not([data-theme="light"]){ --dc-card:#272320; --dc-border:#3A332C; --dc-ink:#EDE7DD; --dc-muted:#A79C8C; --dc-green:#6FA07E; --dc-red:#C27070; --dc-purple:#D8A9D3; }
 }
-:root[data-theme="dark"]{ --dc-card:#272320; --dc-border:#3A332C; --dc-ink:#EDE7DD; --dc-muted:#A79C8C; --dc-green:#6FA07E; --dc-red:#C27070; }
+:root[data-theme="dark"]{ --dc-card:#272320; --dc-border:#3A332C; --dc-ink:#EDE7DD; --dc-muted:#A79C8C; --dc-green:#6FA07E; --dc-red:#C27070; --dc-purple:#D8A9D3; }
 
 /* ───── Shared frame ─────
    Plain centering wrapper — the RSVP/dashboard cards already carry their own
@@ -230,3 +231,142 @@
   margin-right:7px; opacity:0; transform:translateY(2px); transition:opacity .3s ease, transform .3s ease;
 }
 .dc-delta.on{ opacity:1; transform:translateY(0) }
+
+/* ───── Seating plan card (3rd demo) — simplified on purpose: two round
+   tables, six seats each, 60° apart. That spacing (vs. the ten-seat, 36°
+   layout tried earlier) leaves a real gap between every neighbouring pair of
+   avatars, so names never need to be dropped to stay legible. Two live
+   drag-and-drops: Ella lands next to Taylor (conflict, Actions menu, pick a
+   fix), then Harrison is dragged away from Thomas (separated alert, matching
+   css/app.css --sep-ink). ───── */
+.sp-card{
+  width:100%; max-width:420px; background:var(--dc-card); border-radius:20px;
+  box-shadow:0 20px 44px -14px rgba(58,53,47,.28), 0 2px 10px rgba(58,53,47,.1);
+  overflow:visible; position:relative; color:var(--dc-ink); font-family:var(--font-body);
+}
+.sp-canvas{
+  position:relative; margin:14px 20px 16px; padding:28px 14px; border-radius:14px;
+  background-image:radial-gradient(var(--dc-border) 1px, transparent 1px); background-size:15px 15px;
+  background-color:color-mix(in srgb, var(--dc-card) 92%, var(--dc-border));
+  border:1px solid var(--dc-border); display:flex; gap:28px;
+}
+.sp-table{ flex:1; position:relative; aspect-ratio:1 }
+.sp-table-circle{
+  position:absolute; inset:7%; border-radius:50%; background:var(--dc-card);
+  border:1.5px solid var(--dc-border); display:flex; align-items:center; justify-content:center;
+  text-align:center; transition:border-color .5s ease, box-shadow .5s ease; z-index:1;
+}
+.sp-table-circle.conflict{ border-color:var(--dc-red); box-shadow:0 0 0 3px color-mix(in srgb, var(--dc-red) 16%, transparent) }
+.sp-table-label{ font-family:var(--font-display); font-size:14px; line-height:1.25 }
+.sp-table-label span{ display:block; font-family:var(--font-body); font-size:10.5px; color:var(--dc-muted) }
+
+/* "Right there on the table" conflict chip */
+.sp-table-badge{
+  position:absolute; top:-11px; left:50%; transform:translateX(-50%) scale(.5); z-index:5;
+  background:var(--dc-red); color:#fff; font-size:10px; font-weight:700; white-space:nowrap;
+  border-radius:20px; padding:3px 10px; box-shadow:0 4px 10px -2px rgba(0,0,0,.3);
+  opacity:0; transition:opacity .3s ease, transform .3s cubic-bezier(.34,1.4,.64,1);
+}
+.sp-table-badge.on{ opacity:1; transform:translateX(-50%) scale(1) }
+
+/* Seats sit just outside the table's rim — generous 60° spacing means
+   adjacent avatars (and their name labels) never fight for the same space.
+   Position is in % of the table's own box (trig in calc()), not a fixed
+   pixel radius, so it still clears the rim correctly when the card is
+   narrower in a 2- or 3-column row instead of always assuming one width. */
+.sp-seat{
+  position:absolute; width:30px; height:30px; margin:-15px;
+  top:calc(50% + sin(var(--ang)) * 45%); left:calc(50% + cos(var(--ang)) * 45%);
+  transition:transform .4s cubic-bezier(.22,.8,.3,1), opacity .4s ease; z-index:3;
+}
+.sp-seat.gone{ opacity:0; transform:scale(.5) }
+.sp-seat-dot{
+  display:flex; align-items:center; justify-content:center; width:100%; height:100%; border-radius:50%;
+  background:var(--gold-deep); color:#fff; font-size:10.5px; font-weight:700; border:2px solid var(--dc-card);
+}
+.sp-seat-dot.sp-seat-empty{ background:transparent; border:1.5px dashed var(--dc-border); color:transparent }
+.sp-seat-label{
+  position:absolute; top:100%; left:50%; transform:translateX(-50%); margin-top:3px;
+  font-size:10.5px; color:var(--dc-ink); white-space:nowrap; background:var(--dc-card);
+  padding:0 3px; border-radius:3px; line-height:1.3; opacity:0; transition:opacity .3s ease;
+}
+.sp-seat-label.on{ opacity:1 }
+.sp-seat-flag{
+  position:absolute; top:-3px; right:-3px; width:15px; height:15px; border-radius:50%;
+  background:var(--dc-red); color:#fff; font-size:9px; font-weight:700; display:flex; align-items:center;
+  justify-content:center; border:1.5px solid var(--dc-card); opacity:0; transform:scale(.4); z-index:4;
+  transition:opacity .3s ease, transform .3s cubic-bezier(.34,1.4,.64,1);
+}
+.sp-seat-flag.on{ opacity:1; transform:scale(1) }
+
+/* Dragged guest: a lifted copy of their avatar travels from its start point
+   (the guest list, or another seat) to the drop target. */
+.sp-drag-ghost{
+  position:absolute; width:30px; height:30px; border-radius:50%; background:var(--gold-deep); color:#fff;
+  display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:700;
+  box-shadow:0 10px 20px -6px rgba(0,0,0,.4); border:2px solid var(--dc-card);
+  opacity:0; pointer-events:none; z-index:20; transition:opacity .2s ease, left .85s cubic-bezier(.3,.7,.3,1), top .85s cubic-bezier(.3,.7,.3,1), transform .85s cubic-bezier(.3,.7,.3,1);
+}
+.sp-drag-ghost.on{ opacity:1; transform:scale(1.15) }
+
+.sp-guestlist{ margin:0 20px 16px; border:1px solid var(--dc-border); border-radius:12px; padding:12px 14px; background:var(--dc-card); min-height:20px }
+.sp-guestlist-title{ font-size:10.5px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--dc-muted); margin-bottom:8px; transition:opacity .3s ease }
+.sp-guestlist-title.empty{ opacity:.45 }
+.sp-guest-row{ display:flex; align-items:center; gap:9px; padding:5px 4px; border-radius:8px; transition:opacity .35s ease, max-height .35s ease, margin .35s ease; max-height:40px; overflow:hidden }
+.sp-guest-row.gone{ opacity:0; max-height:0; padding:0; margin:0 }
+.sp-grip{ color:var(--dc-muted); font-size:12px; letter-spacing:-1px; flex-shrink:0 }
+.sp-guest-avatar{
+  width:26px; height:26px; border-radius:50%; background:var(--gold-deep); color:#fff;
+  display:flex; align-items:center; justify-content:center; font-size:9.5px; font-weight:700; flex-shrink:0;
+  transition:opacity .2s ease;
+}
+.sp-guest-avatar.sp-guest-avatar-hidden{ opacity:0 }
+.sp-guest-name{ font-size:13px; font-weight:500 }
+
+.sp-alerts{ margin:0 20px 20px; position:relative; max-height:0; opacity:0; overflow:hidden; transition:max-height .4s ease, opacity .3s ease }
+.sp-alerts.on{ max-height:260px; opacity:1 }
+.sp-alerts-head{ display:flex; align-items:center; gap:9px; margin-bottom:12px; font-size:13px }
+.sp-alerts-title{ font-family:var(--font-display); font-weight:600; font-size:16px }
+.sp-alerts-sub{ color:var(--dc-muted); flex:1; transition:opacity .25s ease }
+.sp-alerts-badge{
+  width:22px; height:22px; border-radius:50%; background:var(--dc-red); color:#fff;
+  display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;
+}
+.sp-alert-row{
+  display:flex; align-items:flex-start; gap:11px; padding:13px; border-radius:11px;
+  background:color-mix(in srgb, var(--dc-red) 6%, var(--dc-card));
+  border:1px solid color-mix(in srgb, var(--dc-red) 20%, var(--dc-border));
+  margin-bottom:10px; font-size:13.5px; line-height:1.45; overflow:hidden; position:relative;
+  opacity:0; max-height:0; transition:opacity .4s ease, max-height .4s ease, margin .4s ease;
+}
+.sp-alert-row.on{ opacity:1; max-height:110px }
+.sp-alert-icon{
+  flex-shrink:0; width:20px; height:20px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:12px; font-weight:700; color:#fff; margin-top:1px;
+}
+.sp-alert-icon-conflict{ background:var(--dc-red) }
+.sp-alert-icon-sep{ background:var(--dc-purple); font-size:14px }
+.sp-alert-text{ flex:1 }
+.sp-alert-row-sep{
+  background:color-mix(in srgb, var(--dc-purple) 6%, var(--dc-card));
+  border-color:color-mix(in srgb, var(--dc-purple) 20%, var(--dc-border));
+}
+.sp-actions-btn{
+  flex-shrink:0; border:1px solid var(--dc-border); background:var(--dc-card); border-radius:8px;
+  padding:5px 11px; font-size:11.5px; font-weight:600; color:var(--dc-ink); display:flex; align-items:center; gap:3px;
+  transition:background .2s ease; margin-top:-2px;
+}
+.sp-actions-btn.tapped{ background:color-mix(in srgb, var(--gold) 22%, var(--dc-card)) }
+.sp-actions-menu{
+  position:absolute; width:220px; background:var(--dc-card); border-radius:12px;
+  box-shadow:0 16px 36px -10px rgba(0,0,0,.26), 0 0 0 1px var(--dc-border); z-index:6;
+  opacity:0; transform:translateY(-6px) scale(.97); pointer-events:none; transform-origin:top right;
+  transition:opacity .25s ease, transform .25s ease;
+}
+.sp-actions-menu.on{ opacity:1; transform:translateY(0) scale(1) }
+.sp-actions-item{ padding:9px 13px; display:flex; flex-direction:column; gap:1px; transition:background .2s ease }
+.sp-actions-item b{ font-size:12.5px; font-weight:600 }
+.sp-actions-item span{ font-size:10px; color:var(--dc-muted) }
+.sp-actions-item.tapped{ background:color-mix(in srgb, var(--dc-green) 14%, transparent) }
+.sp-actions-divider{ height:1px; background:var(--dc-border); margin:2px 0 }
+.sp-actions-ignore{ font-size:12.5px; color:var(--dc-muted); padding:10px 13px }

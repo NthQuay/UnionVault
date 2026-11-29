@@ -159,10 +159,169 @@
     runLoop();
   }
 
+  // ── Seating plan card ──
+  // Simplified on purpose to two tables: (1) Ella is dragged onto Table 2
+  // next to Taylor — conflict, Actions menu, pick a fix — then (2) Harrison
+  // is dragged away from Thomas at Table 2 to Table 6, which is what
+  // actually triggers the separated alert (not a static label).
+  function initSeatCard(root){
+    const $ = id => root.querySelector('#'+id);
+    const card = root;
+
+    function centerOf(el){
+      const r = el.getBoundingClientRect(), a = card.getBoundingClientRect();
+      return { x: r.left - a.left + r.width/2, y: r.top - a.top + r.height/2 };
+    }
+    function placeGhost(el, pt, withTransition){
+      el.style.transition = withTransition ? '' : 'none';
+      el.style.left = (pt.x - 15) + 'px';
+      el.style.top = (pt.y - 15) + 'px';
+      if(!withTransition) void el.offsetWidth; // force reflow before re-enabling transition
+    }
+    // The alert row's text wraps to a different number of lines depending on
+    // its content, so the Actions button never sits at a fixed offset — read
+    // its real position each time instead of guessing a top/right value.
+    function positionActionsMenu(){
+      const btn = $('spActionsBtn'), menu = $('spActionsMenu');
+      const br = btn.getBoundingClientRect(), cr = card.getBoundingClientRect();
+      menu.style.left = (br.right - cr.left - menu.offsetWidth) + 'px';
+      menu.style.top = (br.bottom - cr.top + 8) + 'px';
+    }
+
+    async function runLoop(){
+      while(true){
+        // reset
+        $('spTable2Circle').classList.remove('conflict');
+        $('spTable2Badge').classList.remove('on');
+        $('spTable2Count').textContent='4/6';
+        $('spTable6Count').textContent='3/6';
+        $('spFlagTaylor').classList.remove('on');
+        $('spFlagElla').classList.remove('on');
+        $('spSeatEllaDot').classList.add('sp-seat-empty');
+        $('spSeatEllaDot').textContent='';
+        $('spSeatEllaLabel').classList.remove('on');
+        $('spEllaDotB').classList.add('sp-seat-empty');
+        $('spEllaDotB').textContent='';
+        $('spEllaLabelB').classList.remove('on');
+        $('spHarrisonDotA').parentElement.classList.remove('gone');
+        $('spHarrisonDotA').textContent='HR';
+        $('spHarrisonDotB').classList.add('sp-seat-empty');
+        $('spHarrisonDotB').textContent='';
+        $('spHarrisonLabelB').classList.remove('on');
+        $('spGuestRowElla').classList.remove('gone');
+        $('spGuestAvatarElla').classList.remove('sp-guest-avatar-hidden');
+        $('spGuestlistTitle').classList.remove('empty');
+        $('spAlerts').classList.remove('on');
+        $('spConflictRow').classList.remove('on');
+        $('spSepRow').classList.remove('on');
+        $('spActionsMenu').classList.remove('on');
+        $('spActionsBtn').classList.remove('tapped');
+        $('spActionMove6').classList.remove('tapped');
+        $('spAlertsBadge').textContent='0';
+        $('spAlertsSub').textContent='';
+        $('spDragGhost').classList.remove('on');
+        await sleep(1700);
+
+        // ── drag 1: Ella, from the unassigned list onto the seat next to Taylor ──
+        const ghost = $('spDragGhost');
+        ghost.textContent='EK';
+        placeGhost(ghost, centerOf($('spGuestAvatarElla')), false);
+        ghost.classList.add('on');
+        $('spGuestAvatarElla').classList.add('sp-guest-avatar-hidden');
+        await sleep(200);
+
+        placeGhost(ghost, centerOf($('spSeatEllaDot')), true);
+        await sleep(950);
+
+        ghost.classList.remove('on');
+        $('spSeatEllaDot').classList.remove('sp-seat-empty');
+        $('spSeatEllaDot').textContent='EK';
+        $('spSeatEllaLabel').classList.add('on');
+        $('spGuestRowElla').classList.add('gone');
+        $('spGuestlistTitle').classList.add('empty');
+        $('spTable2Count').textContent='5/6';
+        await sleep(350);
+
+        // flagged — right there on the table
+        $('spTable2Circle').classList.add('conflict');
+        $('spTable2Badge').classList.add('on');
+        $('spFlagTaylor').classList.add('on');
+        $('spFlagElla').classList.add('on');
+        $('spAlerts').classList.add('on');
+        $('spAlertsBadge').textContent='1';
+        $('spAlertsSub').textContent='1 conflict';
+        $('spConflictRow').classList.add('on');
+        await sleep(1500);
+
+        // tap "Actions"
+        $('spActionsBtn').classList.add('tapped');
+        positionActionsMenu();
+        $('spActionsMenu').classList.add('on');
+        await sleep(900);
+
+        // tap "Move Ella King → Table 6"
+        $('spActionMove6').classList.add('tapped');
+        await sleep(650);
+
+        $('spActionsMenu').classList.remove('on');
+        $('spActionsBtn').classList.remove('tapped');
+        await sleep(300);
+
+        // resolved — Ella's seat at Table 2 empties, she appears at Table 6
+        $('spTable2Circle').classList.remove('conflict');
+        $('spTable2Badge').classList.remove('on');
+        $('spFlagTaylor').classList.remove('on');
+        $('spFlagElla').classList.remove('on');
+        $('spSeatEllaDot').classList.add('sp-seat-empty');
+        $('spSeatEllaDot').textContent='';
+        $('spSeatEllaLabel').classList.remove('on');
+        $('spTable2Count').textContent='4/6';
+        $('spEllaDotB').classList.remove('sp-seat-empty');
+        $('spEllaDotB').textContent='EK';
+        $('spEllaLabelB').classList.add('on');
+        $('spTable6Count').textContent='4/6';
+        $('spAlerts').classList.remove('on');
+        $('spConflictRow').classList.remove('on');
+        await sleep(1800);
+
+        // ── drag 2: Harrison, away from Thomas at Table 2, over to Table 6 ──
+        const harrisonDotA = $('spHarrisonDotA');
+        ghost.textContent='HR';
+        placeGhost(ghost, centerOf(harrisonDotA), false);
+        ghost.classList.add('on');
+        harrisonDotA.parentElement.classList.add('gone');
+        await sleep(200);
+
+        placeGhost(ghost, centerOf($('spHarrisonDotB')), true);
+        await sleep(950);
+
+        ghost.classList.remove('on');
+        $('spHarrisonDotB').classList.remove('sp-seat-empty');
+        $('spHarrisonDotB').textContent='HR';
+        $('spHarrisonLabelB').classList.add('on');
+        $('spTable2Count').textContent='3/6';
+        $('spTable6Count').textContent='5/6';
+        await sleep(350);
+
+        // separated — Thomas stayed at Table 2, Harrison just left it
+        $('spAlerts').classList.add('on');
+        $('spAlertsBadge').textContent='1';
+        $('spAlertsSub').textContent='1 separated';
+        $('spSepRow').classList.add('on');
+        await sleep(2900);
+
+        await sleep(600);
+      }
+    }
+    runLoop();
+  }
+
   document.addEventListener('DOMContentLoaded', function(){
     const rc = document.getElementById('demoRsvpCard');
     const dcFrame = document.getElementById('demoDashFrame');
+    const sp = document.getElementById('demoSeatCard');
     if(rc) initRsvpCard(rc);
     if(dcFrame) initDashCard(dcFrame);
+    if(sp) initSeatCard(sp);
   });
 })();

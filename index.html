@@ -371,7 +371,7 @@ src="https://www.facebook.com/tr?id=REPLACE_WITH_META_PIXEL_ID&ev=PageView&noscr
   <div class="section-inner">
     <div class="section-eyebrow">See it in action</div>
     <div class="section-title">Watch it work, <em>end to end</em></div>
-    <div class="section-body">A guest RSVPs in under a minute. You find out the moment it lands.</div>
+    <div class="section-body">A guest RSVPs in under a minute. You find out the moment it lands — and if two of them end up at the same table, you'll know before they do.</div>
     <div class="dcard-row">
       <div class="dcard-demo">
         <div class="dcard-frame dcard-frame-rc">
@@ -507,6 +507,94 @@ src="https://www.facebook.com/tr?id=REPLACE_WITH_META_PIXEL_ID&ev=PageView&noscr
         </div>
         <div class="dcard-caption">You find out instantly</div>
         <p class="dcard-caption-sub">Every response lands on your dashboard the moment it's sent.</p>
+      </div>
+      <div class="dcard-demo">
+        <div class="dcard-frame">
+          <div class="sp-card" id="demoSeatCard">
+            <div class="dc-head">
+              <span class="dc-menu">&#9776;</span>
+              <span class="dc-head-rule"></span>
+              <span class="dc-head-text"><span class="dc-crumb">Layout</span><span class="dc-pagetitle">Seating Plan</span></span>
+            </div>
+            <div class="sp-canvas">
+              <div class="sp-table" id="spTable2Wrap">
+                <div class="sp-table-circle" id="spTable2Circle">
+                  <div class="sp-table-label">Table 2<span id="spTable2Count">4/6</span></div>
+                </div>
+                <div class="sp-table-badge" id="spTable2Badge">Conflict</div>
+                <div class="sp-seat" style="--ang:-30deg" id="spSeatTaylor">
+                  <span class="sp-seat-dot">TE</span>
+                  <span class="sp-seat-label on">Taylor</span>
+                  <span class="sp-seat-flag" id="spFlagTaylor">!</span>
+                </div>
+                <div class="sp-seat" style="--ang:30deg" id="spSeatEllaSlot">
+                  <span class="sp-seat-dot sp-seat-empty" id="spSeatEllaDot"></span>
+                  <span class="sp-seat-label" id="spSeatEllaLabel">Ella</span>
+                  <span class="sp-seat-flag" id="spFlagElla">!</span>
+                </div>
+                <div class="sp-seat" style="--ang:90deg"><span class="sp-seat-dot">TA</span><span class="sp-seat-label on">Theodore</span></div>
+                <div class="sp-seat" style="--ang:150deg"><span class="sp-seat-dot">TR</span><span class="sp-seat-label on">Thomas</span></div>
+                <div class="sp-seat" style="--ang:210deg" id="spSeatHarrisonA">
+                  <span class="sp-seat-dot" id="spHarrisonDotA">HR</span>
+                  <span class="sp-seat-label on">Harrison</span>
+                </div>
+                <div class="sp-seat" style="--ang:-90deg"><span class="sp-seat-dot sp-seat-empty"></span></div>
+              </div>
+              <div class="sp-table" id="spTable6Wrap">
+                <div class="sp-table-circle" id="spTable6Circle">
+                  <div class="sp-table-label">Table 6<span id="spTable6Count">3/6</span></div>
+                </div>
+                <div class="sp-seat" style="--ang:-90deg"><span class="sp-seat-dot">ZJ</span><span class="sp-seat-label on">Zoe</span></div>
+                <div class="sp-seat" style="--ang:-30deg"><span class="sp-seat-dot">NA</span><span class="sp-seat-label on">Noah</span></div>
+                <div class="sp-seat" style="--ang:30deg"><span class="sp-seat-dot">AC</span><span class="sp-seat-label on">Alice</span></div>
+                <div class="sp-seat" style="--ang:90deg" id="spSeatEllaB">
+                  <span class="sp-seat-dot sp-seat-empty" id="spEllaDotB"></span>
+                  <span class="sp-seat-label" id="spEllaLabelB">Ella</span>
+                </div>
+                <div class="sp-seat" style="--ang:150deg" id="spSeatHarrisonB">
+                  <span class="sp-seat-dot sp-seat-empty" id="spHarrisonDotB"></span>
+                  <span class="sp-seat-label" id="spHarrisonLabelB">Harrison</span>
+                </div>
+                <div class="sp-seat" style="--ang:210deg"><span class="sp-seat-dot sp-seat-empty"></span></div>
+              </div>
+            </div>
+            <div class="sp-guestlist">
+              <div class="sp-guestlist-title" id="spGuestlistTitle">Unassigned guests</div>
+              <div class="sp-guest-row" id="spGuestRowElla">
+                <span class="sp-grip">&#8942;&#8942;</span>
+                <span class="sp-guest-avatar" id="spGuestAvatarElla">EK</span>
+                <span class="sp-guest-name">Ella King</span>
+              </div>
+            </div>
+            <div class="sp-alerts" id="spAlerts">
+              <div class="sp-alerts-head">
+                <span class="sp-alerts-title">Seating alerts</span>
+                <span class="sp-alerts-sub" id="spAlertsSub"></span>
+                <span class="sp-alerts-badge" id="spAlertsBadge">0</span>
+              </div>
+              <div class="sp-alert-row" id="spConflictRow">
+                <span class="sp-alert-icon sp-alert-icon-conflict">!</span>
+                <div class="sp-alert-text"><b>Ella King &amp; Taylor Evans</b> are at the same table (Table 2). Noted: shouldn't be seated together.</div>
+                <button class="sp-actions-btn" id="spActionsBtn">Actions <span>&#8964;</span></button>
+              </div>
+              <div class="sp-alert-row sp-alert-row-sep" id="spSepRow">
+                <span class="sp-alert-icon sp-alert-icon-sep">&#9099;</span>
+                <div class="sp-alert-text"><b>Thomas &amp; Harrison Robinson</b> are now separated &mdash; Table 2 &amp; Table 6.</div>
+              </div>
+            </div>
+            <!-- Lives outside .sp-alerts (which clips to its own collapsed/expanded
+                 height) so the open dropdown is never cut off; JS positions it
+                 under the real Actions button each time it opens. -->
+            <div class="sp-actions-menu" id="spActionsMenu">
+              <div class="sp-actions-item" id="spActionMove6"><b>Move Ella King &rarr; Table 6</b><span>1 table away &middot; room for 3</span></div>
+              <div class="sp-actions-divider"></div>
+              <div class="sp-actions-item sp-actions-ignore">Ignore this conflict</div>
+            </div>
+            <div class="sp-drag-ghost" id="spDragGhost">EK</div>
+          </div>
+        </div>
+        <div class="dcard-caption">Catches a clash the moment it happens</div>
+        <p class="dcard-caption-sub">Drop a guest next to someone they're flagged against — or pull a couple apart — and it's caught on the spot.</p>
       </div>
     </div>
   </div>
