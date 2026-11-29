@@ -2147,9 +2147,77 @@ function _wbPanel(title, body, footer){
     const _mc=document.getElementById('main-content'); if(_mc) _mc.scrollTop=0;
     const _b=document.getElementById('wb-ec-body'); if(_b) _b.scrollTop=0;
   } else {
-    openModal(title, body, footer);
+    // Under 1100px there's no live preview pane (see .wb-pane above) — this modal is all
+    // a mobile editor gets. Give it its own Preview: a full-screen look at the section
+    // with whatever's been typed so far, same _wbBuildSite() the desktop pane uses.
+    // Only sections with a real Save button get one (a picker like "Add a section" has
+    // nothing yet to preview). Close moves to the far left so Preview/Save read as one
+    // group on the right — the two actions that move forward, separate from the one that
+    // doesn't.
+    const _hasSave=footer&&footer.includes('_wbSectionSave');
+    let _mobileFooter=footer;
+    if(_hasSave){
+      // Most of these footers already carry margin-right:auto on Close (that's what
+      // skews it from Save today). Only add it if it's missing, and when adding it,
+      // push it into the tag's own style="..." if one's already there (the Theme
+      // panel's footer has one) rather than appending a second style attribute —
+      // duplicate attributes are invalid HTML and the browser would just keep the
+      // first, silently dropping the skew.
+      _mobileFooter=_mobileFooter.replace(/<button\b([^>]*)onclick="_wbPanelClose\(\)"([^>]*)>/, (m,pre,post)=>{
+        let attrs=pre+' onclick="_wbPanelClose()"'+post;
+        if(!/margin-right\s*:\s*auto/.test(attrs)){
+          attrs = /style\s*=\s*"/.test(attrs)
+            ? attrs.replace(/style\s*=\s*"/, 'style="margin-right:auto;')
+            : attrs+' style="margin-right:auto"';
+        }
+        return '<button'+attrs+'>';
+      });
+      _mobileFooter=_mobileFooter.replace(/<button([^>]*)onclick="_wbSectionSave\(\)"([^>]*)>/,
+        '<button type="button" class="btn btn-outline" onclick="_wbOpenMobilePreview()" title="See how this section looks with your current edits" style="display:inline-flex;align-items:center;gap:5px">'+
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button>'+
+        '<button$1onclick="_wbSectionSave()"$2>');
+    }
+    openModal(title, body, _mobileFooter);
     document.getElementById('modal-box')?.classList.add('wb-panel-modal');
   }
+}
+// Full-screen preview for the mobile section editor — same _wbBuildSite() HTML the
+// desktop live pane shows, so it reflects unsaved edits exactly like that pane does.
+// Lands on the section being edited, same as _wbLivePaint does for the desktop pane.
+function _wbOpenMobilePreview(){
+  let el=document.getElementById('wb-mobile-preview-overlay');
+  if(!el){
+    el=document.createElement('div');
+    el.id='wb-mobile-preview-overlay';
+    el.style.cssText='position:fixed;inset:0;background:var(--cream);z-index:1500;display:flex;flex-direction:column';
+    el.innerHTML=`<div style="flex-shrink:0;display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border);background:var(--cream)">
+      <b style="font-size:12px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Preview</b>
+      <button type="button" onclick="_wbCloseMobilePreview()" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--ink);background:none;border:1px solid var(--border);border-radius:8px;padding:6px 10px;cursor:pointer;font-family:inherit">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        Back to editing
+      </button>
+    </div>
+    <iframe id="wb-mobile-preview-frame" title="Preview of your website" sandbox="allow-same-origin allow-scripts" style="flex:1;border:none;width:100%"></iframe>`;
+    document.body.appendChild(el);
+  }
+  el.style.display='flex';
+  const f=document.getElementById('wb-mobile-preview-frame');
+  const focus=_wbLiveFocus;
+  const land=()=>{
+    try{
+      const d=f.contentDocument, wdw=f.contentWindow;
+      if(!d||!wdw) return;
+      const elF=focus?d.getElementById(focus):null;
+      if(elF) elF.scrollIntoView({block:'start'});
+    }catch(e){}
+  };
+  f.onload=()=>{ try{ land(); f.contentWindow.requestAnimationFrame(land); setTimeout(land,220); }catch(e){} };
+  const wrote=_wbFrameLoad(f, 'mobile-preview', _wbBuildSite());
+  if(wrote){ land(); try{ f.contentWindow.requestAnimationFrame(land); }catch(e){} setTimeout(land,220); }
+}
+function _wbCloseMobilePreview(){
+  const el=document.getElementById('wb-mobile-preview-overlay');
+  if(el) el.style.display='none';
 }
 function _wbClosePanel(){
   if(window.innerWidth >= 1100){

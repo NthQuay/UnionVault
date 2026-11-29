@@ -5373,6 +5373,11 @@ let _ciAddDialogOpen=false;
 // The shared modal × routes here: defer to the draft-aware close for the Add dialog,
 // otherwise close normally (every other modal is unaffected).
 function _modalCloseX(){
+  // The website builder's mobile section editor is a plain modal (see _wbPanel), but its
+  // own Close button already runs a save/discard check via _wbPanelClose() — this generic
+  // × bypassed that entirely and closed instantly, so an edit auto-applied as you typed
+  // was never offered a chance to be discarded. Route it through the same check Close uses.
+  if(document.getElementById('modal-box')?.classList.contains('wb-panel-modal')){ _wbPanelClose(); return; }
   if(_lkSheetCtx){ _lkAskKeep(); return; }
   if(_ciAddDialogOpen){ _ciMaybeDraftClose(); return; }
   // If the mark-paid / mark-done batch popup is open and carries a revert closure,
