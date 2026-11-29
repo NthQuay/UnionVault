@@ -2343,7 +2343,7 @@ let _rsvpColMenuOpen=false;
 // FIRST (passing its own menu id to keep) before showing its panel. We only hide
 // the DOM here; each menu's own open-state flag is recomputed from its display
 // state the next time its toggle runs, so a hidden panel never reads as "open".
-const _FLOATING_MENU_IDS=['rsvp-col-menu','invite-chan-menu','cal-cog-menu','seat-cog-menu','card-cog-menu'];
+const _FLOATING_MENU_IDS=['rsvp-col-menu','invite-chan-menu','cal-cog-menu','seat-cog-menu','card-cog-menu','floor-more-menu'];
 function _closeFloatingMenus(exceptId){
   _FLOATING_MENU_IDS.forEach(id=>{
     if(id===exceptId) return;

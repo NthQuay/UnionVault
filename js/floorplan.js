@@ -464,8 +464,11 @@ const FLOOR_GRID=32;
 function _floorSnapCenter(cx,cy){
   return { cx: Math.round(cx/FLOOR_GRID)*FLOOR_GRID, cy: Math.round(cy/FLOOR_GRID)*FLOOR_GRID };
 }
-function toggleFloorSnap(){ STATE.settings.floorSnap=!STATE.settings.floorSnap; saveToStorage(); navigate('seating'); }
-function toggleFloorGrid(){ STATE.settings.floorGrid=!STATE.settings.floorGrid; saveToStorage(); navigate('seating'); }
+// Both toggles live inside the "More tools" menu now, so flipping one must not
+// close it — reopen it after the navigate() rebuild, same as setSeatingTableStyle
+// does for the display-options cog.
+function toggleFloorSnap(){ STATE.settings.floorSnap=!STATE.settings.floorSnap; saveToStorage(); navigate('seating'); _floorReopenMoreMenu(); }
+function toggleFloorGrid(){ STATE.settings.floorGrid=!STATE.settings.floorGrid; saveToStorage(); navigate('seating'); _floorReopenMoreMenu(); }
 // ── Floorplan lock (3-state) ─────────────────────────────────────────────────
 // 'none'   → fully editable.
 // 'layout' → tables & areas frozen (move/resize/rotate disabled); guests still seatable.
@@ -1001,6 +1004,52 @@ function _seatAttachCogCloser(){
 // the menu closed). Mirrors the setSeatingTableStyle reopen pattern.
 function _seatReopenCog(){
   setTimeout(()=>{ const m=document.getElementById('seat-cog-menu'); if(m){ m.style.display='block'; _seatAttachCogCloser(); } }, 40);
+}
+
+// ── Floorplan toolbar "More tools" menu — Snap/Grid/Select, collapsed into one
+// popover so the toolbar row fits on a phone instead of wrapping to a second
+// line. Same open/close/outside-click pattern as the seating display-options cog.
+function _floorToggleMoreMenu(e){
+  if(e) e.stopPropagation();
+  const m=document.getElementById('floor-more-menu');
+  if(!m) return;
+  const showing=m.style.display!=='none' && m.style.display!=='';
+  if(!showing) _closeFloatingMenus('floor-more-menu');
+  m.style.display=showing?'none':'block';
+  if(!showing) _floorAttachMoreCloser();
+}
+function _floorAttachMoreCloser(){
+  const close=(ev)=>{
+    const menu=document.getElementById('floor-more-menu');
+    const wrap=document.getElementById('floor-more-wrap');
+    if(menu && wrap && !wrap.contains(ev.target)){ menu.style.display='none'; document.removeEventListener('click',close); }
+  };
+  setTimeout(()=>document.addEventListener('click',close),0);
+}
+function _floorReopenMoreMenu(){
+  setTimeout(()=>{ const m=document.getElementById('floor-more-menu'); if(m){ m.style.display='block'; _floorAttachMoreCloser(); } }, 40);
+}
+function _floorMoreMenuHtml(){
+  const snapOn=!!STATE.settings.floorSnap, gridOn=!!STATE.settings.floorGrid;
+  const locked=_floorLayoutLocked();
+  const sw=(on,onclick,disabled)=>`<div onclick="${disabled?'':onclick}" style="width:32px;height:18px;border-radius:9px;background:${on?'var(--gold)':'var(--border)'};position:relative;transition:background .2s;flex-shrink:0;cursor:${disabled?'not-allowed':'pointer'};opacity:${disabled?'.5':'1'}">
+    <div style="position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;top:2.5px;left:${on?'16px':'2.5px'};transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)"></div>
+  </div>`;
+  return `<div id="floor-more-menu" style="display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:60;width:196px;background:var(--cream);border:1px solid var(--border);border-radius:11px;box-shadow:0 4px 24px rgba(26,26,24,.12);padding:6px;text-align:left">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 7px;font-size:12.5px;color:var(--ink);${locked?'opacity:.5':''}">
+      <span style="display:flex;align-items:center;gap:8px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted);flex-shrink:0"><path d="M5 3v16a2 2 0 0 0 2 2h16"/><path d="M5 7h4"/><path d="M5 11h4"/><path d="M5 15h4"/><path d="M11 19v-4"/><path d="M15 19v-4"/><path d="M19 19v-4"/></svg>Snap to grid</span>
+      ${sw(snapOn,'toggleFloorSnap()',locked)}
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 7px;font-size:12.5px;color:var(--ink)">
+      <span style="display:flex;align-items:center;gap:8px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted);flex-shrink:0"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>Show grid</span>
+      ${sw(gridOn,'toggleFloorGrid()',false)}
+    </div>
+    <div style="height:1px;background:var(--border);margin:4px 2px"></div>
+    <button onclick="toggleFloorSelectMode()" ${locked?'disabled style="opacity:.45;cursor:not-allowed"':''} style="display:flex;align-items:center;gap:8px;width:100%;background:none;border:none;color:var(--ink);font-size:12.5px;font-family:inherit;cursor:pointer;padding:8px 7px;text-align:left;border-radius:8px">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted);flex-shrink:0"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+      Select multiple
+    </button>
+  </div>`;
 }
 // Name-tag overlay collector. When active, _pip pushes its name pill HTML (already
 // positioned in CANVAS coordinates, accounting for the table's translate+rotate) into
@@ -2601,23 +2650,17 @@ function renderSeatingFloor(c,actions){
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
       Add Area
     </button>
-    <button class="snap-toggle ${STATE.settings.floorSnap?'on':''}" onclick="toggleFloorSnap()" title="Snap tables &amp; areas to the grid while dragging" ${_floorLayoutLocked()?'disabled style="opacity:.45;cursor:not-allowed"':''}>
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v16a2 2 0 0 0 2 2h16"/><path d="M5 7h4"/><path d="M5 11h4"/><path d="M5 15h4"/><path d="M11 19v-4"/><path d="M15 19v-4"/><path d="M19 19v-4"/></svg>
-      Snap
-    </button>
-    <button class="snap-toggle ${STATE.settings.floorGrid?'on':''}" onclick="toggleFloorGrid()" title="Show or hide the alignment grid">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
-      Grid
-    </button>
     ${_floorLockBtnHtml()}
     <button class="snap-toggle" onclick="_floorUndo()" title="Undo the last move, resize, rotate, duplicate or delete (Ctrl/⌘+Z)" ${_floorUndoStack.length?'':'disabled style="opacity:.45;cursor:not-allowed"'}>
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
       Undo
     </button>
-    <button class="snap-toggle ${_floorSelectMode?'on':''}" onclick="toggleFloorSelectMode()" title="Select several tables/areas to nudge, duplicate or delete together" ${_floorLayoutLocked()?'disabled style="opacity:.45;cursor:not-allowed"':''}>
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-      Select
-    </button>
+    <span id="floor-more-wrap" style="position:relative;display:inline-flex;align-items:center">
+      <button class="snap-toggle" onclick="_floorToggleMoreMenu(event)" title="Snap, grid &amp; multi-select" aria-label="More tools" aria-haspopup="true" style="padding-left:9px;padding-right:9px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+      </button>
+      ${_floorMoreMenuHtml()}
+    </span>
     <span style="font-size:11.5px;color:var(--muted);margin-left:auto;text-align:right">${_floorLayoutLocked()?(_floorAllLocked()?'Locked — nothing can be moved · zoom &amp; pan still work':'Tables &amp; areas locked · guests can still be seated'):'<span class="floor-hint-full">Drag tables to arrange · Ctrl + scroll to zoom · Ctrl + drag to move the plan</span><span class="floor-hint-short">Drag tables to arrange</span>'}</span>
   </div>
   ${_floorSelectMode&&_floorSelected.size?`<div style="display:flex;align-items:center;gap:10px;margin:-6px 0 12px;padding:8px 12px;background:var(--parchment);border:.5px solid var(--gold);border-radius:9px;font-size:12.5px">
@@ -2662,14 +2705,16 @@ function renderSeatingFloor(c,actions){
     </div>`:''}
   </div>
   ${!_showPoolSidebar?`<div class="card">
-    <div class="section-eyebrow" style="margin-bottom:8px">Unassigned Guests</div>
-    <div style="position:relative;max-width:320px;margin-bottom:12px">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;left:8px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input id="seating-search" class="form-input" placeholder="Search…" style="padding:5px 36px 5px 28px;font-size:12px;height:30px;width:100%"
-        oninput="filterSeatingPool(this.value)" onkeydown="if(event.key==='Escape'){this.value='';filterSeatingPool('')}"/>
-      <button type="button" onclick="filterSeatingPool('');const _se=document.getElementById('seating-search');if(_se){_se.value='';_se.focus()}" title="Clear" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--muted);padding:0;line-height:0;display:flex;align-items:center"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <div class="section-eyebrow" style="margin-bottom:0;flex-shrink:0">Unassigned Guests</div>
+      <div style="position:relative;flex:1;min-width:0">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;left:8px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="seating-search" class="form-input" placeholder="Search…" style="padding:5px 28px 5px 26px;font-size:12px;height:28px;width:100%"
+          oninput="filterSeatingPool(this.value)" onkeydown="if(event.key==='Escape'){this.value='';filterSeatingPool('')}"/>
+        <button type="button" onclick="filterSeatingPool('');const _se=document.getElementById('seating-search');if(_se){_se.value='';_se.focus()}" title="Clear" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--muted);padding:0;line-height:0;display:flex;align-items:center"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
     </div>
-    <div id="seating-pool" ondragover="event.preventDefault()" ondrop="returnToPool(event)" style="min-height:44px;display:flex;flex-direction:column;padding:4px">
+    <div id="seating-pool" ondragover="event.preventDefault()" ondrop="returnToPool(event)" style="min-height:44px;max-height:320px;overflow-y:auto;display:flex;flex-direction:column;padding:4px">
       ${_poolSectionedHtml(unseated)}
     </div>
   </div>`:''}` ;
