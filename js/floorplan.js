@@ -1006,6 +1006,40 @@ function _seatReopenCog(){
   setTimeout(()=>{ const m=document.getElementById('seat-cog-menu'); if(m){ m.style.display='block'; _seatAttachCogCloser(); } }, 40);
 }
 
+// ── Floorplan toolbar "Add" menu — Add Table + Add Area merged into one button,
+// same open/close/outside-click pattern as the "More tools" menu right below it.
+function _floorToggleAddMenu(e){
+  if(e) e.stopPropagation();
+  const m=document.getElementById('floor-add-menu');
+  if(!m) return;
+  const showing=m.style.display!=='none' && m.style.display!=='';
+  if(!showing) _closeFloatingMenus('floor-add-menu');
+  m.style.display=showing?'none':'block';
+  if(!showing) _floorAttachAddCloser();
+}
+function _floorAttachAddCloser(){
+  const close=(ev)=>{
+    const menu=document.getElementById('floor-add-menu');
+    const wrap=document.getElementById('floor-add-wrap');
+    if(menu && wrap && !wrap.contains(ev.target)){ menu.style.display='none'; document.removeEventListener('click',close); }
+  };
+  setTimeout(()=>document.addEventListener('click',close),0);
+}
+function _floorAddMenuHtml(){
+  const locked=_floorLayoutLocked();
+  const plusSvg='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted);flex-shrink:0"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>';
+  // Anchored right:0 off its wrapper (same as the More-tools menu below) so it grows
+  // leftward into the toolbar instead of overflowing the right edge of the screen.
+  return `<div id="floor-add-menu" style="display:none;position:absolute;top:calc(100% + 6px);right:0;z-index:60;width:168px;background:var(--cream);border:1px solid var(--border);border-radius:11px;box-shadow:0 4px 24px rgba(26,26,24,.12);padding:6px;text-align:left">
+    <button onclick="_floorToggleAddMenu();openAddTable()" style="display:flex;align-items:center;gap:8px;width:100%;background:none;border:none;color:var(--ink);font-size:12.5px;font-family:inherit;cursor:pointer;padding:8px 7px;text-align:left;border-radius:8px">
+      ${plusSvg}Add Table
+    </button>
+    <button onclick="_floorToggleAddMenu();openAddDecor()" ${locked?'disabled style="opacity:.45;cursor:not-allowed"':''} style="display:flex;align-items:center;gap:8px;width:100%;background:none;border:none;color:var(--ink);font-size:12.5px;font-family:inherit;cursor:pointer;padding:8px 7px;text-align:left;border-radius:8px">
+      ${plusSvg}Add Area
+    </button>
+  </div>`;
+}
+
 // ── Floorplan toolbar "More tools" menu — Snap/Grid/Select, collapsed into one
 // popover so the toolbar row fits on a phone instead of wrapping to a second
 // line. Same open/close/outside-click pattern as the seating display-options cog.
@@ -2578,10 +2612,6 @@ function renderSeatingFloor(c,actions){
   const sep=_floorSeparatedCouples();
 
   actions.innerHTML=`<div id="seating-btn-group" class="gbtn-group${_seatIconsOnly?' icons-only':''}" style="display:inline-flex;align-items:center;justify-content:flex-end;gap:5px">
-      <button class="btn btn-outline btn-sm gbtn" onclick="openAddTable()" title="Add Table" style="white-space:nowrap;display:inline-flex;align-items:center;gap:5px">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-        <span class="gbtn-label gbtn-label-long">Add Table</span><span class="gbtn-label gbtn-label-short">Table</span>
-      </button>
       <button class="btn btn-outline btn-sm gbtn" onclick="openSeatingPrintPreview()" title="Export or print the seating plan — PDF, PNG image, CSV spreadsheet, or send to a printer" style="white-space:nowrap;display:inline-flex;align-items:center;gap:5px">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         <span class="gbtn-label gbtn-label-long">Export</span>
@@ -2652,20 +2682,25 @@ function renderSeatingFloor(c,actions){
   ${_unseatedBannerHtml()}
   ${_seatingAlertsBanner(cf,sep,'floor')}
   <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:12px">
-    <button class="snap-toggle" onclick="_floorUndo()" title="Undo the last move, resize, rotate, duplicate or delete (Ctrl/⌘+Z)" ${_floorUndoStack.length?'':'disabled style="opacity:.45;cursor:not-allowed"'} style="margin-right:auto">
+    <button class="snap-toggle" onclick="_floorUndo()" title="Undo the last move, resize, rotate, duplicate or delete (Ctrl/⌘+Z)" ${_floorUndoStack.length?'':'disabled style="opacity:.45;cursor:not-allowed"'}>
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
       Undo
     </button>
-    <button class="btn btn-outline btn-sm" onclick="openAddDecor()" ${_floorLayoutLocked()?'disabled style="display:inline-flex;align-items:center;gap:5px;opacity:.45;cursor:not-allowed"':'style="display:inline-flex;align-items:center;gap:5px"'}>
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-      Add Area
-    </button>
-    ${_floorLockBtnHtml()}
-    <span id="floor-more-wrap" style="position:relative;display:inline-flex;align-items:center">
-      <button class="snap-toggle" onclick="_floorToggleMoreMenu(event)" title="Snap, grid &amp; multi-select" aria-label="More tools" aria-haspopup="true" style="padding-left:9px;padding-right:9px">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="19" cy="12" r="2.6"/></svg>
-      </button>
-      ${_floorMoreMenuHtml()}
+    <span style="display:flex;align-items:center;gap:5px;margin-left:auto">
+      <span id="floor-add-wrap" style="position:relative;display:inline-flex;align-items:center">
+        <button class="btn btn-outline btn-sm" onclick="_floorToggleAddMenu(event)" title="Add a table or area" aria-label="Add a table or area" aria-haspopup="true" style="display:inline-flex;align-items:center;gap:5px">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          Add
+        </button>
+        ${_floorAddMenuHtml()}
+      </span>
+      ${_floorLockBtnHtml()}
+      <span id="floor-more-wrap" style="position:relative;display:inline-flex;align-items:center">
+        <button class="snap-toggle" onclick="_floorToggleMoreMenu(event)" title="Snap, grid &amp; multi-select" aria-label="More tools" aria-haspopup="true" style="padding-left:9px;padding-right:9px">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="19" cy="12" r="2.6"/></svg>
+        </button>
+        ${_floorMoreMenuHtml()}
+      </span>
     </span>
     <span style="font-size:11.5px;color:var(--muted);width:100%;text-align:right">${_floorLayoutLocked()?(_floorAllLocked()?'Locked — nothing can be moved · zoom &amp; pan still work':'Tables &amp; areas locked · guests can still be seated'):'<span class="floor-hint-full">Drag tables to arrange · Ctrl + scroll to zoom · Ctrl + drag to move the plan</span><span class="floor-hint-short">Drag tables to arrange</span>'}</span>
   </div>
@@ -2684,7 +2719,7 @@ function renderSeatingFloor(c,actions){
         <div id="floor-canvas" class="floor-canvas${STATE.settings.floorGrid?' grid-on':''}${_floorLayoutLocked()?' floor-locked':''}${_floorAllLocked()?' floor-locked-all':''}" data-cw="${canvasW}" data-ch="${canvasH}" style="${_initCanvasStyle}" ondragover="event.preventDefault()">
           ${(STATE.settings.floorDecor||[]).map(_floorDecorHtml).join('')}
           ${(STATE.tables||[]).map(t=>_floorTableHtml(t,style,cf,sep)).join('')}
-          ${!STATE.tables||!STATE.tables.length?`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px">No tables yet — use <span style="color:var(--gold-deep);margin:0 4px">Add Table</span> to begin.</div>`:''}
+          ${!STATE.tables||!STATE.tables.length?`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px">No tables yet — use <span style="color:var(--gold-deep);margin:0 4px">Add</span> to begin.</div>`:''}
         </div>
         ${(STATE.tables&&STATE.tables.length&&!(STATE.settings&&STATE.settings.floorHideZoomBtns))?`<div class="floor-zoom-ctrl" aria-label="Zoom controls">
           <button type="button" onclick="_floorZoomBtn(1)" title="Zoom in" aria-label="Zoom in"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
