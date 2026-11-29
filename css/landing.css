@@ -343,3 +343,6 @@ body{font-family:var(--font-body);background:var(--cream);color:var(--ink);min-h
 .lp-auth .auth-legal a{font-size:10px}
 .lp-auth .auth-disclosure{font-size:9.5px;line-height:1.4;padding-top:6px;margin-top:0;opacity:.85}
 .lp-auth .trust-row{margin-top:10px}
+
+/* While the sign-in sheet is open nothing else may sit on top of it or cover its legal text */
+.lp-auth-open .lp-sticky{display:none!important}

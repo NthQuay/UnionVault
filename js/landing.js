@@ -33,14 +33,27 @@ function _lpOpenAuth(mode){
   var nav = document.getElementById('lp-nav'); if(nav) nav.classList.remove('open');
   var focusId = mode === 'up' ? 'auth-up-email' : 'auth-in-email';
   if(window.innerWidth <= 1020){
-    var w = document.getElementById('lp-authwrap'); if(w) w.classList.add('open');
+    var w = document.getElementById('lp-authwrap');
+    if(w){
+      // The hero builds its own stacking context, which would keep the sheet underneath the
+      // fixed nav and the "Create account" bar. Lift it to the scroll root while it is open.
+      if(!window._lpAuthHome) window._lpAuthHome = w.parentNode;
+      var root = document.getElementById('lp-wrap'); if(root && w.parentNode !== root) root.appendChild(w);
+      w.classList.add('open');
+      if(root) root.classList.add('lp-auth-open');
+    }
   } else {
     var wrap = document.getElementById('lp-wrap'); if(wrap) wrap.scrollTo({top:0,behavior:'smooth'});
   }
   setTimeout(function(){ var e = document.getElementById(focusId); if(e) e.focus({preventScroll:true}); }, 400);
 }
 function _lpCloseAuth(){
-  var w = document.getElementById('lp-authwrap'); if(w) w.classList.remove('open');
+  var w = document.getElementById('lp-authwrap');
+  if(w){
+    w.classList.remove('open');
+    if(window._lpAuthHome && w.parentNode !== window._lpAuthHome) window._lpAuthHome.appendChild(w);
+  }
+  var root = document.getElementById('lp-wrap'); if(root) root.classList.remove('lp-auth-open');
 }
 document.addEventListener('keydown',function(e){if(e.key==='Escape')_lpCloseAuth();});
 
