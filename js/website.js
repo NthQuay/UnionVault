@@ -2510,23 +2510,16 @@ function openWbRsvp(){
    <button class="btn btn-outline" onclick="_wbPanelClose()">Close</button>
    <button class="btn btn-primary" onclick="_wbSectionSave()">Save</button>`);
 }
-// Shared "RSVP design" settings — Appearance (header/page style, colour scheme), Form
+// Shared "RSVP design" settings — Appearance (RSVP link page style, colour scheme), Form
 // fields and Button labels. Used by BOTH the website builder's RSVP section (a link to
 // openRsvpDesignModal(), see openWbRsvp() above) and the RSVP & Invites page
 // (openRsvpDesignModal() in js/rsvp.js) — ONE modal, so there is nowhere left for these
 // settings to be edited twice with two different answers.
 function _rsvpDesignBodyHtml(){
   const w=_wbSite(), r=w.rsvp;
-  const pSel=r.palette||'sage', sSel=r.headerStyle||'classic';
+  const pSel=r.palette||'sage';
   const cc=r.customColors||{};
   const pal=(STATE.inspo&&STATE.inspo.colors)||[];
-
-  const styleCard=(id,label,svgBody)=>`<button type="button" id="rsvp-style-${id}" data-style="${id}"
-    onclick="_wbRsvpSetStyle('${id}')"
-    style="flex:1;min-width:0;padding:8px 6px;border-radius:9px;border:2px solid ${sSel===id?'var(--gold)':'var(--border)'};background:${sSel===id?'color-mix(in srgb,var(--gold) 10%,var(--cream) 90%)':'var(--cream)'};cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;transition:all .15s">
-    <div style="width:100%;max-width:60px;height:36px;border-radius:5px;overflow:hidden;border:1px solid var(--border)">${svgBody}</div>
-    <div style="font-size:10.5px;font-weight:${sSel===id?'600':'400'};color:${sSel===id?'var(--gold)':'var(--fg)'}">${label}</div>
-  </button>`;
 
   const palBtn=(id,label,[bg,ac])=>{const on=pSel===id;return`<button type="button" id="rsvp-pal-${id}" data-pal="${id}"
     onclick="_wbRsvpSetPalette('${id}')"
@@ -2557,15 +2550,6 @@ function _rsvpDesignBodyHtml(){
     </div>
 
     <div style="font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.08em;text-transform:uppercase">Appearance</div>
-
-    <div>
-      <div class="wb-slot-lbl" style="margin-bottom:6px">Header style</div>
-      <div id="rsvp-style-grid" style="display:flex;gap:6px">
-        ${styleCard('classic','Classic',`<svg width="100%" height="100%" viewBox="0 0 60 36" xmlns="http://www.w3.org/2000/svg"><rect width="60" height="36" fill="#e8ddd0"/><rect x="18" y="11" width="24" height="3" rx="1.5" fill="#a08050"/><rect x="22" y="16" width="16" height="2" rx="1" fill="#c0a070"/><rect x="26" y="20" width="8" height="1.5" rx=".75" fill="#c0a070" opacity=".5"/></svg>`)}
-        ${styleCard('minimal','Minimal',`<svg width="100%" height="100%" viewBox="0 0 60 36" xmlns="http://www.w3.org/2000/svg"><rect width="60" height="36" fill="#f8f4ee"/><rect x="10" y="15" width="40" height="2.5" rx="1.25" fill="#a08050"/><rect x="18" y="20" width="24" height="1.5" rx=".75" fill="#c0a070" opacity=".7"/></svg>`)}
-        ${styleCard('banner','Banner',`<svg width="100%" height="100%" viewBox="0 0 60 36" xmlns="http://www.w3.org/2000/svg"><rect width="60" height="36" fill="#2d3d35"/><rect x="14" y="11" width="32" height="3" rx="1.5" fill="rgba(255,255,255,.85)"/><rect x="18" y="16" width="24" height="2" rx="1" fill="rgba(255,255,255,.55)"/><rect x="24" y="20" width="12" height="1.5" rx=".75" fill="rgba(255,255,255,.35)"/></svg>`)}
-      </div>
-    </div>
 
     <div>
       <div class="wb-slot-lbl" style="margin-bottom:6px">RSVP link page</div>
@@ -2631,17 +2615,6 @@ function _copyRsvpLink(){
   const done = ()=>{ if(btn){ const old=btn.textContent; btn.textContent='Copied!'; setTimeout(()=>btn.textContent=old, 1800); } };
   if(navigator.clipboard) navigator.clipboard.writeText(inp.value).then(done).catch(()=>{ inp.select(); document.execCommand('copy'); done(); });
   else { inp.select(); document.execCommand('copy'); done(); }
-}
-function _wbRsvpSetStyle(s){
-  _wbSite().rsvp.headerStyle=s; saveToStorage(); _wbLiveSoon();
-  document.querySelectorAll('#rsvp-style-grid button').forEach(b=>{
-    const on=b.dataset.style===s;
-    b.style.borderColor=on?'var(--gold)':'var(--border)';
-    b.style.background=on?'color-mix(in srgb,var(--gold) 10%,var(--cream) 90%)':'var(--cream)';
-    const lbl=b.querySelector('div:last-child');
-    if(lbl){lbl.style.fontWeight=on?'600':'400';lbl.style.color=on?'var(--gold)':'var(--fg)';}
-  });
-  _wbRsvpRefreshPreview();
 }
 // RSVP link page style (the stand-alone page guests reach from the RSVP link / QR code).
 // Chosen by the couple here, independent of the website's own format.
