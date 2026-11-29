@@ -424,6 +424,9 @@ function _rsvpPageHeadCss(){
    +`#uv-rsvp-head .rh-eyebrow{font-size:10.5px;letter-spacing:.26em;text-transform:uppercase;color:${ac};margin-bottom:10px}`
    +`#uv-rsvp-head .rh-title{font-family:${head};font-weight:400;font-size:clamp(30px,8vw,44px);line-height:1.08;color:${ink};margin:0}`
    +`#uv-rsvp-head .rh-title-word{display:block}`
+   // The page is built from the couple's full website, whose own stylesheet has a global h1{text-align:<names alignment>}.
+   // An element rule beats the centring inherited from .rh-cls/.rh-mod, so pin the title (and its two lines) centred here.
+   +`#uv-rsvp-head .rh-cls .rh-title,#uv-rsvp-head .rh-mod .rh-title,#uv-rsvp-head .rh-title-names,#uv-rsvp-head .rh-title-word{text-align:center}`
    +`#uv-rsvp-head .rh-mod .rh-title{text-transform:uppercase;letter-spacing:.08em;font-size:clamp(24px,6.4vw,34px)}`
    +`#uv-rsvp-head .rh-orn{width:46px;height:1px;background:${ac};margin:16px auto}`
    +`#uv-rsvp-head .rh-when{font-size:14px;letter-spacing:.04em;color:${ink}}`
@@ -439,7 +442,9 @@ function _rsvpPageHeadCss(){
    // Atelier
    +`#uv-rsvp-head .rh-ate,#uv-rsvp-head .rh-ate *{text-align:left}#uv-rsvp-head .rh-mag .rh-left,#uv-rsvp-head .rh-mag .rh-left *{text-align:left}#uv-rsvp-head .rh-mag .rh-bar span{text-align:left}`
    +`#uv-rsvp-head .rh-ate .rh-names{font-family:${head};font-size:clamp(44px,13vw,64px);line-height:.92;letter-spacing:-.02em;color:${ink}}`
-   +`#uv-rsvp-head .rh-ate .rh-names i{font-size:.45em;color:${ac};letter-spacing:0}`
+   // The "&" sits on its own line between the two names. As an inline glyph it hugged the second name (≈5px) and floated
+   // ≈30px under the first; a block with its own tight line box puts equal space above and below it.
+   +`#uv-rsvp-head .rh-ate .rh-names br{display:none}#uv-rsvp-head .rh-ate .rh-names i{display:block;font-size:.45em;line-height:1;margin:.12em 0;color:${ac};letter-spacing:0}`
    +`#uv-rsvp-head .rh-ate .rh-meta{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}`
    +`#uv-rsvp-head .rh-ate .rh-meta>div{border-top:1px solid ${ink};padding-top:8px;min-width:0}`
    +`@media(max-width:420px){#uv-rsvp-head .rh-ate .rh-meta{grid-template-columns:1fr}#uv-rsvp-head{padding-top:28px}}`;

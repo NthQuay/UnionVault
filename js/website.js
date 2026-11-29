@@ -2423,67 +2423,44 @@ function _wbSetCtaMode(mode){
 }
 
 function _wbRsvpPreviewHtml(){
-  const w=_wbSite(), r=w.rsvp||{};
-  const p1=(STATE.event&&STATE.event.partner1)||'Partner 1';
-  const p2=(STATE.event&&STATE.event.partner2)||'Partner 2';
-  const dateStr=(STATE.event&&STATE.event.date)?fmtDate(STATE.event.date):'';
-  const venue=(STATE.event&&STATE.event.venue)||'';
-  const meta=[dateStr,venue].filter(Boolean).join(' · ');
-  const pal=r.palette||'sage';
-  const palC=(pal==='custom'?(r.customColors||{}):(_RSVP_PALS[pal]||_RSVP_PALS.sage));
-  const bg=palC.bg||'#F5F0E8', accent=palC.accent||'#A08050', ink=palC.ink||'#3A3020';
-  // This preview is the "RSVP link page" — same four layouts as _rsvpPageHeadHtml/
-  // _rsvpPageHeadCss (js/init.js) render for guests, scaled down. Each format brings its
-  // own heading font, same as the real page — not the website's own headFont.
-  const pageStyle=r.pageStyle||'classic';
-  const hf={editorial:"'Bodoni Moda','Bodoni 72',Georgia,serif", atelier:"'Playfair Display',Georgia,serif"}[pageStyle]||"'Cormorant Garamond',Georgia,serif";
-  const btnFg=_isDarkHex(accent)?'#fff':'#1a1a1a';
-  const n1=p1.replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  const n2=p2.replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  const metaE=meta.replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  const btnYes=(r.btnYes||'Joyfully accepts').replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  const btnNo=(r.btnNo||'Regretfully declines').replace(/&/g,'&amp;').replace(/</g,'&lt;');
-
-  let headerHtml;
-  if(pageStyle==='editorial'){
-    headerHtml=`<div style="padding:14px 18px 12px">
-      <div style="display:flex;justify-content:space-between;gap:8px;font-size:7px;letter-spacing:.18em;text-transform:uppercase;color:${ink};padding-bottom:7px;border-bottom:1px solid ${ink}33">
-        <span>The Wedding Issue</span><span>${metaE||'Special Edition'}</span>
-      </div>
-      <div style="font-family:${hf};font-size:26px;line-height:.95;letter-spacing:-.01em;text-transform:uppercase;text-align:center;color:${ink};margin:10px 0 4px">${n1} <i style="font-style:italic;text-transform:none">&amp;</i> ${n2}</div>
-      <div style="text-align:center;font-size:8px;letter-spacing:.24em;text-transform:uppercase;color:${accent}">The Wedding</div>
-    </div>`;
-  } else if(pageStyle==='atelier'){
-    headerHtml=`<div style="padding:16px 20px 10px;text-align:left">
-      <div style="font-size:7px;letter-spacing:.22em;text-transform:uppercase;color:${accent};margin-bottom:6px">The wedding of</div>
-      <div style="font-family:${hf};font-size:22px;line-height:.95;letter-spacing:-.01em;color:${ink}">${n1}<br><i style="font-style:italic;color:${accent}">&amp;</i><br>${n2}</div>
-    </div>`;
-  } else {
-    // Classic and Modern — centred, with "Wedding" always on its own line below the names.
-    const upper=pageStyle==='modern';
-    headerHtml=`<div style="padding:18px 20px 12px;text-align:center">
-      <div style="font-size:7px;letter-spacing:.22em;text-transform:uppercase;color:${accent};margin-bottom:7px">You&rsquo;re invited to</div>
-      <div style="font-family:${hf};font-weight:400;line-height:1.08;color:${ink};${upper?'text-transform:uppercase;letter-spacing:.06em;':''}">
-        <div style="font-size:18px">${n1} &amp; ${n2}&rsquo;s</div>
-        <div style="font-size:18px">Wedding</div>
-      </div>
-      <div style="width:30px;height:1px;background:${accent};margin:9px auto 6px"></div>
-      ${metaE?`<div style="font-size:9px;color:${ink};opacity:.7">${metaE}</div>`:''}
-    </div>`;
-  }
-
-  return`<!doctype html><html><head><meta charset="utf-8"><style>*{margin:0;padding:0;box-sizing:border-box}html,body{background:${bg};font-family:'Inter',sans-serif;min-height:100%}</style></head><body>
-${headerHtml}
-<div style="padding:0 20px 16px;display:flex;flex-direction:column;gap:7px">
-  <div style="font-size:9px;color:${ink};opacity:.5;text-align:center;margin-bottom:2px">Will you be attending?</div>
-  <button style="padding:8px;border-radius:7px;background:${accent};color:${btnFg};border:none;font-size:10.5px;font-family:'Inter',sans-serif">${btnYes}</button>
-  <button style="padding:8px;border-radius:7px;background:transparent;color:${accent};border:1.5px solid ${accent};font-size:10.5px;font-family:'Inter',sans-serif">${btnNo}</button>
-</div>
-</body></html>`;
+  // The "RSVP link page" preview is the real page, scaled down: the same header guests see
+  // (_rsvpPageHeadHtml/_rsvpPageHeadCss in js/init.js — so every format, date/time/venue and fonts
+  // match exactly) over a short sample of the RSVP card that shows the colour scheme.
+  const w=_wbSite(), r=w.rsvp||{}, t=w.theme||{};
+  const ev=STATE.event||{};
+  const pal=(()=>{const p=r.palette||'sage';
+    if(p==='custom'){const cc=r.customColors||{};return {accent:cc.accent||'#5C7D6B',ink:cc.ink||_wbInk(cc.accent||'#5C7D6B')};}
+    const ps={sage:{accent:'#5C7D6B',ink:'#2D3D35'},ivory:{accent:'#A08050',ink:'#3A3020'},blush:{accent:'#C0745A',ink:'#3D2820'},midnight:{accent:'#7B95C8',ink:'#D0D8E8'},slate:{accent:'#8AA4A8',ink:'#CAD3D6'}};
+    return ps[p]||ps.sage;})();
+  const page=t.page||t.background||'#FFFFFF', card=t.background||t.page||'#FFFFFF';
+  const hd=t.heading||'#4A3F35', tx=t.text||'#5A5148';
+  const fonts='<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@400&family=Playfair+Display:ital,wght@0,400;1,400&family=Cormorant+Garamond:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">';
+  const head=_rsvpPageHeadHtml(ev,t), headCss=_rsvpPageHeadCss();
+  const css=`.pc{background:${card};color:${tx};border:1px solid rgba(0,0,0,.09);border-radius:18px;max-width:520px;margin:0 auto;box-shadow:0 8px 40px rgba(0,0,0,.12)}
+  .pc-st{display:flex;align-items:flex-start;padding:14px 24px 16px;border-bottom:1px solid ${hd}12;font-family:Inter,sans-serif}
+  .si{display:flex;flex-direction:column;align-items:center;gap:5px}
+  .si b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;border:1.5px solid ${hd}28;color:${hd};opacity:.35}
+  .si b.a{background:${pal.accent};color:${pal.ink};border:0;opacity:1}
+  .sl{font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:${hd};opacity:.4}.sl.a{color:${pal.accent};opacity:.9;font-weight:600}
+  .pc-st i{flex:1;height:1.5px;background:${hd}18;margin:13px 8px 0}
+  .pc-n{padding:14px 24px 18px}.nx{background:${pal.accent};color:${pal.ink};border-radius:10px;padding:13px;text-align:center;font-size:15px;letter-spacing:.05em;font-family:'Cormorant Garamond',serif}`;
+  return`<!doctype html><html><head><meta charset="utf-8">${fonts}<style>*{margin:0;padding:0;box-sizing:border-box}html,body{background:${page};font-family:'Inter',sans-serif}${headCss}${css}</style></head><body><div style="padding:0 16px 22px"><header id="uv-rsvp-head">${head}</header>
+<div class="pc"><div class="pc-st"><div class="si"><b class="a">1</b><span class="sl a">You</span></div><i></i><div class="si"><b>2</b><span class="sl">Dining</span></div><i></i><div class="si"><b>3</b><span class="sl">Details</span></div></div>
+<div class="pc-n"><div class="nx">Next &rarr;</div></div></div></div></body></html>`;
 }
 function _wbRsvpRefreshPreview(){
   const f=document.getElementById('rsvp-prev-frame');
-  if(f) f.srcdoc=_wbRsvpPreviewHtml();
+  if(!f) return;
+  // The preview lays the page out at a phone's width (390px) and scales it to fit the modal, so
+  // line breaks match what guests see; then the frame is sized to the scaled content.
+  f.onload=()=>{
+    try{
+      const d=f.contentDocument, W=f.clientWidth||335, z=Math.min(1,W/390);
+      d.documentElement.style.zoom=z;
+      f.style.height=Math.ceil(d.documentElement.scrollHeight)+'px';
+    }catch(e){}
+  };
+  f.srcdoc=_wbRsvpPreviewHtml();
 }
 function openWbRsvp(){
   const url = _rsvpLink();
@@ -2546,7 +2523,7 @@ function _rsvpDesignBodyHtml(){
     <div>
       <div class="wb-slot-lbl" style="margin-bottom:6px">Preview</div>
       <iframe id="rsvp-prev-frame" scrolling="no" sandbox="allow-same-origin"
-        style="width:100%;height:220px;border:1px solid var(--border);border-radius:10px;display:block"></iframe>
+        style="width:100%;height:380px;border:1px solid var(--border);border-radius:10px;display:block"></iframe>
     </div>
 
     <div style="font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.08em;text-transform:uppercase">Appearance</div>
