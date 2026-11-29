@@ -21,12 +21,12 @@
 .dcard-caption-sub{ font-size:12.5px; color:var(--muted); line-height:1.5; max-width:30ch; margin:0 auto }
 
 :root{
-  --dc-green:#4A7C59; --dc-card:#FFFFFF; --dc-border:#E7DECE; --dc-ink:#3A352F; --dc-muted:#8A7F6E;
+  --dc-green:#4A7C59; --dc-red:#C0392B; --dc-card:#FFFFFF; --dc-border:#E7DECE; --dc-ink:#3A352F; --dc-muted:#8A7F6E;
 }
 @media(prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){ --dc-card:#272320; --dc-border:#3A332C; --dc-ink:#EDE7DD; --dc-muted:#A79C8C; --dc-green:#6FA07E; }
+  :root:not([data-theme="light"]){ --dc-card:#272320; --dc-border:#3A332C; --dc-ink:#EDE7DD; --dc-muted:#A79C8C; --dc-green:#6FA07E; --dc-red:#C27070; }
 }
-:root[data-theme="dark"]{ --dc-card:#272320; --dc-border:#3A332C; --dc-ink:#EDE7DD; --dc-muted:#A79C8C; --dc-green:#6FA07E; }
+:root[data-theme="dark"]{ --dc-card:#272320; --dc-border:#3A332C; --dc-ink:#EDE7DD; --dc-muted:#A79C8C; --dc-green:#6FA07E; --dc-red:#C27070; }
 
 /* ───── Shared frame ─────
    Plain centering wrapper — the RSVP/dashboard cards already carry their own
@@ -199,10 +199,34 @@
 .dc-hero-count{ font-size:10.5px; letter-spacing:.08em; color:var(--dc-muted); text-transform:uppercase }
 .dc-hero-count b{ font-family:var(--font-display); font-weight:600; color:var(--dc-ink); font-size:13px }
 
-.dc-stats{ display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:0 20px 22px }
-.dc-stat{ border:1px solid var(--dc-border); border-radius:12px; padding:12px 13px; text-align:center; transition:box-shadow .3s, border-color .3s }
-.dc-stat-lbl{ display:block; font-family:var(--font-display); font-style:italic; font-size:11.5px; color:var(--dc-muted); margin-bottom:3px }
-.dc-stat-val{ display:block; font-family:var(--font-display); font-size:22px; font-weight:600; transition:color .3s }
-.dc-stat-sub{ display:block; font-size:10px; color:var(--dc-muted); margin-top:1px }
-.dc-stat.pulse{ box-shadow:0 0 0 2px color-mix(in srgb, var(--dc-green) 35%, transparent); border-color:var(--dc-green) }
-.dc-stat.pulse .dc-stat-val{ color:var(--dc-green) }
+/* ── Response Summary pop-up — mirrors the real app's "Response update"
+   modal (index.html#rsvp-summary-modal-overlay, js/rsvp.js
+   _openRsvpSummaryModal / rsvpSummaryBody "large" donut): dimmed backdrop
+   over the card, centred panel, donut reveal from empty, "+1" delta badge. */
+.dcard-frame{ position:relative }
+.dc-modal-overlay{
+  position:absolute; inset:0; z-index:5; border-radius:22px;
+  background:rgba(26,22,18,.5); display:flex; align-items:center; justify-content:center;
+  padding:16px; opacity:0; pointer-events:none; transition:opacity .22s ease;
+}
+.dc-modal-overlay.on{ opacity:1; pointer-events:auto }
+.dc-modal-card{
+  background:var(--dc-card); border-radius:18px; padding:26px 22px 20px; width:100%; max-width:280px;
+  box-shadow:0 30px 70px rgba(0,0,0,.28), 0 0 0 1px var(--dc-border);
+  transform:scale(.94) translateY(8px); transition:transform .28s cubic-bezier(.22,.8,.3,1);
+  position:relative; text-align:center; color:var(--dc-ink); font-family:var(--font-body);
+}
+.dc-modal-overlay.on .dc-modal-card{ transform:scale(1) translateY(0) }
+.dc-modal-close{ position:absolute; top:10px; right:12px; font-size:16px; color:var(--dc-muted); line-height:1 }
+.dc-modal-eyebrow{ font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--dc-muted); margin-bottom:16px }
+.dc-donut-legend{ text-align:left }
+.dc-donut-item{ display:flex; justify-content:space-between; align-items:center; padding:5px 0; font-size:12.5px }
+.dc-donut-swatch{ display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:7px; vertical-align:middle }
+.dc-donut-pct{ font-size:11px; color:var(--dc-muted); margin-right:7px }
+.dc-donut-n{ font-weight:600 }
+.dc-rate-line{ font-size:11px; color:var(--dc-muted); margin-top:14px }
+.dc-delta{
+  display:inline-flex; align-items:center; gap:2px; font-size:11px; font-weight:700; color:var(--dc-green);
+  margin-right:7px; opacity:0; transform:translateY(2px); transition:opacity .3s ease, transform .3s ease;
+}
+.dc-delta.on{ opacity:1; transform:translateY(0) }

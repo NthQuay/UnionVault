@@ -460,7 +460,7 @@ src="https://www.facebook.com/tr?id=REPLACE_WITH_META_PIXEL_ID&ev=PageView&noscr
         <p class="dcard-caption-sub">Find your name, mark who's attending, done in under a minute.</p>
       </div>
       <div class="dcard-demo">
-        <div class="dcard-frame">
+        <div class="dcard-frame" id="demoDashFrame">
           <div class="dc-card" id="demoDashCard">
             <div class="dc-head">
               <span class="dc-menu">&#9776;</span>
@@ -480,11 +480,28 @@ src="https://www.facebook.com/tr?id=REPLACE_WITH_META_PIXEL_ID&ev=PageView&noscr
               <div class="dc-hero-rule"></div>
               <div class="dc-hero-count"><b>11</b> months <b>1</b> day to go</div>
             </div>
-            <div class="dc-stats">
-              <div class="dc-stat"><span class="dc-stat-lbl">Guests</span><span class="dc-stat-val">112</span><span class="dc-stat-sub">112 invited</span></div>
-              <div class="dc-stat" id="dcAttendStat"><span class="dc-stat-lbl">Attending</span><span class="dc-stat-val" id="dcAttendVal">62</span><span class="dc-stat-sub" id="dcAttendSub">55% confirmed</span></div>
-              <div class="dc-stat"><span class="dc-stat-lbl">Planning</span><span class="dc-stat-val">8%</span><span class="dc-stat-sub">2 of 25 tasks</span></div>
-              <div class="dc-stat"><span class="dc-stat-lbl">Budget used</span><span class="dc-stat-val">76%</span><span class="dc-stat-sub">$6,995 paid</span></div>
+          </div>
+          <!-- Pops up over the card exactly like the real app's "Response update"
+               modal (index.html#rsvp-summary-modal-overlay / js/rsvp.js
+               _openRsvpSummaryModal): dimmed backdrop, centred card, donut
+               reveal from empty, then a "+1" badge on whichever row moved. -->
+          <div class="dc-modal-overlay" id="dcModalOverlay">
+            <div class="dc-modal-card">
+              <span class="dc-modal-close">&times;</span>
+              <div class="dc-modal-eyebrow">Response Summary</div>
+              <svg width="140" height="140" viewBox="0 0 42 42" style="margin:0 auto 16px;display:block">
+                <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--dc-border)" stroke-width="6"/>
+                <circle id="dcDonutAttend" cx="21" cy="21" r="15.9" fill="none" stroke="var(--dc-green)" stroke-width="6" stroke-dasharray="0 99.90" stroke-dashoffset="24.98" transform="rotate(0 21 21)"/>
+                <circle id="dcDonutDecline" cx="21" cy="21" r="15.9" fill="none" stroke="var(--dc-red)" stroke-width="6" stroke-dasharray="0 99.90" stroke-dashoffset="24.98"/>
+                <text id="dcDonutPct" x="21" y="20.5" text-anchor="middle" style="font-size:7px;font-weight:600;fill:var(--dc-ink)">0%</text>
+                <text x="21" y="26" text-anchor="middle" style="font-size:2.6px;fill:var(--dc-muted)">responded</text>
+              </svg>
+              <div class="dc-donut-legend">
+                <div class="dc-donut-item"><span><span class="dc-donut-swatch" style="background:var(--dc-green)"></span>Attending</span><span><span class="dc-delta" id="dcDeltaAttend"></span><span class="dc-donut-pct" id="dcRowAttendPct">0%</span><span class="dc-donut-n" id="dcRowAttendN">0</span></span></div>
+                <div class="dc-donut-item"><span><span class="dc-donut-swatch" style="background:var(--dc-red)"></span>Declined</span><span><span class="dc-donut-pct" id="dcRowDeclinePct">0%</span><span class="dc-donut-n" id="dcRowDeclineN">0</span></span></div>
+                <div class="dc-donut-item"><span><span class="dc-donut-swatch" style="background:var(--dc-border)"></span>Awaiting</span><span><span class="dc-donut-pct" id="dcRowAwaitPct">0%</span><span class="dc-donut-n" id="dcRowAwaitN">0</span></span></div>
+              </div>
+              <div class="dc-rate-line"><span id="dcRateLine">0%</span> response rate &middot; 112 guests on list</div>
             </div>
           </div>
         </div>
