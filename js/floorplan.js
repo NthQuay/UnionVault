@@ -2055,6 +2055,11 @@ function _floorPointerUp(e){
   }
 }
 function _wireFloor(){
+  // Belt-and-suspenders: a seat-drag ghost is a position:fixed element on <body>,
+  // outside the re-rendered canvas, so a prior interaction that ended without a
+  // clean pointerup/pointercancel can leave one behind indefinitely. Every re-render
+  // of this view is a safe moment to sweep for one.
+  _floorClearStrayGhosts();
   document.querySelectorAll('#floor-canvas .floor-table, #floor-canvas .floor-decor').forEach(el=>{
     el.addEventListener('pointerdown',_floorPointerDown);
   });
@@ -2279,6 +2284,12 @@ function _applyFloorTransform(){
 // Zoom around a focal point (vx,vy = coordinates within the viewport).
 function _floorZoomAt(factor, vx, vy){
   const vp=document.getElementById('floor-viewport'); if(!vp) return;
+  // A zoom button tap or ctrl+wheel can land while a seat is mid-drag (its ghost
+  // is a position:fixed element outside the canvas, so it doesn't rescale with
+  // everything else and is left looking "stuck" wherever the pointer last was).
+  // Pinch-zoom already aborts the drag on the second touch landing; do the same
+  // here so every zoom path clears it.
+  if(_floorDrag && _floorDrag.mode==='seat') _floorAbortDrag();
   const prev=_floorUserZoom;
   let next=Math.max(FLOOR_ZOOM_MIN, Math.min(FLOOR_ZOOM_MAX, prev*factor));
   if(Math.abs(next-prev)<0.0001) return;
@@ -2294,6 +2305,7 @@ function _floorZoomBtn(dir){
   _floorZoomAt(dir>0?1.25:1/1.25, vp.clientWidth/2, vp.clientHeight/2);
 }
 function _floorZoomReset(){
+  if(_floorDrag && _floorDrag.mode==='seat') _floorAbortDrag();
   _floorUserZoom=1; _floorPanX=0; _floorPanY=0; _applyFloorTransform();
 }
 

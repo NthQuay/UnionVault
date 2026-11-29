@@ -1845,7 +1845,7 @@ body.dark .budget-subitem-box{background:#26262C;border:none}
 .table-card.table-arrange-mode{cursor:grab;border-style:dashed;border-color:var(--gold);background:var(--parchment)}
 .table-card.table-arrange-mode:active{cursor:grabbing}
 .table-title{font-family:'Cormorant Garamond',serif;font-size:17px;font-weight:500;color:var(--ink);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
-.seat-chip{display:inline-flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;margin:3px;cursor:grab;user-select:none}
+.seat-chip{display:inline-flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;margin:3px;cursor:grab;user-select:none;touch-action:none}
 .seat-chip:active{cursor:grabbing;opacity:.7}
 .seat-chip-grip{color:var(--muted);font-size:11px;letter-spacing:-1px;margin-right:1px;cursor:grab}
 .seat-chip-drag.drag-over{border-color:var(--gold-deep);box-shadow:0 0 0 1px var(--gold-deep)}
@@ -1856,7 +1856,7 @@ body.dark .budget-subitem-box{background:#26262C;border:none}
 #seating-pool .seat-chip{display:flex;width:100%;margin:0;padding:7px 6px;border:none;border-radius:0;background:transparent}
 #seating-pool .seat-chip.pool-row-div{border-bottom:.5px solid var(--border)}
 #seating-pool .seat-chip:active{opacity:.6}
-.pool-group{position:relative;padding-left:20px;cursor:grab;user-select:none;border-radius:6px}
+.pool-group{position:relative;padding-left:20px;cursor:grab;user-select:none;touch-action:none;border-radius:6px}
 .pool-group:active{cursor:grabbing;opacity:.75}
 .pool-group.pg-drag-over{box-shadow:inset 0 0 0 1.5px var(--gold-deep)}
 .pool-group-rows{display:flex;flex-direction:column;pointer-events:auto}
@@ -1889,6 +1889,11 @@ body.dark .floor-zoom-ctrl{box-shadow:0 2px 12px rgba(0,0,0,.5)}
 .floor-canvas.floor-locked .floor-table,.floor-canvas.floor-locked .floor-decor{cursor:default}
 .floor-canvas.floor-locked .floor-resize,.floor-canvas.floor-locked .floor-rotate{display:none!important}
 .floor-canvas.floor-locked .floor-table:hover .floor-resize,.floor-canvas.floor-locked .floor-decor:hover .floor-resize{opacity:0}
+/* Without this, a touch-drag on a chair can race the browser's own pinch/pan
+   gesture recognition — if the browser wins, it can take the touch over without
+   ever sending the pointerup/pointercancel the drag cleanup relies on, leaving
+   its ghost stuck on screen (most visible right after a zoom). */
+.floor-seat{touch-action:none}
 /* Fully locked: guests can't be dragged either (tap still opens the table manager). */
 .floor-canvas.floor-locked-all .floor-seat{cursor:default}
 .floor-canvas.floor-locked .floor-decor .decor-x{display:none!important}

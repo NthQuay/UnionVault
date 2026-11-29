@@ -544,7 +544,11 @@ src="https://www.facebook.com/tr?id=REPLACE_WITH_META_PIXEL_ID&ev=PageView&noscr
                   <span class="sp-seat-flag" id="spFlagElla">!</span>
                 </div>
                 <div class="sp-seat" style="--ang:90deg"><span class="sp-seat-dot">TA</span><span class="sp-seat-label on">Theodore</span></div>
-                <div class="sp-seat" style="--ang:150deg"><span class="sp-seat-dot">TR</span><span class="sp-seat-label on">Thomas</span></div>
+                <div class="sp-seat" style="--ang:150deg" id="spSeatThomas">
+                  <span class="sp-seat-dot">TR</span>
+                  <span class="sp-seat-label on">Thomas</span>
+                  <span class="sp-seat-flag sp-seat-flag-sep" id="spFlagThomas">&#9099;</span>
+                </div>
                 <div class="sp-seat" style="--ang:210deg" id="spSeatHarrisonA">
                   <span class="sp-seat-dot" id="spHarrisonDotA">HR</span>
                   <span class="sp-seat-label on">Harrison</span>
@@ -565,6 +569,7 @@ src="https://www.facebook.com/tr?id=REPLACE_WITH_META_PIXEL_ID&ev=PageView&noscr
                 <div class="sp-seat" style="--ang:150deg" id="spSeatHarrisonB">
                   <span class="sp-seat-dot sp-seat-empty" id="spHarrisonDotB"></span>
                   <span class="sp-seat-label" id="spHarrisonLabelB">Harrison</span>
+                  <span class="sp-seat-flag sp-seat-flag-sep" id="spFlagHarrisonB">&#9099;</span>
                 </div>
                 <div class="sp-seat" style="--ang:210deg"><span class="sp-seat-dot sp-seat-empty"></span></div>
               </div>
@@ -591,6 +596,7 @@ src="https://www.facebook.com/tr?id=REPLACE_WITH_META_PIXEL_ID&ev=PageView&noscr
               <div class="sp-alert-row sp-alert-row-sep" id="spSepRow">
                 <span class="sp-alert-icon sp-alert-icon-sep">&#9099;</span>
                 <div class="sp-alert-text"><b>Thomas &amp; Harrison Robinson</b> are now separated &mdash; Table 2 &amp; Table 6.</div>
+                <button class="sp-actions-btn" id="spSepActionsBtn">Actions <span>&#8964;</span></button>
               </div>
             </div>
             <!-- Lives outside .sp-alerts (which clips to its own collapsed/expanded
@@ -600,6 +606,11 @@ src="https://www.facebook.com/tr?id=REPLACE_WITH_META_PIXEL_ID&ev=PageView&noscr
               <div class="sp-actions-item" id="spActionMove6"><b>Move Ella King &rarr; Table 6</b><span>1 table away &middot; room for 3</span></div>
               <div class="sp-actions-divider"></div>
               <div class="sp-actions-item sp-actions-ignore">Ignore this conflict</div>
+            </div>
+            <div class="sp-actions-menu" id="spSepActionsMenu">
+              <div class="sp-actions-item" id="spSepActionMove2"><b>Move Harrison Robinson &rarr; Table 2</b><span>Reunite with Thomas &middot; room for 1</span></div>
+              <div class="sp-actions-divider"></div>
+              <div class="sp-actions-item sp-actions-ignore">Leave them separated</div>
             </div>
             <div class="sp-drag-ghost" id="spDragGhost">EK</div>
           </div>

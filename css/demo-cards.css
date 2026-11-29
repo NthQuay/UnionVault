@@ -303,6 +303,7 @@
   transition:opacity .3s ease, transform .3s cubic-bezier(.34,1.4,.64,1);
 }
 .sp-seat-flag.on{ opacity:1; transform:scale(1) }
+.sp-seat-flag-sep{ background:var(--dc-purple); font-size:8px }
 
 /* Dragged guest: a lifted copy of their avatar travels from its start point
    (the guest list, or another seat) to the drop target. */

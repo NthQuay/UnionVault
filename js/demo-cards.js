@@ -199,8 +199,7 @@
     // The alert row's text wraps to a different number of lines depending on
     // its content, so the Actions button never sits at a fixed offset — read
     // its real position each time instead of guessing a top/right value.
-    function positionActionsMenu(){
-      const btn = $('spActionsBtn'), menu = $('spActionsMenu');
+    function positionActionsMenu(btn, menu){
       const br = btn.getBoundingClientRect(), cr = card.getBoundingClientRect();
       menu.style.left = (br.right - cr.left - menu.offsetWidth) + 'px';
       menu.style.top = (br.bottom - cr.top + 8) + 'px';
@@ -235,6 +234,11 @@
         $('spActionsMenu').classList.remove('on');
         $('spActionsBtn').classList.remove('tapped');
         $('spActionMove6').classList.remove('tapped');
+        $('spSepActionsMenu').classList.remove('on');
+        $('spSepActionsBtn').classList.remove('tapped');
+        $('spSepActionMove2').classList.remove('tapped');
+        $('spFlagThomas').classList.remove('on');
+        $('spFlagHarrisonB').classList.remove('on');
         $('spAlertsBadge').textContent='0';
         $('spAlertsSub').textContent='';
         $('spDragGhost').classList.remove('on');
@@ -273,7 +277,7 @@
 
         // tap "Actions"
         $('spActionsBtn').classList.add('tapped');
-        positionActionsMenu();
+        positionActionsMenu($('spActionsBtn'), $('spActionsMenu'));
         $('spActionsMenu').classList.add('on');
         await sleep(900);
 
@@ -326,7 +330,36 @@
         $('spAlertsBadge').textContent='1';
         $('spAlertsSub').textContent='1 separated';
         $('spSepRow').classList.add('on');
-        await sleep(2900);
+        $('spFlagThomas').classList.add('on');
+        $('spFlagHarrisonB').classList.add('on');
+        await sleep(1500);
+
+        // tap "Actions" on the separated alert
+        $('spSepActionsBtn').classList.add('tapped');
+        positionActionsMenu($('spSepActionsBtn'), $('spSepActionsMenu'));
+        $('spSepActionsMenu').classList.add('on');
+        await sleep(900);
+
+        // tap "Move Harrison Robinson → Table 2"
+        $('spSepActionMove2').classList.add('tapped');
+        await sleep(650);
+
+        $('spSepActionsMenu').classList.remove('on');
+        $('spSepActionsBtn').classList.remove('tapped');
+        await sleep(300);
+
+        // resolved — Harrison's seat at Table 6 empties, he reappears at Table 2 next to Thomas
+        $('spFlagThomas').classList.remove('on');
+        $('spFlagHarrisonB').classList.remove('on');
+        $('spHarrisonDotB').classList.add('sp-seat-empty');
+        $('spHarrisonDotB').textContent='';
+        $('spHarrisonLabelB').classList.remove('on');
+        $('spTable6Count').textContent='4/6';
+        harrisonDotA.parentElement.classList.remove('gone');
+        $('spTable2Count').textContent='4/6';
+        $('spAlerts').classList.remove('on');
+        $('spSepRow').classList.remove('on');
+        await sleep(1800);
 
         await sleep(600);
       }
