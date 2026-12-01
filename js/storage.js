@@ -3,6 +3,7 @@
 const STORAGE_KEY = 'union_vault_v1';
 
 function saveToStorage(){
+  if(window._uvPublicView) return; // public pages hold a reduced stand-in for STATE — never persist it over the real data
   if(_importing) return; // don't clobber a freshly-imported payload on reload/autosave
   if(window._uvWipeInProgress) return; // beforeunload guard: don't re-save contaminated STATE after a mismatch wipe
   const payload = {

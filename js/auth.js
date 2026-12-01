@@ -493,6 +493,7 @@ const _AUTOSYNC_DEBOUNCE=2000; // 2 s
 let _autoSyncBootPending=true;
 
 function _autoSyncEnabled(){
+  if(window._uvPublicView) return false;
   return _sbSession && (typeof STATE==='undefined' || STATE.settings==null || STATE.settings.autoSync!==false);
 }
 

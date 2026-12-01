@@ -1085,6 +1085,7 @@ function _prsDoCopy(url, btn){
 // messages). Shows the file straight from the public photos bucket — no planner data
 // is read, so nothing but the invitation itself is exposed.
 function _showPublicInvite(param, isPdf){
+  window._uvPublicView=true; // public page: never write back to localStorage/cloud
   const m=String(param||'').match(/^([0-9a-f-]{36})\.([A-Za-z0-9_-]{1,64})$/i);
   document.body.style.background='#FBF8F3';
   const shell=(inner)=>`<div style="min-height:100vh;box-sizing:border-box;padding:28px 16px 40px;display:flex;flex-direction:column;align-items:center;gap:18px;font-family:'Lato','Inter',sans-serif;color:#2C2222;background:#FBF8F3">${inner}</div>`;
@@ -1112,6 +1113,7 @@ function _showPublicInvite(param, isPdf){
 // Called at boot when ?runsheet=<couple_id> is detected.
 // Fetches the couple's cloud-saved timeline (pub moments only) from Supabase and renders a clean read-only page.
 async function _showPublicRunSheet(coupleId){
+  window._uvPublicView=true; // public page: never write back to localStorage/cloud
   document.body.style.visibility='hidden';
   // Clear the default app background so our page can paint
   document.body.style.background='var(--cream,#FBF8F3)';

@@ -229,6 +229,7 @@ function _cloudGuardCheck(pay){
 const _GUARD_LABEL={website:'website',inspo:'inspiration board'};
 
 async function _cloudSave(silent,keepalive,force){
+  if(window._uvPublicView) return {error:'Public page — nothing is saved from here'};
   if(!_sbSession) return {error:'Not signed in'};
   await _sbEnsureFreshToken();
   const uid=_sbSession.user.id;

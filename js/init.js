@@ -130,6 +130,7 @@ function _publicPageShell(innerHtml){
 
 // ── _showPublicWeddingSite: full wedding website rendered from a slug ──────────
 async function _showPublicWeddingSite(slug){
+  window._uvPublicView=true;   // see the PUBLIC VIEW note in boot(): this page must never write back
   document.body.style.background='var(--cream,#FBF8F3)';
   // Look up which couple owns this slug
   let uid=null;
@@ -542,6 +543,7 @@ async function _publicWeddingExtras(uid){
 }
 // ── _showVendorPortal: read-only vendor brief (Option B style) ───────────────
 async function _showVendorPortal(token){
+  window._uvPublicView=true; // public page: never write back to localStorage/cloud
   let vendor={}, couple={}, theme={}, expired=false;
   // Declared out here (not inside the fetch block) so the sections rendered further down can read them.
   let sectionData={}, guestCountDisplay=null, coupleEmail='';
@@ -791,6 +793,12 @@ function _showVendorError(type){
   const _vendorParam   = _bootParams.get('vendor');
   const _runsheetParam = _bootParams.get('runsheet');
   const _inviteParam   = _bootParams.get('invite');
+  // PUBLIC VIEW: any page built from the couple's public data (RSVP link, vendor portal, invitation, run sheet,
+  // public website, tips library) overwrites STATE with a reduced stand-in — and runs in the SAME browser (same
+  // localStorage + signed-in session) as the planner. Nothing on such a page may ever be saved back — not to
+  // localStorage, not to the cloud — or the stand-in replaces the couple's real data. See _uvPublicView guards in
+  // storage.js (saveToStorage) and auth.js/supabase.js (auto-sync, _cloudSave).
+  if(_rsvpParam||_vendorParam||_runsheetParam||_inviteParam||_bootParams.get('tips')!==null||_bootParams.has('library')) window._uvPublicView=true;
 
   if(_rsvpParam){
     // Hide the app shell entirely — this is a public-facing page
@@ -906,7 +914,7 @@ function _showVendorError(type){
 
   const _hashSlug=window.location.hash.slice(1);
   // Reserved landing-page anchors that must never be treated as wedding site slugs
-  const _lpAnchors=new Set(['auth','faq','contact','signup','login','register','pricing','features','hero','about','library','terms']);
+  const _lpAnchors=new Set(['auth','faq','contact','signup','login','register','pricing','features','hero','about','library','terms','demo','top']);
   if(_hashSlug && !_lpAnchors.has(_hashSlug) && /^[a-z0-9][a-z0-9-]{0,59}$/.test(_hashSlug)){
     // Hash matches a wedding site slug — render the public wedding website
     document.body.style.visibility='hidden';

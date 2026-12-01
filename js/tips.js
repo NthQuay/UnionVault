@@ -547,6 +547,7 @@ function _pubHeroImage(){
 }
 
 function _showPublicTipsLibrary(){
+  window._uvPublicView=true; // public page: never write back to localStorage/cloud
   document.body.style.visibility='hidden';
   document.body.style.background='var(--cream,#FBF8F3)';
   _tipsPublicMode=true;
