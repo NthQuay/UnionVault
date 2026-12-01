@@ -174,11 +174,11 @@ async function _sbEnsureFreshToken(){
   if(r.ok) _sbPersist({access_token:r.b.access_token,refresh_token:r.b.refresh_token,user:{id:r.b.user.id,email:r.b.user.email}});
 }
 
-async function _sbUpsert(table,rows,conflict,keepalive){
+async function _sbUpsert(table,rows,conflict,keepalive,extraHeaders){
   const url=conflict?`${_SB_URL}/rest/v1/${table}?on_conflict=${encodeURIComponent(conflict)}`:`${_SB_URL}/rest/v1/${table}`;
   const body=JSON.stringify(rows);
   // keepalive keeps the request alive through tab close (browser limit ~64KB)
-  const opts={method:'POST',headers:{'apikey':_SB_KEY,'Authorization':_sbAuthHdr(),'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'},body};
+  const opts={method:'POST',headers:Object.assign({'apikey':_SB_KEY,'Authorization':_sbAuthHdr(),'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'},extraHeaders||{}),body};
   if(keepalive && body.length<60000) opts.keepalive=true;
   const r=await fetch(url,opts);
   return r.ok;
@@ -310,7 +310,9 @@ async function _cloudSave(silent,keepalive,force){
   }
   const _heldSecs=new Set(_held.map(h=>h.section));
   const rows=_CS.filter(s=>!_heldSecs.has(s)).map(s=>({user_id:uid,section:s,data:pay[s]??{},updated_at:STATE.settings._lastCloudSave}));
-  const ok=await _sbUpsert('planner_data',rows,'user_id,section',keepalive);
+  // The database also refuses to shrink a website/inspiration section to under half (planner_data_shrink_guard).
+  // A user-confirmed save (force) tells it this shrink is deliberate.
+  const ok=await _sbUpsert('planner_data',rows,'user_id,section',keepalive,force?{'x-uv-allow-shrink':'1'}:null);
   if(ok){
     if(!window._cloudSizes) window._cloudSizes={};
     Object.keys(_GUARDED_SECTIONS).forEach(sec=>{ if(!_heldSecs.has(sec)) window._cloudSizes[sec]=_cloudSecSize(pay[sec]); });

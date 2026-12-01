@@ -449,7 +449,9 @@ async function _restoreFromBackup(backupId, btn){
     // Write each section back into planner_data
     const uid=_sbSession.user.id;
     const upserts=Object.entries(snap).map(([section,data])=>({user_id:uid,section,data,updated_at:new Date().toISOString()}));
-    const ok=await _sbUpsert('planner_data',upserts,'user_id,section');
+    // A restore is a deliberate, confirmed action and may legitimately bring back a smaller copy, so tell the
+    // database's overwrite guard (planner_data_shrink_guard) that this shrink is intended.
+    const ok=await _sbUpsert('planner_data',upserts,'user_id,section',false,{'x-uv-allow-shrink':'1'});
     if(!ok) throw new Error('Restore write failed');
     // Reload from cloud to update STATE
     await cloudLoadClick(true);
