@@ -146,7 +146,7 @@ function _acPick(inputId, name){
 // can land a launch late — and there was previously NO way to tell which build was
 // actually running. Diagnosing "I uploaded it but nothing changed" meant hunting for
 // whether a feature happened to appear. Bump this with every release.
-const APP_BUILD='v515.86';
+const APP_BUILD='v515.87';
 const APP_BUILD_DATE='2026-11-29';
 function _seatingPrintHtml(forPreview){
   const ev=STATE.event||{};
@@ -1196,6 +1196,7 @@ function _poolGroupsHtml(unseated){
     return `<div class="pool-group" draggable="true" data-ids="${idsJson}" ondragstart="dragGroup(event,'${idsJson}')" ondragover="event.preventDefault();this.classList.add('pg-drag-over')" ondragleave="this.classList.remove('pg-drag-over')" ondrop="this.classList.remove('pg-drag-over')">
       ${connector}
       <div class="pool-group-rows">${rows}</div>
+      <span class="pool-grip" title="Drag to move everyone in this group" aria-hidden="true"></span>
     </div>`;
   }).join('');
 }

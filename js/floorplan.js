@@ -718,6 +718,65 @@ function _toggleFamilySep(){
   navigate('seating');
   _seatReopenCog();
 }
+
+// ── "Move their couple/family too?" prompt (floorplan drag only) ───────────
+// Default ON, like most display toggles here — set explicitly to false to turn it off.
+function _floorAskCompanionsOn(){ return !(STATE.settings && STATE.settings.floorAskCompanions===false); }
+function toggleFloorAskCompanions(){
+  if(!STATE.settings) STATE.settings={};
+  STATE.settings.floorAskCompanions=!_floorAskCompanionsOn();
+  saveToStorage(); navigate('seating'); _seatReopenCog();
+}
+// Every other guest this one is linked to — their couple partner/plus-one, plus
+// anyone sharing a STATE.families entry with them. Doesn't check who's seated
+// where; callers filter that themselves (a guest can be "linked" but already
+// seated at the destination, in which case there's nothing left to offer to move).
+function _floorCompanionsOf(gid){
+  const out=new Set();
+  const g=STATE.guests.find(x=>x.id===gid);
+  if(g){ if(g.coupleId) out.add(g.coupleId); if(g.plusOneId) out.add(g.plusOneId); }
+  (STATE.families||[]).forEach(f=>{
+    const ids=f.memberIds||[];
+    if(ids.includes(gid)) ids.forEach(id=>{ if(id!==gid) out.add(id); });
+  });
+  out.delete(gid);
+  return [...out].filter(id=>STATE.guests.some(x=>x.id===id));
+}
+// Called once a single guest (never an already-grouped pool drag — those already
+// move everyone together) has just landed at `toTid`. Saves/renders the move that
+// already happened regardless, then — if the setting's on and anyone they're
+// linked to isn't already seated at that table — offers to bring them along too.
+function _floorAfterSeatMove(gid,toTid){
+  saveToStorage(); navigate('seating');
+  if(!toTid || !_floorAskCompanionsOn()) return;
+  const seatedThere=new Set(_seatIds(toTid));
+  const companions=_floorCompanionsOf(gid).filter(id=>!seatedThere.has(id));
+  if(!companions.length) return;
+  const g=STATE.guests.find(x=>x.id===gid);
+  const people=companions.map(id=>STATE.guests.find(x=>x.id===id)).filter(Boolean);
+  if(!people.length) return;
+  const first=n=>String(n||'').trim().split(/\s+/)[0]||'them';
+  const tbl=STATE.tables.find(x=>x.id===toTid);
+  const tName=_escHtml(tbl?tbl.name:'this table');
+  // How they're linked, in plain words: everyone a partner/plus-one, everyone in a family, or a mix.
+  const partnerIds=new Set([g&&g.coupleId,g&&g.plusOneId].filter(Boolean));
+  const allPartner=people.every(p=>partnerIds.has(p.id)), nonePartner=people.every(p=>!partnerIds.has(p.id));
+  const rel=allPartner?' as their partner':(nonePartner?' as family':'');
+  const title=people.length===1?`Move ${first(people[0].name)} too?`:(people.length===2?`Move ${first(people[0].name)} and ${first(people[1].name)} too?`:'Move the rest too?');
+  const bothLabel=people.length===1?'Move both':`Move all ${people.length+1}`;
+  openModal(title, `
+    <div style="text-align:center;padding:4px 0 2px;font-size:14px;color:var(--ink);line-height:1.7">
+      ${_escHtml(g?g.name:'This guest')} is linked to <strong>${people.map(p=>_escHtml(p.name)).join(', ')}</strong>${rel}.<br>
+      Seat them together at ${tName}?
+    </div>`,
+    `<button class="btn btn-outline" onclick="closeModalDirect()">Just ${_escHtml(first(g&&g.name))}</button>
+     <button class="btn btn-primary" onclick="_floorConfirmMoveCompanions('${toTid}','${companions.join(',')}')">${bothLabel}</button>`);
+}
+function _floorConfirmMoveCompanions(toTid,idsCsv){
+  closeModalDirect();
+  (idsCsv||'').split(',').filter(Boolean).forEach(id=>{ if(!_seatIds(toTid).includes(id)) _seatFirstFree(toTid,id); });
+  saveToStorage(); navigate('seating');
+}
 // Set the floorplan conflict proximity range: 0 = same table only, 1 or 2 tables apart (size-relative).
 function _setFloorConflictTables(n){
   if(!STATE.settings) STATE.settings={};
@@ -962,6 +1021,14 @@ function _seatCogMenuHtml(style, layout){
       <div style="position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;top:2.5px;left:${famSepOn?'16px':'2.5px'};transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)"></div>
     </div>
   </label>`;
+  // Ask to move a guest's couple/family too, when they're dragged to a new table
+  // (floorplan drag only — list view has no drag-to-a-table gesture of this kind).
+  const askCompanionsOn=_floorAskCompanionsOn();
+  const askCompanionsToggle=isList?'':`<label style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--ink);margin-bottom:11px;cursor:pointer;user-select:none" title="When you drag a seated guest to a new table, offer to bring their partner or family along too">Ask to move their couple/family too
+    <div onclick="event.preventDefault();toggleFloorAskCompanions()" style="width:32px;height:18px;border-radius:9px;background:${askCompanionsOn?'var(--gold)':'var(--border)'};position:relative;transition:background .2s;flex-shrink:0;cursor:pointer">
+      <div style="position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;top:2.5px;left:${askCompanionsOn?'16px':'2.5px'};transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)"></div>
+    </div>
+  </label>`;
   // Conflict proximity range (floorplan only) — how far apart two keep-apart guests'
   // tables can be and still flag. Size-relative: scales with the tables' actual size.
   const confRange=_floorConflictRange();
@@ -1052,6 +1119,7 @@ function _seatCogMenuHtml(style, layout){
     ${dietReqToggle}
     ${dietToggle}
     ${famSepToggle}
+    ${askCompanionsToggle}
     ${zoomToggle}
     ${confRangeSeg}
     ${nameModeSeg}
@@ -2146,8 +2214,12 @@ function _floorSeatUp(d,e){
     if(fromTid) _seatClear(fromTid,gid);
     _seatAt(tgt.tid,tgt.idx,gid);
     if(fromTid) _seatTrim(fromTid);
-    saveToStorage(); navigate('seating'); return;
+    _floorAfterSeatMove(gid,tgt.tid); return;
   }
+  // Which table the guest actually ends up at, once the branch below runs — null
+  // means nothing moved (bounced back), so no "move their couple/family too?"
+  // prompt makes sense; _floorAfterSeatMove no-ops on null anyway.
+  let _companionToTid=null;
   if(tgt.kind==='seat'&&tgt.gid&&tgt.gid!==gid&&fromTid){
     // SWAP the two guests between their chairs (and tables). Index-based, so it is
     // already correct with holes — each guest lands in the other's exact chair.
@@ -2160,6 +2232,7 @@ function _floorSeatUp(d,e){
       // swap any head-seat markers too
       const swapHead=(tid,oldG,newG)=>{ const tt=STATE.tables.find(x=>x.id===tid); if(!tt) return; if(tt.headLeft===oldG) tt.headLeft=newG; if(tt.headRight===oldG) tt.headRight=newG; };
       swapHead(fromTid,gid,otherGid); swapHead(otherTid,otherGid,gid);
+      if(otherTid!==fromTid) _companionToTid=otherTid; // same-table swap: no new table, nothing to offer
     }
   } else if(tgt.kind==='seat'&&tgt.gid&&tgt.gid!==gid&&!fromTid){
     // Pool-origin guest dropped on an OCCUPIED chair: there's no seat of their own to
@@ -2170,6 +2243,7 @@ function _floorSeatUp(d,e){
     if(tt){ if(tt.headLeft===occupant) tt.headLeft=null; if(tt.headRight===occupant) tt.headRight=null; }
     _seatClear(tid,occupant);
     _seatAt(tid,tgt.idx,gid);
+    _companionToTid=tid;
   } else {
     const toTid=tgt.tid;
     if(!toTid||toTid===fromTid){ navigate('seating'); return; } // same table, body → no chair chosen
@@ -2184,8 +2258,9 @@ function _floorSeatUp(d,e){
     if(fromTid) _seatClear(fromTid,gid);
     _seatFirstFree(toTid,gid);
     if(fromTid) _seatTrim(fromTid);
+    _companionToTid=toTid;
   }
-  saveToStorage(); navigate('seating');
+  _floorAfterSeatMove(gid,_companionToTid);
 }
 function _floorRotateDown(e){
   // When Ctrl/⌘ is held, the gesture is a canvas pan — let it bubble to the

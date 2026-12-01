@@ -1859,6 +1859,15 @@ body.dark .budget-subitem-box{background:#26262C;border:none}
 .pool-group{position:relative;padding-left:20px;cursor:grab;user-select:none;touch-action:none;border-radius:6px}
 .pool-group:active{cursor:grabbing;opacity:.75}
 .pool-group.pg-drag-over{box-shadow:inset 0 0 0 1.5px var(--gold-deep)}
+/* Six-dot handle for a linked couple/family block. Purely additive: absolutely positioned inside the block's own
+   box, so it takes no space and moves nothing. It sits OUTSIDE the name chips, so a drag that starts on it is a
+   drag of the block's own draggable/pointer handler (whole group), while a drag that starts on a name moves just
+   that guest. The hit area is larger than the dots so it is easy to grab with a finger. */
+.pool-grip{position:absolute;right:0;top:50%;width:34px;height:44px;margin-top:-22px;cursor:grab;touch-action:none;z-index:2;opacity:.7;transition:opacity .15s}
+.pool-grip::before{content:"";position:absolute;left:50%;top:50%;width:11px;height:17px;margin:-8.5px 0 0 -5.5px;
+  background:radial-gradient(circle,currentColor 1.5px,transparent 1.8px) 0 0/5.5px 5.667px;color:var(--muted)}
+.pool-group:hover .pool-grip,.pool-grip:hover,.pool-group:active .pool-grip{opacity:1}
+.pool-grip:hover::before,.pool-group:active .pool-grip::before{color:var(--gold-deep)}
 .pool-group-rows{display:flex;flex-direction:column;pointer-events:auto}
 /* ── Seating Floorplan ─────────────────────────────────────────────── */
 .floor-canvas{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;overflow-anchor:none;transform-origin:0 0}
