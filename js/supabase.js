@@ -197,7 +197,38 @@ const _CS=['event','settings','guests','checklist','vendors','quotes',
   'website','timeline','timelines','activeTimelineId','timelineCats','events','tagDefs','families',
   'invites','inviteMeta','invitation','dashWidgetOrder','dashLayout','dashHiddenWidgets'];
 
-async function _cloudSave(silent,keepalive){
+// ── Overwrite guard ─────────────────────────────────────────────────────────────
+// Twice now a device holding a blank/half-default copy has pushed it over the real cloud copy of a
+// whole section (the website's FAQ/hero/images and the whole inspiration board went to defaults/{}).
+// Before every push we compare each guarded section's size with what the cloud held when we last
+// loaded or pushed it; a section that would shrink to under half of a substantial copy is held back
+// (not pushed) until the user confirms. Only these sections: they hold hand-made content that is
+// expensive to recreate. Fails open — if the cloud size can't be read, nothing is blocked.
+const _GUARDED_SECTIONS={website:1500, inspo:400};   // section → smallest cloud size (bytes) worth guarding
+window._cloudSizes=window._cloudSizes||null;
+function _cloudSecSize(v){ try{ return JSON.stringify(v==null?null:v).length; }catch(e){ return 0; } }
+async function _cloudSizesFetch(uid){
+  try{
+    const rows=await _sbSelect('planner_data',`user_id=eq.${uid}&section=in.(${Object.keys(_GUARDED_SECTIONS).join(',')})&select=section,data`);
+    if(!rows) return null;
+    const m={}; rows.forEach(r=>{ m[r.section]=_cloudSecSize(r.data); });
+    return m;
+  }catch(e){ return null; }
+}
+function _cloudGuardCheck(pay){
+  const held=[];
+  if(!window._cloudSizes) return held;
+  Object.keys(_GUARDED_SECTIONS).forEach(sec=>{
+    const known=window._cloudSizes[sec]||0;
+    if(known<_GUARDED_SECTIONS[sec]) return;
+    const now=_cloudSecSize(pay[sec]);
+    if(now<known*0.5) held.push({section:sec,known,now});
+  });
+  return held;
+}
+const _GUARD_LABEL={website:'website',inspo:'inspiration board'};
+
+async function _cloudSave(silent,keepalive,force){
   if(!_sbSession) return {error:'Not signed in'};
   await _sbEnsureFreshToken();
   const uid=_sbSession.user.id;
@@ -270,9 +301,23 @@ async function _cloudSave(silent,keepalive){
   // Ensure all locally-available images have been uploaded to Storage before
   // persisting the media IDs to the database (runs once per session).
   if(!keepalive) await _mediaEnsureUploaded();
-  const rows=_CS.map(s=>({user_id:uid,section:s,data:pay[s]??{},updated_at:STATE.settings._lastCloudSave}));
+  // Overwrite guard (see above). A manual "Save to cloud" passes force=true after the user confirms.
+  let _held=[];
+  if(!force){
+    if(!window._cloudSizes && !keepalive){ window._cloudSizes=await _cloudSizesFetch(uid); }
+    _held=_cloudGuardCheck(pay);
+  }
+  const _heldSecs=new Set(_held.map(h=>h.section));
+  const rows=_CS.filter(s=>!_heldSecs.has(s)).map(s=>({user_id:uid,section:s,data:pay[s]??{},updated_at:STATE.settings._lastCloudSave}));
   const ok=await _sbUpsert('planner_data',rows,'user_id,section',keepalive);
   if(ok){
+    if(!window._cloudSizes) window._cloudSizes={};
+    Object.keys(_GUARDED_SECTIONS).forEach(sec=>{ if(!_heldSecs.has(sec)) window._cloudSizes[sec]=_cloudSecSize(pay[sec]); });
+    if(_held.length){
+      window._cloudGuardHeld=_held;
+      try{ console.warn('Cloud sync held back to protect saved data:',_held); }catch(e){}
+      if(!window._cloudGuardToastAt || Date.now()-window._cloudGuardToastAt>60000){ window._cloudGuardToastAt=Date.now(); try{ _cloudToast('Sync paused for your '+_held.map(h=>_GUARD_LABEL[h.section]).join(' and ')+': it looks much smaller than your saved copy. Open Backups to restore, or tap Save to cloud to keep this version.',true); }catch(e){} }
+    } else { window._cloudGuardHeld=null; }
     // Persist the updated _lastCloudSave timestamp to localStorage directly
     // (avoids recursion since saveToStorage → _autoSyncSchedule → flush loop)
     try{
@@ -294,6 +339,7 @@ async function _cloudLoad(){
   if(!rows.length) return {ok:true,empty:true};
   const saved={hasSetup:true};
   rows.forEach(r=>{saved[r.section]=r.data;});
+  { const m={}; rows.forEach(r=>{ if(_GUARDED_SECTIONS[r.section]!==undefined) m[r.section]=_cloudSecSize(r.data); }); window._cloudSizes=Object.assign(window._cloudSizes||{},m); }
   // Sanity check: if data was stamped with a different owner UID, it's contaminated — treat as empty.
   // _ownerUid is written by _cloudSave; old data without it passes through unchecked.
   if(saved.settings&&saved.settings._ownerUid&&saved.settings._ownerUid!==uid){
@@ -308,7 +354,13 @@ async function cloudSaveClick(){
   const btn=document.getElementById('cloud-save-btn');
   if(btn){btn.disabled=true;btn.innerHTML='Saving…';}
   window._autoSyncState='saving'; _syncStatusRefresh();
-  const r=await _cloudSave(); _cldSaving=false;
+  let r=await _cloudSave(); _cldSaving=false;
+  if(window._cloudGuardHeld && window._cloudGuardHeld.length){
+    const names=window._cloudGuardHeld.map(h=>_GUARD_LABEL[h.section]).join(' and ');
+    if(confirm('Your '+names+' is now much smaller than the copy saved in the cloud, so it was not saved.\n\nSave this smaller version anyway? (This replaces the cloud copy. Cancel to keep the cloud copy and restore from Backups instead.)')){
+      _cldSaving=true; r=await _cloudSave(false,false,true); _cldSaving=false;
+    }
+  }
   if(btn){btn.disabled=false;btn.innerHTML=_csvBtnHtml();}
   if(r.ok){
     window._autoSyncState='saved';

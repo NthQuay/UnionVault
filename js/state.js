@@ -195,3 +195,14 @@ const STATE = {
 };
 
 // ══════════════════════════════════════════════
+
+
+// A cloud copy can hold an empty or partial inspiration object (`{}`); pages read STATE.inspo.items/colors
+// directly, so make sure the shape is always there. Cheap and idempotent — safe to call anywhere.
+function _inspoNormalise(){
+  if(!STATE.inspo || typeof STATE.inspo!=='object' || Array.isArray(STATE.inspo)) STATE.inspo={};
+  if(!Array.isArray(STATE.inspo.items)) STATE.inspo.items=[];
+  if(!Array.isArray(STATE.inspo.colors)) STATE.inspo.colors=[];
+  if(STATE.inspo.customColors!==undefined && !Array.isArray(STATE.inspo.customColors)) STATE.inspo.customColors=[];
+  return STATE.inspo;
+}

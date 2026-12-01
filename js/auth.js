@@ -381,10 +381,18 @@ async function _backupNow(btn, silent){
       body:JSON.stringify({user_id:uid,data:snapshot})
     });
     if(!insR.ok){ const eb=await insR.json().catch(()=>({})); throw new Error(eb.message||eb.error||'Insert failed'); }
-    // Prune to 48 most recent — fetch all ids sorted newest-first then delete the tail
-    const ids=await _sbSelect('planner_backups','user_id=eq.'+uid+'&select=id&order=created_at.desc');
-    if(ids && ids.length>48){
-      const toDelete=ids.slice(48).map(r=>r.id);
+    // Prune like the server does (create_user_backup): keep the 48 newest, plus the earliest snapshot of
+    // each UTC day for the last 30 days — so a wipe noticed days later still has something to restore from.
+    const ids=await _sbSelect('planner_backups','user_id=eq.'+uid+'&select=id,created_at&order=created_at.desc');
+    const keep=new Set();
+    if(ids){
+      ids.slice(0,48).forEach(r=>keep.add(r.id));
+      const cutoff=Date.now()-30*86400000, firstOfDay={};
+      ids.forEach(r=>{ const t=Date.parse(r.created_at); if(t>=cutoff){ const d=new Date(t).toISOString().slice(0,10); if(!firstOfDay[d]||t<firstOfDay[d].t) firstOfDay[d]={id:r.id,t}; } });
+      Object.values(firstOfDay).forEach(v=>keep.add(v.id));
+    }
+    if(ids && ids.length>keep.size){
+      const toDelete=ids.filter(r=>!keep.has(r.id)).map(r=>r.id);
       await fetch(`${_SB_URL}/rest/v1/planner_backups?id=in.(${toDelete.join(',')})`,{
         method:'DELETE',
         headers:{'apikey':_SB_KEY,'Authorization':_sbAuthHdr(),'Prefer':'return=minimal'}
@@ -404,7 +412,7 @@ async function _openBackupModal(){
   try{
     await _sbEnsureFreshToken();
     const uid=_sbSession.user.id;
-    const rows=await _sbSelect('planner_backups','user_id=eq.'+uid+'&select=id,created_at&order=created_at.desc&limit=48');
+    const rows=await _sbSelect('planner_backups','user_id=eq.'+uid+'&select=id,created_at&order=created_at.desc&limit=120');
     if(!rows) throw new Error('Failed to load backups');
     const body=document.getElementById('modal-body');
     if(!body) return;

@@ -2,6 +2,7 @@
 // ══════════════════════════════════════════════
 let _currentPage='dashboard';
 function navigate(page){
+  try{ if(typeof _inspoNormalise==='function') _inspoNormalise(); }catch(e){}
   // Invitations folded into the RSVP & Invites page.
   if(page==='invitation') page='rsvp-mgr';
   // Communications is reached from Settings and from RSVP & Invites: remember which, for its Back button.
