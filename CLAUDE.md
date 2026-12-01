@@ -15,6 +15,8 @@ Read the latest `docs/sessions/HANDOFF_SESSION*.md` and `docs/CLAUDE_CODE_CONTEX
 
 ## Conventions (short form)
 
+- **Never touch any user account's data without the user's explicit permission first — not for reads, tests, simulations, restores or fixes.** This includes beta testers' and "test" accounts (an account that looks empty may be a real person's). Ask first, say which account and what you will do. Tests that need data use fake rows or a local mock, never a real account, even inside a rolled-back transaction. (The automatic daily `data_health_check()` job only reads sizes/counts and was approved; anything beyond that needs a fresh OK.)
+
 - **GitHub repo is `NthQuay/UnionVault`** (the old `mandyjane/UnionVault` name only redirects). Start sessions with NthQuay/UnionVault as the source.
 - No build step, no bundler. `index.html` is the app shell; CSS in `css/`, JS in `js/`, loaded via `<script>` tags. Branch `main` only; `git push -u origin main`.
 - Bump `APP_BUILD` in `js/autocomplete.js` and `CACHE` in `sw.js` together on every app deploy (and `APP_BUILD_DATE`). Add new JS/CSS files to the `SHELL` array in `sw.js`.
