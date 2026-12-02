@@ -204,7 +204,10 @@ const _CS=['event','settings','guests','checklist','vendors','quotes',
 // loaded or pushed it; a section that would shrink to under half of a substantial copy is held back
 // (not pushed) until the user confirms. Only these sections: they hold hand-made content that is
 // expensive to recreate. Fails open — if the cloud size can't be read, nothing is blocked.
-const _GUARDED_SECTIONS={website:1500, inspo:400};   // section → smallest cloud size (bytes) worth guarding
+// section → smallest cloud size (characters of JSON) worth guarding. These hold hand-made content that is costly
+// to recreate. Deliberately NOT guarded: seating assignments and small view settings (people reset those on purpose)
+// and wishingwell (guests add contributions server-side and it is merged separately).
+const _GUARDED_SECTIONS={website:1500, inspo:400, guests:2000, budget:1500, vendors:1200, checklist:1500, tables:800, timelines:1500};
 window._cloudSizes=window._cloudSizes||null;
 function _cloudSecSize(v){ try{ return JSON.stringify(v==null?null:v).length; }catch(e){ return 0; } }
 async function _cloudSizesFetch(uid){
@@ -226,7 +229,11 @@ function _cloudGuardCheck(pay){
   });
   return held;
 }
-const _GUARD_LABEL={website:'website',inspo:'inspiration board'};
+const _GUARD_LABEL={website:'website',inspo:'inspiration board',guests:'guest list',budget:'budget',vendors:'vendors',checklist:'checklist',tables:'tables',timelines:'timelines'};
+function _guardNames(held){
+  const n=held.map(h=>_GUARD_LABEL[h.section]||h.section);
+  return n.length<2?n.join(''):n.slice(0,-1).join(', ')+' and '+n[n.length-1];
+}
 
 async function _cloudSave(silent,keepalive,force){
   if(window._uvPublicView) return {error:'Public page — nothing is saved from here'};
@@ -303,6 +310,9 @@ async function _cloudSave(silent,keepalive,force){
   // persisting the media IDs to the database (runs once per session).
   if(!keepalive) await _mediaEnsureUploaded();
   // Overwrite guard (see above). A manual "Save to cloud" passes force=true after the user confirms.
+  // A deliberate, already-confirmed shrink (e.g. "Clear selected data") sets _uvAllowShrinkUntil for a minute.
+  const _allowOnce=!!(window._uvAllowShrinkUntil && Date.now()<window._uvAllowShrinkUntil);
+  force=force||_allowOnce;
   let _held=[];
   if(!force){
     if(!window._cloudSizes && !keepalive){ window._cloudSizes=await _cloudSizesFetch(uid); }
@@ -319,7 +329,7 @@ async function _cloudSave(silent,keepalive,force){
     if(_held.length){
       window._cloudGuardHeld=_held;
       try{ console.warn('Cloud sync held back to protect saved data:',_held); }catch(e){}
-      if(!window._cloudGuardToastAt || Date.now()-window._cloudGuardToastAt>60000){ window._cloudGuardToastAt=Date.now(); try{ _cloudToast('Sync paused for your '+_held.map(h=>_GUARD_LABEL[h.section]).join(' and ')+': it looks much smaller than your saved copy. Open Backups to restore, or tap Save to cloud to keep this version.',true); }catch(e){} }
+      if(!window._cloudGuardToastAt || Date.now()-window._cloudGuardToastAt>60000){ window._cloudGuardToastAt=Date.now(); try{ _cloudToast('Sync paused for your '+_guardNames(_held)+': it looks much smaller than your saved copy. Open Backups to restore, or tap Save to cloud to keep this version.',true); }catch(e){} }
     } else { window._cloudGuardHeld=null; }
     // Persist the updated _lastCloudSave timestamp to localStorage directly
     // (avoids recursion since saveToStorage → _autoSyncSchedule → flush loop)
@@ -359,7 +369,7 @@ async function cloudSaveClick(){
   window._autoSyncState='saving'; _syncStatusRefresh();
   let r=await _cloudSave(); _cldSaving=false;
   if(window._cloudGuardHeld && window._cloudGuardHeld.length){
-    const names=window._cloudGuardHeld.map(h=>_GUARD_LABEL[h.section]).join(' and ');
+    const names=_guardNames(window._cloudGuardHeld);
     if(confirm('Your '+names+' is now much smaller than the copy saved in the cloud, so it was not saved.\n\nSave this smaller version anyway? (This replaces the cloud copy. Cancel to keep the cloud copy and restore from Backups instead.)')){
       _cldSaving=true; r=await _cloudSave(false,false,true); _cldSaving=false;
     }

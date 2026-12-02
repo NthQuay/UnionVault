@@ -1103,6 +1103,7 @@ function _applyStartFromScratch(){
     STATE.inspo={colors:[], items:[]};
     STATE.visionboard=[];
   }
+  window._uvAllowShrinkUntil=Date.now()+60000;   // the user just confirmed this wipe: let the overwrite guard pass it
   saveToStorage();
   closeModalDirect();
   // Re-render whatever page the user is on so the cleared data disappears immediately.
