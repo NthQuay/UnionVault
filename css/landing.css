@@ -262,9 +262,12 @@ body{font-family:var(--font-body);background:var(--cream);color:var(--ink);min-h
 
 /* footer */
 .lp-footer{background:#080706;color:rgba(255,255,255,.6);padding:70px 0 40px;text-align:center;font-size:13px}
-.lp-footer img{height:84px;width:auto;margin-bottom:26px}
-.lp-fl{display:flex;gap:34px;justify-content:center;flex-wrap:wrap;margin-bottom:28px;letter-spacing:.05em}
-.lp-fl a{color:inherit;text-decoration:none}.lp-fl a:hover{color:var(--gold-light)}
+.lp-footer img{height:auto;width:150px;margin-bottom:22px}
+.lp-fl{max-width:360px;margin:0 auto 18px;border-top:1px solid rgba(255,255,255,.1);font-size:12.5px}
+.lp-fl>div{display:flex;justify-content:center;flex-wrap:wrap;padding:0}
+.lp-fl>div+div{border-top:1px solid rgba(255,255,255,.06)}
+.lp-fl a{color:rgba(255,255,255,.84);text-decoration:none;padding:6px 0}.lp-fl a:hover{color:var(--gold-light)}
+.lp-fl a+a:before{content:"·";color:var(--gold-light);margin:0 7px}
 .lp-disc{max-width:640px;margin:0 auto 26px;font-size:11.5px;line-height:1.7;color:rgba(255,255,255,.4)}
 .lp-copy{font-size:11.5px;color:rgba(255,255,255,.38)}
 
@@ -346,3 +349,6 @@ body{font-family:var(--font-body);background:var(--cream);color:var(--ink);min-h
 
 /* While the sign-in sheet is open nothing else may sit on top of it or cover its legal text */
 .lp-auth-open .lp-sticky{display:none!important}
+
+/* Room at the very bottom so the pinned "Create account" bar never sits on top of the last lines (phones and tablets). */
+@media (max-width:1020px){ .lp-footer{padding-bottom:110px} }

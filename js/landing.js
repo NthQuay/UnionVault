@@ -64,7 +64,16 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_lpCloseAuth
   function sync(){
     var y = wrap.scrollTop;
     nav.classList.toggle('solid', y > 60);
-    if(st) st.classList.toggle('show', y > wrap.clientHeight * 0.7);
+    if(st){
+      // Show the "Create account" bar once past the first screen, but not while the pricing cards or the closing
+      // call-to-action are on screen: they have their own buttons and the bar would cover their text.
+      var bottom=y+wrap.clientHeight, over=false;
+      ['pricing','contact'].forEach(function(id){
+        var sec=document.getElementById(id);
+        if(sec && bottom>sec.offsetTop && y<sec.offsetTop+sec.offsetHeight) over=true;
+      });
+      st.classList.toggle('show', y > wrap.clientHeight * 0.7 && !over);
+    }
   }
   wrap.addEventListener('scroll', sync, {passive:true});
   sync();
