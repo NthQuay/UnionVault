@@ -428,6 +428,9 @@ function _rsvpPageHeadCss(){
    // The page is built from the couple's full website, whose own stylesheet has a global h1{text-align:<names alignment>}.
    // An element rule beats the centring inherited from .rh-cls/.rh-mod, so pin the title (and its two lines) centred here.
    +`#uv-rsvp-head .rh-cls .rh-title,#uv-rsvp-head .rh-mod .rh-title,#uv-rsvp-head .rh-title-names,#uv-rsvp-head .rh-title-word{text-align:center}`
+   // The same website stylesheet can also set text-transform / letter-spacing on every h1 (the website's "names" style).
+   // Modern sets its own (capitals + spacing, below); Classic is meant to be plain, so pin it the same way.
+   +`#uv-rsvp-head .rh-cls .rh-title{text-transform:none;letter-spacing:normal}`
    +`#uv-rsvp-head .rh-mod .rh-title{text-transform:uppercase;letter-spacing:.08em;font-size:clamp(24px,6.4vw,34px)}`
    +`#uv-rsvp-head .rh-orn{width:46px;height:1px;background:${ac};margin:16px auto}`
    +`#uv-rsvp-head .rh-when{font-size:14px;letter-spacing:.04em;color:${ink}}`
