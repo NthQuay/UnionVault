@@ -917,7 +917,7 @@ function _showVendorError(type){
 
   const _hashSlug=window.location.hash.slice(1);
   // Reserved landing-page anchors that must never be treated as wedding site slugs
-  const _lpAnchors=new Set(['auth','faq','contact','signup','login','register','pricing','features','hero','about','library','terms','demo','top']);
+  const _lpAnchors=new Set(['auth','faq','contact','signup','login','register','pricing','features','hero','about','library','terms','demo','top','home','story']);
   if(_hashSlug && !_lpAnchors.has(_hashSlug) && /^[a-z0-9][a-z0-9-]{0,59}$/.test(_hashSlug)){
     // Hash matches a wedding site slug — render the public wedding website
     document.body.style.visibility='hidden';

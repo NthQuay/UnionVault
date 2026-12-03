@@ -32,9 +32,12 @@ function _lpOpenAuth(mode){
   if(btn) switchTab(btn, mode === 'up' ? 'create' : 'sign-in');
   var nav = document.getElementById('lp-nav'); if(nav) nav.classList.remove('open');
   var focusId = mode === 'up' ? 'auth-up-email' : 'auth-in-email';
-  if(window.innerWidth <= 1020){
+  // On Home at desktop width the card sits beside the headline. Everywhere else (other pages, tablet, phone) it opens as a card over the page.
+  var _onHome = !window._lpCurPage || window._lpCurPage() === 'home';
+  if(window.innerWidth <= 1020 || !_onHome){
     var w = document.getElementById('lp-authwrap');
     if(w){
+      w.classList.toggle('lp-modal', window.innerWidth > 1020 || !!w.getAttribute('data-modal'));
       // The hero builds its own stacking context, which would keep the sheet underneath the
       // fixed nav and the "Create account" bar. Lift it to the scroll root while it is open.
       if(!window._lpAuthHome) window._lpAuthHome = w.parentNode;
@@ -50,7 +53,7 @@ function _lpOpenAuth(mode){
 function _lpCloseAuth(){
   var w = document.getElementById('lp-authwrap');
   if(w){
-    w.classList.remove('open');
+    w.classList.remove('open'); if(!w.getAttribute('data-modal')) w.classList.remove('lp-modal');
     if(window._lpAuthHome && w.parentNode !== window._lpAuthHome) window._lpAuthHome.appendChild(w);
   }
   var root = document.getElementById('lp-wrap'); if(root) root.classList.remove('lp-auth-open');
@@ -68,9 +71,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_lpCloseAuth
       // Show the "Create account" bar once past the first screen, but not while the pricing cards or the closing
       // call-to-action are on screen: they have their own buttons and the bar would cover their text.
       var bottom=y+wrap.clientHeight, over=false;
-      ['pricing','contact'].forEach(function(id){
-        var sec=document.getElementById(id);
-        if(sec && bottom>sec.offsetTop && y<sec.offsetTop+sec.offsetHeight) over=true;
+      wrap.querySelectorAll('#pricing,#contact,.lp-teaser,.lp-closing').forEach(function(sec){
+        if(sec.offsetHeight && bottom>sec.offsetTop && y<sec.offsetTop+sec.offsetHeight) over=true;
       });
       st.classList.toggle('show', y > wrap.clientHeight * 0.7 && !over);
     }
@@ -297,3 +299,44 @@ document.addEventListener('keydown', function(e){
   else resize();
 })();
 
+
+
+// ── Pages: Home (/), Features (/features/), Pricing (/pricing/), Contact (/contact/) ────────────────────
+// Each page is its own URL (so Google can index it); /features/, /pricing/ and /contact/ are generated from index.html
+// by scripts/build-landing-pages.py. The page on screen is whichever .lp-page is in the document.
+(function(){
+  var wrap = document.getElementById('lp-wrap'); if(!wrap) return;
+  var pg = wrap.querySelector('.lp-page'); var cur = pg ? pg.getAttribute('data-page') : 'home';
+  window._lpCurPage = function(){ return cur; };
+  var URLS = {home:'/', features:'/features/', pricing:'/pricing/', contact:'/contact/'};
+  // old single-page links (/#pricing, /#faq, /#demo ...) go to the page that now owns that section
+  var OLD = {features:'features', story:'features', demo:'features', pricing:'pricing', faq:'pricing', contact:'contact'};
+  function mark(key){
+    var curKey = key === 'faq' ? 'faq' : (cur === 'home' ? 'top' : cur);
+    document.querySelectorAll('#lp-nav [data-lp]').forEach(function(a){ a.classList.toggle('cur', a.getAttribute('data-lp') === curKey); });
+  }
+  function fromHash(){
+    var key = location.hash.slice(1);
+    if(OLD[key] && OLD[key] !== cur && !document.documentElement.hasAttribute('data-uv-auth')){ location.replace(URLS[OLD[key]] + (key === 'faq' || key === 'demo' ? '#' + key : '')); return; }
+    mark(key);
+    var target = (key === 'demo' || key === 'faq') ? document.getElementById(key) : null;
+    if(target){
+      wrap.scrollTo({top: Math.max(0, target.getBoundingClientRect().top - wrap.getBoundingClientRect().top + wrap.scrollTop - 74), behavior:'instant'});
+    } else if(key === 'top' || key === ''){
+      wrap.scrollTo({top:0, behavior:'instant'});
+    }
+    wrap.dispatchEvent(new Event('scroll'));
+  }
+  window.addEventListener('hashchange', fromHash);
+  // opening /pricing/#faq: the browser's own jump to the anchor runs after load, so settle the position once more
+  window.addEventListener('load', function(){ if(location.hash) setTimeout(fromHash, 80); });
+  // "$X" on the Home pricing teaser comes from the same plan list as the Pricing page
+  function teaserPrice(){
+    var el = document.getElementById('lp-teaser-price');
+    if(!el || typeof _UV_PLANS === 'undefined' || typeof _uvFormatMoney !== 'function') return;
+    var pl = _UV_PLANS.filter(function(x){ return x.months === 12; })[0];
+    if(pl && pl.monthly) el.textContent = _uvFormatMoney(pl.monthly).replace('$','');
+  }
+  document.addEventListener('DOMContentLoaded', teaserPrice); teaserPrice();
+  fromHash();
+})();

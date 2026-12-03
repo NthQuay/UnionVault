@@ -1,0 +1,118 @@
+<!-- ══ PAGE: PRICING ══ -->
+<div class="lp-page" data-page="pricing">
+<header class="lp-phero">
+  <div class="lp-phero-bg"></div>
+  <div class="lp-in lp-center">
+    <div class="lp-eyebrow" style="color:var(--gold-light);justify-content:center">Pricing</div>
+    <h1>Simple, <em>transparent</em> pricing.</h1>
+    <p>Start free and upgrade when you're ready. No hidden fees, no surprises.</p>
+  </div>
+</header>
+
+<!-- ══ PRICING ══ -->
+<section class="lp-sec" id="pricing">
+  <div class="lp-in">
+    <div class="pricing-grid">
+      <div class="price-card">
+        <div class="price-name">Free Tier</div>
+        <div class="price-tagline">Start planning with no time limit</div>
+        <div class="price-amount"><span>$</span>0</div>
+        <div class="price-cycle">forever</div>
+        <div class="price-divider"></div>
+        <div class="price-features">
+          <div class="price-feat"><span class="price-check">✓</span> Dashboard</div>
+          <div class="price-feat"><span class="price-check">✓</span> Up to 80 guests</div>
+          <div class="price-feat"><span class="price-check">✓</span> Basic budget</div>
+          <div class="price-feat"><span class="price-check">✓</span> Vendor management</div>
+          <div class="price-feat"><span class="price-check">✓</span> Day-of timeline</div>
+          <div class="price-feat"><span class="price-check">✓</span> Wedding checklist</div>
+          <div class="price-feat"><span class="price-check">✓</span> Wedding website &amp; RSVP</div>
+          <div class="price-feat"><span class="price-check">✓</span> Cloud sync &amp; backup</div>
+          <div class="price-feat price-muted"><span style="color:var(--muted)">–</span> No password protection for RSVP or website</div>
+          <div class="price-feat price-muted"><span style="color:var(--muted)">–</span> No dietary/meal tracking</div>
+          <div class="price-feat price-muted"><span style="color:var(--muted)">–</span> No print or export</div>
+          <div class="price-feat price-muted"><span style="color:var(--muted)">–</span> Union Vault branding on guest communications</div>
+        </div>
+        <button class="btn-outline" onclick="_lpOpenAuth('up')">Start planning free</button>
+        <a href="/uses/free-vs-full-access/" class="learn-more">Learn more &rarr;</a>
+      </div>
+      <div class="price-card featured">
+        <div class="price-badge">Most popular</div>
+        <div class="price-name">Full Access</div>
+        <div class="price-tagline">Everything you need, for your whole journey</div>
+        <div class="price-amount" id="price-display"><span class="price-currency">$</span><span id="price-value">—</span></div>
+        <div class="price-cycle" id="price-cycle-label">per month</div>
+        <div class="price-duration-pills" id="price-pills">
+          <button class="price-pill active" data-months="1" onclick="_uvSelectPricePill(this)">1 mo</button>
+          <button class="price-pill" data-months="3" onclick="_uvSelectPricePill(this)">3 mo <small>save 20%</small></button>
+          <button class="price-pill" data-months="6" onclick="_uvSelectPricePill(this)">6 mo <small>save 30%</small></button>
+          <button class="price-pill" data-months="12" onclick="_uvSelectPricePill(this)">12 mo <small>save ~50%</small></button>
+        </div>
+        <div class="price-divider"></div>
+        <div class="price-features">
+          <div class="price-feat"><span class="price-check">✓</span> Everything in Free Tier</div>
+          <div class="price-feat"><span class="price-check">✓</span> Password-protect your RSVP &amp; website</div>
+          <div class="price-feat"><span class="price-check">✓</span> Unlimited guests</div>
+          <div class="price-feat"><span class="price-check">✓</span> Full budget</div>
+          <div class="price-feat"><span class="price-check">✓</span> Multi-event planning</div>
+          <div class="price-feat"><span class="price-check">✓</span> Organise seating &amp; floorplan</div>
+          <div class="price-feat"><span class="price-check">✓</span> Calendar, vision board &amp; inspiration</div>
+          <div class="price-feat"><span class="price-check">✓</span> Wishing well &amp; gift registry</div>
+          <div class="price-feat"><span class="price-check">✓</span> Create multiple timelines &amp; master view</div>
+          <div class="price-feat"><span class="price-check">✓</span> Print &amp; export everything</div>
+          <div class="price-feat"><span class="price-check">✓</span> Clean guest communications</div>
+          <div class="price-feat"><span class="price-check">✓</span> Remove "Made with Union Vault" badge</div>
+          <div class="price-feat"><span class="price-check">✓</span> Priority support</div>
+        </div>
+        <button class="btn-gold" id="pricing-cta" onclick="_uvPricingCTA()">Start 14-day free trial</button>
+        <div class="price-trial-note">14-day free trial · cancel anytime</div>
+        <a href="/uses/free-vs-full-access/" class="learn-more">Learn more &rarr;</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ FAQ ══ -->
+<section class="lp-sec" id="faq">
+  <div class="lp-in lp-faqwrap">
+    <div>
+      <div class="section-eyebrow">FAQ</div>
+      <div class="section-title">Questions? <em>We've got answers.</em></div>
+      <div class="section-body">Can't find what you're after? Send us a message below — we'd love to help.</div>
+      <a href="/contact/" class="lp-btn lp-btn-line" style="margin-top:26px">Contact us</a>
+    </div>
+    <div class="faq-list">
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">Is there an app I can install?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+        <div class="faq-a">Yes — Union Vault installs directly to your home screen on iPhone, Android, and desktop without going through an app store. Tap <strong>Share → Add to Home Screen</strong> on iOS, or <strong>Install App</strong> in Chrome. Once installed it works offline and loads instantly.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">Can my partner access the planner too?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+        <div class="faq-a">Yes. Any device signed in to your account can access and edit your planner. Shared access between multiple accounts is on our roadmap.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">Is my data safe?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+        <div class="faq-a">Your data is stored securely in the cloud and is only accessible to you. We never share or sell your personal information.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">How does the free trial work?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+        <div class="faq-a">Creating an account is free, and you can use the free tier with core features for as long as you like. When you subscribe to Full Access, your first 14 days are a free trial &mdash; you won&rsquo;t be charged until it ends, and you can cancel anytime before then. Your data is never deleted, whatever you choose.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">Can I use it on my phone?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+        <div class="faq-a">Absolutely. Union Vault is fully responsive and works on iPhone, Android, tablet, and desktop. Save it to your home screen for the best experience. That said, a couple of features — the website builder and floorplan builder — are easier to navigate on a larger screen, so we recommend using a desktop or laptop for those.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="lp-closing">
+  <div class="lp-final-bg"></div>
+  <div class="lp-in lp-center">
+    <div class="section-eyebrow" style="color:var(--gold-light)">Your planner awaits</div>
+    <div class="section-title">Begin your <em>forever</em>,<br>beautifully organised.</div>
+    <div class="section-body">Free to start, no card required. Hosted &amp; secured in Australia.</div>
+    <div class="lp-cta-row" style="justify-content:center"><a href="#auth" class="lp-btn lp-btn-gold" onclick="_lpOpenAuth('up');return false">Create free account</a><a href="#auth" class="lp-btn lp-btn-ghost" onclick="_lpOpenAuth('in');return false">Sign in</a></div>
+  </div>
+</section>
+</div>

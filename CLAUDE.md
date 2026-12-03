@@ -27,8 +27,9 @@ Read the latest `docs/sessions/HANDOFF_SESSION*.md` and `docs/CLAUDE_CODE_CONTEX
 
 ## Repo layout
 
-- Root: only what the live site / Supabase needs (`index.html`, `app.html`, `maintenance.html`, `sw.js`, `robots.txt`, `sitemap.xml`, `manifest.webmanifest`, `CNAME`, `.nojekyll`, `og-image.png`, `assets/`, `css/`, `js/`, `icons/`, `logos/`, `supabase/`). Keep it that way.
+- Root: only what the live site / Supabase needs (`index.html`, `features/`, `pricing/`, `contact/` (generated, see below), `app.html`, `maintenance.html`, `sw.js`, `robots.txt`, `sitemap.xml`, `manifest.webmanifest`, `CNAME`, `.nojekyll`, `og-image.png`, `assets/`, `css/`, `js/`, `icons/`, `logos/`, `supabase/`). Keep it that way.
 - `uses/` — SEO landing pages (one per feature keyword, e.g. `uses/wedding-wishing-well-tracker/index.html`). Hub at `uses/index.html`. Pure HTML + CSS, no JS, not in sw.js SHELL cache.
 - `docs/` — reference docs (`CLAUDE_CODE_CONTEXT.md`, changelog, decisions).
 - `docs/sessions/` — per-session handoffs and new-session prompts. New handoffs go here, not at the root.
 - `scripts/` — helper scripts.
+- `scripts/landing-pages/` + `scripts/build-landing-pages.py` — the landing site has four URLs: `/` (Home, lives in `index.html`), `/features/`, `/pricing/`, `/contact/`. The last three are **generated** full copies of `index.html` showing one page each. Edit Home in `index.html` or a page in `scripts/landing-pages/<name>.html`, then run `python3 scripts/build-landing-pages.py` and commit the regenerated folders. Never hand-edit `features/`, `pricing/` or `contact/`.
