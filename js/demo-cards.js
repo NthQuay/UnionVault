@@ -394,9 +394,9 @@
     const sp = document.getElementById('demoSeatCard');
     if(!rc || !dcFrame || !sp) return;
     const cards = [
-      {outer: rc.closest('.dcard-demo'), ctrl: initRsvpCard(rc)},
-      {outer: dcFrame.closest('.dcard-demo'), ctrl: initDashCard(dcFrame)},
-      {outer: sp.closest('.dcard-demo'), ctrl: initSeatCard(sp)},
+      {outer: rc.closest('.lp-ph'), ctrl: initRsvpCard(rc)},
+      {outer: dcFrame.closest('.lp-ph'), ctrl: initDashCard(dcFrame)},
+      {outer: sp.closest('.lp-ph'), ctrl: initSeatCard(sp)},
     ];
     cards.forEach(runCard);
   });

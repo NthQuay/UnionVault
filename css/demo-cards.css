@@ -7,25 +7,11 @@
    (matching the actual RSVP modal and dashboard), while the surrounding
    section chrome uses the landing page's own tokens so it sits naturally
    among #features/#pricing. */
-#demo{background:var(--cream-mid);border-bottom:1px solid var(--border)}
-.dcard-row{ display:flex; flex-direction:column; gap:64px; max-width:1040px; margin:48px auto 0 }
-/* Zigzag: photo with the live demo floating over it, text beside it; every other row flips sides */
-.dcard-row .dcard-demo{ display:grid; grid-template-columns:1.15fr 1fr; gap:56px; align-items:center; text-align:left }
-.dcard-row .dcard-demo.rev .dcard-ph{ order:2 }
-.dcard-ph{ position:relative; border-radius:26px; overflow:hidden; min-height:600px; box-shadow:0 30px 60px -30px rgba(0,0,0,.4); background:#d8cdbb }
-.dcard-ph > img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
-.dcard-ph .dcard-frame{ position:absolute; inset:0; padding:28px 16px }
-.dcard-t{ text-align:left }
-.dcard-t .dcard-caption{ text-align:left; font-size:clamp(26px,3vw,36px); line-height:1.15; margin:0 0 12px }
-.dcard-t .dcard-caption-sub{ font-size:16px; max-width:36ch; margin:0; text-align:left }
-@media(max-width:860px){ .dcard-row{ gap:44px; max-width:520px } .dcard-row .dcard-demo{ grid-template-columns:1fr; gap:22px } .dcard-row .dcard-demo.rev .dcard-ph{ order:0 } }
-.dcard-demo{ text-align:center; transition:opacity .5s ease, filter .5s ease }
-.dcard-demo.resting{ opacity:.46; filter:saturate(.7) }
-.dcard-caption{
-  font-family:var(--font-display); font-size:20px; font-weight:400; color:var(--ink);
-  margin:18px 0 6px;
-}
-.dcard-caption-sub{ font-size:12.5px; color:var(--muted); line-height:1.5; max-width:30ch; margin:0 auto }
+/* Live demo cards float over the photos (Features page): each .dcard-frame fills its .lp-ph photo */
+.lp-ph .dcard-frame{ position:absolute; inset:0; padding:28px 16px; z-index:3 }
+.lp-ph:has(.dcard-frame){ aspect-ratio:auto; min-height:600px }
+.lp-ph:has(.dcard-frame) > img{ position:absolute; inset:0; width:100%; height:100% }
+.lp-demo-head{ margin-bottom:56px }
 
 :root{
   --dc-green:#4A7C59; --dc-red:#C0392B; --dc-purple:#9A4F95; --dc-card:#FFFFFF; --dc-border:#E7DECE; --dc-ink:#3A352F; --dc-muted:#8A7F6E;

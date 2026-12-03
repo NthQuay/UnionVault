@@ -354,39 +354,16 @@ src="https://www.facebook.com/tr?id=REPLACE_WITH_META_PIXEL_ID&ev=PageView&noscr
   </div>
 </header>
 
-<!-- ══ STORIES ══ -->
+<!-- ══ SEE IT IN ACTION — live demo cards over photos, all looping together (see css/demo-cards.css) ══ -->
 <section class="lp-sec lp-story">
   <div class="lp-in">
-    <div class="lp-split">
-      <div class="lp-ph"><img src="/assets/landing/story-rsvp.jpg" alt="" loading="lazy"><div class="lp-tagc"><span class="lp-dot"><svg class="lp-i" style="width:16px;height:16px"><use href="#lp-check"/></svg></span><span><b>Henry Young is attending</b><small>Just now · The Young Family</small></span></div><div class="lp-sum" aria-hidden="true"><div class="lp-sum-k">RESPONSE SUMMARY</div><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" class="lp-ring-bg"/><circle cx="50" cy="50" r="34" class="lp-ring" pathLength="213"/><circle cx="50" cy="50" r="34" class="lp-ring lp-ring2" pathLength="213"/><text class="lp-sum-n" x="50" y="53" text-anchor="middle">64%</text><text class="lp-sum-m" x="50" y="62" text-anchor="middle">responded</text></svg><div class="lp-sr"><i style="background:#4a7c59"></i><span>Attending</span><em>56%</em><b>63</b></div><div class="lp-sr"><i style="background:#c0392b"></i><span>Declined</span><em>8%</em><b>9</b></div><div class="lp-sr"><i style="background:#e8dfd0"></i><span>Awaiting</span><em>36%</em><b>40</b></div></div></div>
-      <div>
-        <div class="section-eyebrow">Guests &amp; RSVP</div>
-        <div class="section-title">Know who's coming, <em>the moment they say yes.</em></div>
-        <div class="section-body">A beautiful RSVP page for your guests, and a live view for you — every response lands on your dashboard the moment it's sent.</div>
-      </div>
-    </div>
-    <div class="lp-split rev">
-      <div class="lp-ph"><img src="/assets/landing/story-plan.jpg" alt="" loading="lazy"></div>
-      <div>
-        <div class="section-eyebrow">Plan &amp; organise</div>
-        <div class="section-title">Seating, budget &amp; vendors, <em>beautifully sorted.</em></div>
-        <div class="section-body">Drag guests onto tables, keep every dollar accounted for and keep vendors, timelines and checklists together.</div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ══ SEE IT IN ACTION — live demo cards, not recordings (see css/demo-cards.css) ══ -->
-<section class="lp-sec" id="demo">
-  <div class="lp-in">
-    <div class="lp-center">
+    <div class="lp-center lp-demo-head" id="demo">
       <div class="section-eyebrow">See it in action</div>
       <div class="section-title">Watch it work, <em>end to end</em></div>
       <div class="section-body">A guest RSVPs in under a minute. You find out the moment it lands — and if two of them end up at the same table, you'll know before they do.</div>
     </div>
-    <div class="dcard-row">
-      <div class="dcard-demo">
-        <div class="dcard-ph"><img src="/assets/landing/loop-rsvp.jpg" alt="" loading="lazy">
+    <div class="lp-split rev">
+      <div class="lp-ph"><img src="/assets/landing/loop-rsvp.jpg" alt="" loading="lazy">
         <div class="dcard-frame">
           <div class="rc-card" id="demoRsvpCard">
             <div class="rc-head">
@@ -480,11 +457,15 @@ src="https://www.facebook.com/tr?id=REPLACE_WITH_META_PIXEL_ID&ev=PageView&noscr
             </div>
           </div>
         </div>
-        </div>
-        <div class="dcard-t"><div class="dcard-caption">A guest RSVPs</div><p class="dcard-caption-sub">Find your name, mark who's attending, done in under a minute.</p></div>
       </div>
-      <div class="dcard-demo rev">
-        <div class="dcard-ph"><img src="/assets/landing/loop-dash.jpg" alt="" loading="lazy">
+      <div>
+        <div class="section-eyebrow">Guests &amp; RSVP</div>
+        <div class="section-title">Guests reply, <em style="white-space:nowrap">in under a minute.</em></div>
+        <div class="section-body">A beautiful RSVP page for your guests. Find your name, mark who's attending, done.</div>
+      </div>
+    </div>
+    <div class="lp-split">
+      <div class="lp-ph"><img src="/assets/landing/story-rsvp.jpg" alt="" loading="lazy">
         <div class="dcard-frame" id="demoDashFrame">
           <div class="dc-card" id="demoDashCard">
             <div class="dc-head">
@@ -530,11 +511,15 @@ src="https://www.facebook.com/tr?id=REPLACE_WITH_META_PIXEL_ID&ev=PageView&noscr
             </div>
           </div>
         </div>
-        </div>
-        <div class="dcard-t"><div class="dcard-caption">You find out instantly</div><p class="dcard-caption-sub">Every response lands on your dashboard the moment it's sent.</p></div>
       </div>
-      <div class="dcard-demo">
-        <div class="dcard-ph"><img src="/assets/landing/loop-seat.jpg" alt="" loading="lazy">
+      <div>
+        <div class="section-eyebrow">Guests &amp; RSVP</div>
+        <div class="section-title">Know who's coming, <em>the moment they say yes.</em></div>
+        <div class="section-body">Every response lands on your dashboard the moment it's sent.</div>
+      </div>
+    </div>
+    <div class="lp-split rev">
+      <div class="lp-ph"><img src="/assets/landing/story-plan.jpg" alt="" loading="lazy">
         <div class="dcard-frame">
           <div class="sp-card" id="demoSeatCard">
             <div class="dc-head">
@@ -630,8 +615,11 @@ src="https://www.facebook.com/tr?id=REPLACE_WITH_META_PIXEL_ID&ev=PageView&noscr
             <div class="sp-drag-ghost" id="spDragGhost">EK</div>
           </div>
         </div>
-        </div>
-        <div class="dcard-t"><div class="dcard-caption">Catches a clash the moment it happens</div><p class="dcard-caption-sub">Drop a guest next to someone they're flagged against — or pull a couple apart — and it's caught on the spot.</p></div>
+      </div>
+      <div>
+        <div class="section-eyebrow">Plan &amp; organise</div>
+        <div class="section-title">Seating, budget &amp; vendors, <em>beautifully sorted.</em></div>
+        <div class="section-body">Drag guests onto tables and you'll know about a clash the moment it happens. Keep every dollar accounted for and vendors, timelines and checklists together.</div>
       </div>
     </div>
   </div>
