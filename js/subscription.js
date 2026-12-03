@@ -7,7 +7,7 @@ let _uvTier = 'free';
 let _uvTrialDaysLeft = 0;
 let _uvSubLoaded = false;
 let _uvSubDetails = null;
-let _uvSelectedSettingsMonths = 1;
+let _uvSelectedSettingsMonths = 12;
 
 // ── Feature map ─────────────────────────────────────────────────────────────
 const _UV_PAID_PAGES = new Set(['seating','calendar','events','inspo','visionboard','wishingwell']);
