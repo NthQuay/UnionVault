@@ -424,5 +424,8 @@ body{font-family:var(--font-body);background:var(--cream);color:var(--ink);min-h
 #welcome-overlay #pricing .pricing-grid{margin-top:0}
 @media (max-width:640px){#welcome-overlay #pricing{padding-top:44px}}
 
-/* Keep Sign in + Start free in the bar on narrow screens (Sign in drops to the menu on very small phones) */
-@media (max-width:460px){.lp-nav-r .lp-signin{display:none}.lp-nav-r{gap:8px}.lp-nav-r .lp-btn{padding:8px 13px}}
+/* Narrow screens: Sign in + Start free stay in the bar; on very small phones one gold "Sign in" button (Create free account is in the hero and menu) */
+.lp-nav-r .lp-tiny{display:none}
+@media (max-width:460px){.lp-nav-r .lp-signin,.lp-nav-r .lp-wide{display:none}.lp-nav-r .lp-tiny{display:inline-flex}.lp-nav-r{gap:8px}.lp-nav-r .lp-btn{padding:8px 16px}}
+/* No scrollbar strip down the side of the landing page on touch screens */
+@media (max-width:1020px){.lp-wrap{scrollbar-width:none}.lp-wrap::-webkit-scrollbar{display:none}}
