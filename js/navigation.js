@@ -46,6 +46,7 @@ function navigate(page){
   // drag state on every navigation so nothing lingers across pages.
   if(typeof _floorClearStrayGhosts==='function') _floorClearStrayGhosts();
   document.querySelectorAll('.nav-item button').forEach(b=>b.classList.remove('active'));
+  if(_currentPage==='vault' && page!=='vault' && typeof _vaultLeave==='function') _vaultLeave();
   _currentPage=page;
   const nb=document.getElementById('nav-'+page);
   if(nb)nb.classList.add('active');
@@ -58,10 +59,10 @@ function navigate(page){
   }
   const titles={dashboard:'Dashboard',details:'Event Details',timeline:'Timelines',guests:'Guest List','rsvp-mgr':'RSVP & Invites',
     checklist:'Checklist',calendar:'Calendar',budget:'Budget',vendors:'Vendors',seating:'Seating Plan',inspo:'Inspiration',
-    visionboard:'Vision Board',wishingwell:'Wishing Well',invitation:'RSVP & Invites',settings:'Settings',events:'Events',website:'Website',comms:'Communications',tips:'Wedding Tips Library'};
+    visionboard:'Vision Board',wishingwell:'Wishing Well',invitation:'RSVP & Invites',settings:'Settings',events:'Events',website:'Website',vault:'Vault',comms:'Communications',tips:'Wedding Tips Library'};
   const eyebrows={dashboard:'Overview',details:'Your Event',timeline:'Schedule',guests:'Guests','rsvp-mgr':'Guests',
     checklist:'Planning',calendar:'Planning',budget:'Finances',vendors:'Suppliers',seating:'Layout',inspo:'Create',
-    visionboard:'Aesthetic',wishingwell:'Gifts',invitation:'Guests',settings:'Preferences',events:'Celebrations',website:'Guests',comms:'Templates',tips:'Guides'};
+    visionboard:'Aesthetic',wishingwell:'Gifts',invitation:'Guests',settings:'Preferences',events:'Celebrations',website:'Guests',vault:'Private',comms:'Templates',tips:'Guides'};
   document.getElementById('topbar-title').textContent=titles[page]||page;
   const eb=document.getElementById('topbar-eyebrow');
   if(eb) eb.textContent=eyebrows[page]||'';
@@ -88,6 +89,7 @@ function navigate(page){
   else if(page==='visionboard') renderVisionboard(c,actions);
   else if(page==='wishingwell') renderWishingWell(c,actions);
   else if(page==='website') renderWebsite(c,actions);
+  else if(page==='vault') renderVault(c,actions);
   else if(page==='invitation') renderInvitation(c,actions);
   else if(page==='settings') renderSettings(c,actions);
   else if(page==='comms') renderComms(c,actions);

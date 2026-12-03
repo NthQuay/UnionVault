@@ -268,7 +268,8 @@ body{font-family:var(--font-body);background:var(--cream);color:var(--ink);min-h
 
 @media (max-width:1020px){
   .lp-sec{padding:84px 0}
-  .lp-links,.lp-nav-r .lp-btn,.lp-nav-r .lp-signin{display:none}
+  .lp-links{display:none}
+  .lp-nav-r{gap:14px}.lp-nav-r .lp-btn{padding:9px 16px;font-size:12.5px}
   .lp-burger{display:block}
   .lp-menu{position:absolute;top:76px;left:0;right:0;background:var(--cream);color:var(--ink);padding:10px 24px 24px;border-bottom:1px solid var(--border)}
   .lp-nav.open .lp-menu{display:block}
@@ -422,3 +423,6 @@ body{font-family:var(--font-body);background:var(--cream);color:var(--ink);min-h
 #welcome-overlay #pricing{padding-top:72px}
 #welcome-overlay #pricing .pricing-grid{margin-top:0}
 @media (max-width:640px){#welcome-overlay #pricing{padding-top:44px}}
+
+/* Keep Sign in + Start free in the bar on narrow screens (Sign in drops to the menu on very small phones) */
+@media (max-width:460px){.lp-nav-r .lp-signin{display:none}.lp-nav-r{gap:8px}.lp-nav-r .lp-btn{padding:8px 13px}}

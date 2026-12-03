@@ -633,10 +633,11 @@ function renderDashboard(c, actions){
     </div>`
   };
 
-  let order = STATE.dashWidgetOrder && STATE.dashWidgetOrder.length ? [...STATE.dashWidgetOrder] : ['kpis','progress','rsvp','budget','budgetGlance','pinned','vendorlookup','visionboard','wishingwell'];
+  let order = STATE.dashWidgetOrder && STATE.dashWidgetOrder.length ? [...STATE.dashWidgetOrder] : ['kpis','progress','rsvp','budget','budgetGlance','pinned','vendorlookup','visionboard','wishingwell','vault'];
   // Migration: ensure visionboard is in the order (old saved data won't have it)
   if(!order.includes('visionboard')) order.push('visionboard');
   if(!order.includes('wishingwell')) order.push('wishingwell');
+  if(!order.includes('vault')) order.push('vault');
   // Migration: insert the new Budget-at-a-glance widget after the budget widget
   // for existing users whose saved order predates it.
   if(!order.includes('budgetGlance')){
@@ -671,6 +672,9 @@ function renderDashboard(c, actions){
   // Add wishing well widget (full width, solo)
   if(!order.includes('wishingwell')) order.push('wishingwell');
   W.wishingwell = ()=> STATE.settings.showWishingWellOnDash ? `<div id="db-w-wishingwell" class="db-widget" style="cursor:pointer" onclick="navigate('wishingwell')" title="Go to Wishing Well">${buildDashWishingWellHtml()}</div>` : null;
+
+  // Vault tile (full width, solo): word counts only, never the vows
+  W.vault = ()=> typeof _vaultDashHtml==='function' ? _vaultDashHtml() : null;
 
   // Vendor Look Up — category coverage. Reads STATE.vendors and shows which key
   // categories are filled and which are still open, with a direct route into the
@@ -755,7 +759,7 @@ function renderDashboard(c, actions){
   }
 
   const hidden = STATE.dashHiddenWidgets || [];
-  const widgetLabels = {kpis:'Stats',progress:'Planning Progress',rsvp:'RSVP Summary',budget:'Budget',budgetGlance:'Budget at a Glance',pinned:'Pinned / Event',vendorlookup:'Vendors',visionboard:'Vision Board'};
+  const widgetLabels = {kpis:'Stats',progress:'Planning Progress',rsvp:'RSVP Summary',budget:'Budget',budgetGlance:'Budget at a Glance',pinned:'Pinned / Event',vendorlookup:'Vendors',visionboard:'Vision Board',wishingwell:'Wishing Well',vault:'Vault'};
 
   function wrapWidget(id, html){
     if(!dashEditMode) return html;
@@ -809,7 +813,7 @@ function renderDashboard(c, actions){
     try{ return fn.apply(this,arguments); }
     catch(e){ console.error('Dashboard widget "'+k+'" failed:',e); return `<div class="db-widget" style="padding:14px 16px;border:1px dashed var(--border);border-radius:12px;font-size:12px;color:var(--muted)">This section could not be shown (${String(k)}: ${String(e&&e.message||e).replace(/[<>&]/g,'')}).</div>`; }
   }; });
-  const soloWidgets = ['kpis','visionboard','wishingwell'];
+  const soloWidgets = ['kpis','visionboard','wishingwell','vault'];
   let widgetsHtml = '';
 
   // Build the live render rows from STATE.dashLayout, filtering to renderable widgets.
@@ -1044,7 +1048,7 @@ function dashDrop(e, targetId){
 
 // ── Free 2-column layout model ──────────────────────────────────────────────
 // Keep STATE.dashLayout (rows of 1–2 ids) in sync with the flat STATE.dashWidgetOrder.
-const _dashSolo = ['kpis','visionboard','wishingwell'];
+const _dashSolo = ['kpis','visionboard','wishingwell','vault'];
 function _dashSyncLayout(order){
   // Validate any existing layout against the current order; rebuild if missing/stale.
   let layout = STATE.dashLayout;
