@@ -374,20 +374,17 @@
     return {reset, playOnce};
   }
 
-  // ── Spotlight orchestrator ──
-  // All three cards used to run their own infinite loop independently, so on
-  // a desktop screen (all three in view, not scrolled past one at a time like
-  // on a phone) three unrelated things were always moving at once. This runs
-  // exactly one of them at a time; the other two sit dimmed on their reset
-  // frame and wait their turn.
-  async function runSpotlight(cards){
+  // Each card loops on its own, only while on screen (a hidden page does no work).
+  async function runCard(c){
+    let visible = false;
+    if(typeof IntersectionObserver !== 'undefined'){
+      new IntersectionObserver(es => { visible = es[es.length-1].isIntersecting; }, {threshold:.25}).observe(c.outer);
+    } else visible = true;
     while(true){
-      for(const c of cards){
-        cards.forEach(o => o.outer.classList.toggle('resting', o !== c));
-        await c.ctrl.playOnce();
-        c.ctrl.reset();
-        await sleep(400);
-      }
+      while(!visible || document.hidden || !c.outer.offsetHeight) await sleep(300);
+      await c.ctrl.playOnce();
+      c.ctrl.reset();
+      await sleep(900);
     }
   }
 
@@ -401,6 +398,6 @@
       {outer: dcFrame.closest('.dcard-demo'), ctrl: initDashCard(dcFrame)},
       {outer: sp.closest('.dcard-demo'), ctrl: initSeatCard(sp)},
     ];
-    runSpotlight(cards);
+    cards.forEach(runCard);
   });
 })();
