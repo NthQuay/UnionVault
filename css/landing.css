@@ -182,7 +182,7 @@ body{font-family:var(--font-body);background:var(--cream);color:var(--ink);min-h
 .lp-hub{margin-top:64px;border-radius:26px;overflow:hidden;box-shadow:var(--lp-shadow);border:1px solid var(--border)}
 .lp-hub img{display:block;width:100%;height:auto}
 .lp-fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:64px}
-.lp-fcard{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:32px 28px;transition:.3s}
+.lp-fcard{display:block;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:32px 28px;transition:.3s}
 .lp-fcard:hover{transform:translateY(-4px);border-color:var(--gold);box-shadow:var(--lp-shadow)}
 .lp-ficon{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#C9A96E,#8B6E3A);color:#fff;margin-bottom:22px}
 .lp-fcard h3{font-family:var(--lp-serif);font-size:25px;font-weight:500;margin-bottom:8px;line-height:1.15;color:var(--ink)}
@@ -205,30 +205,30 @@ body{font-family:var(--font-body);background:var(--cream);color:var(--ink);min-h
 /* pricing (original markup, restyled) */
 #welcome-overlay #pricing{background:var(--cream);border:0}
 #welcome-overlay .pricing-grid{grid-template-columns:1fr 1.08fr;gap:26px;margin:64px auto 0;max-width:980px;align-items:stretch}
-#welcome-overlay .price-card{border-radius:26px;padding:42px 38px;position:relative}
+#welcome-overlay .price-card{border-radius:24px;padding:30px 30px 26px;position:relative}
 #welcome-overlay .price-card.featured{background:linear-gradient(170deg,#1E1B17,#0E0D0B);color:#F5F0E8;border:1px solid #8B6E3A;box-shadow:0 40px 80px -30px rgba(184,150,90,.5)}
 #welcome-overlay .price-badge{position:absolute;top:-14px;left:50%;transform:translateX(-50%);margin:0;background:linear-gradient(135deg,#C9A96E,#A7824A);font-size:10.5px;letter-spacing:.22em;padding:7px 18px;white-space:nowrap}
 #welcome-overlay .price-name{font-family:var(--font-body);font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--gold);font-weight:500}
-#welcome-overlay .price-tagline{font-family:var(--lp-serif);font-size:22px;color:inherit;margin:8px 0 22px!important;line-height:1.2}
-#welcome-overlay .price-amount{font-family:var(--lp-serif);font-size:70px!important;line-height:1!important;color:inherit;font-weight:400}
-#welcome-overlay .price-amount .price-currency,#welcome-overlay .price-amount>span:first-child{font-size:26px;color:var(--gold);vertical-align:top;position:relative;top:10px;margin-right:4px}
+#welcome-overlay .price-tagline{font-family:var(--lp-serif);font-size:22px;color:inherit;margin:6px 0 14px!important;line-height:1.2}
+#welcome-overlay .price-amount{font-family:var(--lp-serif);font-size:56px!important;line-height:1!important;color:inherit;font-weight:400}
+#welcome-overlay .price-amount .price-currency,#welcome-overlay .price-amount>span:first-child{font-size:26px;color:var(--gold);vertical-align:top;position:relative;top:8px;margin-right:4px}
 #welcome-overlay .price-cycle{margin:6px 0 0!important}
 #welcome-overlay .price-card.featured .price-cycle,#welcome-overlay .price-card.featured .price-trial-note{color:#A8A09A}
 #welcome-overlay .price-card.featured .price-divider{background:rgba(255,255,255,.12)}
-#welcome-overlay .price-divider{margin:26px 0}
-#welcome-overlay .price-feat{font-size:14px;gap:11px;color:inherit}
+#welcome-overlay .price-divider{margin:16px 0}
+#welcome-overlay .price-feat{font-size:13.5px;line-height:1.3;gap:10px;color:inherit}
 #welcome-overlay .price-feat.price-muted{color:var(--muted)}
-#welcome-overlay .price-features{gap:11px;margin-bottom:0}
+#welcome-overlay .price-features{gap:6px;margin-bottom:0}
 #welcome-overlay .price-card.featured .price-pill{background:transparent;border-color:rgba(255,255,255,.18);color:#F5F0E8;border-radius:999px;padding:7px 13px}
 #welcome-overlay .price-card.featured .price-pill small{color:var(--gold-light);display:block}
 #welcome-overlay .price-card.featured .price-pill.active{background:var(--gold);border-color:var(--gold);color:#fff}
 #welcome-overlay .price-card.featured .price-pill.active small{color:#fff}
-#welcome-overlay .price-duration-pills{justify-content:flex-start;margin:16px 0 0}
-#welcome-overlay .price-card .btn-outline,#welcome-overlay .price-card .btn-gold{margin-top:30px;border-radius:999px;padding:15px;font-size:14px;letter-spacing:.04em}
+#welcome-overlay .price-duration-pills{justify-content:flex-start;margin:12px 0 0}
+#welcome-overlay .price-card .btn-outline,#welcome-overlay .price-card .btn-gold{margin-top:20px;border-radius:999px;padding:13px;font-size:14px;letter-spacing:.04em}
 #welcome-overlay .price-card .btn-gold{background:linear-gradient(135deg,#C9A96E,#A7824A);box-shadow:0 10px 30px -10px rgba(184,150,90,.7)}
 #welcome-overlay .price-card .btn-outline{border-color:var(--border);color:var(--ink)}
 #welcome-overlay .price-card .btn-outline:hover{background:transparent;border-color:var(--gold);color:var(--gold-deep)}
-#welcome-overlay .price-trial-note{margin-top:14px;letter-spacing:.04em}
+#welcome-overlay .price-trial-note{margin-top:10px;letter-spacing:.04em}
 #welcome-overlay .learn-more{align-self:center;margin-top:14px;color:var(--gold)}
 #welcome-overlay .price-card.featured .learn-more{color:var(--gold-light)}
 
@@ -307,8 +307,8 @@ body{font-family:var(--font-body);background:var(--cream);color:var(--ink);min-h
   .lp-fcard{display:grid;grid-template-columns:48px 1fr;column-gap:16px;padding:22px 20px}
   .lp-fcard .lp-ficon{grid-row:span 2;margin:0}.lp-fcard h3{font-size:22px;margin:0 0 4px}
   .lp-hub{margin:44px -8px 0;border-radius:16px}
-  #welcome-overlay .price-card{padding:34px 24px}
-  #welcome-overlay .price-amount{font-size:60px!important}
+  #welcome-overlay .price-card{padding:28px 22px 24px}
+  #welcome-overlay .price-amount{font-size:52px!important}
   #welcome-overlay .faq-q{font-size:20px;padding:22px 0}
   .lp-contact{padding:26px 20px;margin-top:48px}
   .lp-footer{padding-bottom:100px}
