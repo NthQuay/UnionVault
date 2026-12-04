@@ -646,10 +646,11 @@ function _vluCardHtml(v){
   const btn=(label,key,primary)=>L[key]?`<a class="btn ${primary?'btn-primary':'btn-outline'} btn-sm" style="font-size:11.5px;text-decoration:none" href="${_escHtml(_VLU_TRACKING_LIVE?_vluTrackUrl(v.id,key):(v.siteUrl||''))}" ${rel}>${label}</a>`:'';
   const first=L.website?'website':(L.instagram?'instagram':'');
   const saved=_vluInPlanner(v);
-  return `<div class="vlu-card" style="cursor:default">
+  const sheet=v.shares?`<div id="vlu-sh-${v.id}" style="display:none;margin-top:6px;padding:11px 12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;font-size:11.5px;line-height:1.5;color:var(--muted)"><b style="color:var(--ink);font-size:12px">${_escHtml(v.tag)}</b><br>${_escHtml(v.name)} sees your <b style="color:var(--ink);font-weight:500">first names</b>, <b style="color:var(--ink);font-weight:500">wedding date</b> and a <b style="color:var(--ink);font-weight:500">partial email</b> (the part before the @) if you contact or visit them. They never see the rest of your email or any other planning details.</div>`:'';
+  return `<div><div class="vlu-card" style="cursor:default">
     <div class="vlu-hero${_vluAlt(v.id)?' alt':''}" style="height:96px">
       <span class="vlu-mono">${_escHtml(v.mono||_vluInitials(v.name))}</span>
-      <span class="vlu-tag" style="position:absolute;top:8px;left:8px;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,.9);color:var(--gold-deep);border-radius:9px;padding:2px 8px;font-weight:600">${_escHtml(v.tag)}</span>
+      ${v.shares?`<button type="button" class="vlu-tag" id="vlu-shl-${v.id}" aria-expanded="false" aria-controls="vlu-sh-${v.id}" onclick="_vluToggleShare('${v.id}')" style="position:absolute;top:8px;left:8px;font:inherit;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,.9);color:var(--gold-deep);border:none;border-radius:9px;padding:2px 8px;font-weight:600;cursor:pointer">${_escHtml(v.tag)} \u24d8</button>`:`<span class="vlu-tag" style="position:absolute;top:8px;left:8px;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,.9);color:var(--gold-deep);border-radius:9px;padding:2px 8px;font-weight:600">${_escHtml(v.tag)}</span>`}
       <button type="button" class="vlu-save${saved?' saved':''}" title="${saved?'In your vendor list':'Save to your vendor list'}" aria-label="${saved?'In your vendor list':'Save to your vendor list'}" onclick="_vluSaveAsk('${v.id}')">${saved?'\u2665 Saved':'\u2661 Save'}</button>
     </div>
     <div class="vlu-cbody">
@@ -663,10 +664,8 @@ function _vluCardHtml(v){
         ${btn('Website','website',first==='website')}${btn('Instagram','instagram',first==='instagram')}${btn('Contact form','contact',false)}${btn('Book online','book',false)}
         ${v.phone?`<a class="btn btn-outline btn-sm" style="font-size:11.5px;text-decoration:none" href="tel:${_escHtml(v.phone.replace(/\s+/g,''))}" onclick="_vluPing('${v.id}','call')">Call</a>`:''}${v.email?`<a class="btn btn-outline btn-sm" style="font-size:11.5px;text-decoration:none" href="#" data-vm-email="${_escHtml(v.email)}" data-vm-name="${_escHtml(v.business||v.contact||'')}" data-vm-ping="${v.id}" onclick="event.preventDefault();openVendorMessageFrom(this)">Email</a>`:''}
       </div>
-      ${v.shares?`<div style="margin-top:8px"><a href="#" onclick="event.preventDefault();_vluToggleShare('${v.id}')" aria-expanded="false" aria-controls="vlu-sh-${v.id}" id="vlu-shl-${v.id}" style="font-size:10.5px;color:var(--muted);text-decoration:none">\u24d8 <span style="text-decoration:underline;text-underline-offset:2px">What ${_escHtml(v.name)} sees</span></a>
-        <div id="vlu-sh-${v.id}" style="display:none;margin-top:6px;padding:9px 11px;background:var(--surface);border:1px solid var(--border);border-radius:9px;font-size:11.5px;line-height:1.5;color:var(--muted)">If you contact or visit ${_escHtml(v.name)}, they\u2019ll see your <b style="color:var(--ink);font-weight:500">first names</b>, <b style="color:var(--ink);font-weight:500">wedding date</b> and the <b style="color:var(--ink);font-weight:500">start of your email</b> (before the @), so they can match your enquiry. They never see the rest of your email or any other planning details.</div></div>`:''}
     </div>
-  </div>`;
+  </div>${sheet}</div>`;
 }
 function _vluToggleShare(id){
   const b=document.getElementById('vlu-sh-'+id), l=document.getElementById('vlu-shl-'+id); if(!b) return;
@@ -678,7 +677,7 @@ function _vluBrowseHtml(){
   const list=_vluFiltered();
   return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px">${chip('All','All',VLU_VENDORS.length)}${cats.map(c=>chip(c,c,null)).join('')}</div>
     <div style="display:flex;flex-direction:column;gap:12px;max-width:560px">${list.map(_vluCardHtml).join('')}</div>
-    <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-top:16px;padding-top:10px;border-top:1px solid var(--border);max-width:560px"><b style="color:var(--ink)">Disclosure:</b> these are suppliers we used and recommend. If you book through our links, UnionVault may earn a commission at no extra cost to you. ${_VLU_TRACKING_LIVE?'Links open through Union Vault so we can count referrals, and we note which account used them. ':''}${VLU_VENDORS.some(v=>v.shares)?'Featured partners also see your first names, wedding date and the start of your email (before the @). ':''}Google ratings are copied by hand and may be out of date.</div>`;
+    <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-top:16px;padding-top:10px;border-top:1px solid var(--border);max-width:560px"><b style="color:var(--ink)">Disclosure:</b> these are suppliers we used and recommend. If you book through our links, UnionVault may earn a commission at no extra cost to you. ${_VLU_TRACKING_LIVE?'Links open through Union Vault so we can count referrals, and we note which account used them. ':''}${VLU_VENDORS.some(v=>v.shares)?'Featured partners also see your first names, wedding date and a partial email (before the @). ':''}Google ratings are copied by hand and may be out of date.</div>`;
 }
 
 const VLU_KEY_CATS = [
