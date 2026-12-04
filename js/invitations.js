@@ -560,7 +560,7 @@ function _vluMedia(path){ return !path ? '' : /^https?:/.test(path) ? path : _SB
 function _vluNormalise(r){
   return { id:r.id, mono:r.mono||String(r.name||'').trim().slice(0,2).toUpperCase(), name:r.name, cat:r.cat, catLabel:r.catLabel||r.cat,
     tag:r.tag||'Preferred vendor', area:r.area||'', rating:r.rating||null, phone:r.phone||'', hours:r.hours||'', email:r.email||'',
-    note:r.note||'', byline:r.byline||'', siteUrl:r.siteUrl||'', links:r.links||{},
+    note:r.note||'', byline:r.byline||'', siteUrl:r.siteUrl||'', links:r.links||{}, shares:!!r.sharesDetails,
     bio:r.bio||'', logo:_vluMedia(r.logo), photos:(r.photos||[]).map(_vluMedia), packages:r.packages||[] };
 }
 function _vluApplyList(arr){
@@ -663,8 +663,14 @@ function _vluCardHtml(v){
         ${btn('Website','website',first==='website')}${btn('Instagram','instagram',first==='instagram')}${btn('Contact form','contact',false)}${btn('Book online','book',false)}
         ${v.phone?`<a class="btn btn-outline btn-sm" style="font-size:11.5px;text-decoration:none" href="tel:${_escHtml(v.phone.replace(/\s+/g,''))}" onclick="_vluPing('${v.id}','call')">Call</a>`:''}${v.email?`<a class="btn btn-outline btn-sm" style="font-size:11.5px;text-decoration:none" href="#" data-vm-email="${_escHtml(v.email)}" data-vm-name="${_escHtml(v.business||v.contact||'')}" data-vm-ping="${v.id}" onclick="event.preventDefault();openVendorMessageFrom(this)">Email</a>`:''}
       </div>
+      ${v.shares?`<div style="margin-top:8px"><a href="#" onclick="event.preventDefault();_vluToggleShare('${v.id}')" aria-expanded="false" aria-controls="vlu-sh-${v.id}" id="vlu-shl-${v.id}" style="font-size:10.5px;color:var(--muted);text-decoration:none">\u24d8 <span style="text-decoration:underline;text-underline-offset:2px">What ${_escHtml(v.name)} sees</span></a>
+        <div id="vlu-sh-${v.id}" style="display:none;margin-top:6px;padding:9px 11px;background:var(--surface);border:1px solid var(--border);border-radius:9px;font-size:11.5px;line-height:1.5;color:var(--muted)">If you contact or visit ${_escHtml(v.name)}, they\u2019ll see your <b style="color:var(--ink);font-weight:500">first names</b>, <b style="color:var(--ink);font-weight:500">wedding date</b> and the <b style="color:var(--ink);font-weight:500">start of your email</b> (before the @), so they can match your enquiry. They never see the rest of your email or any other planning details.</div></div>`:''}
     </div>
   </div>`;
+}
+function _vluToggleShare(id){
+  const b=document.getElementById('vlu-sh-'+id), l=document.getElementById('vlu-shl-'+id); if(!b) return;
+  const open=b.style.display==='none'; b.style.display=open?'block':'none'; if(l) l.setAttribute('aria-expanded',open?'true':'false');
 }
 function _vluBrowseHtml(){
   const cats=[...new Set(VLU_VENDORS.map(v=>v.cat))];
@@ -672,7 +678,7 @@ function _vluBrowseHtml(){
   const list=_vluFiltered();
   return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px">${chip('All','All',VLU_VENDORS.length)}${cats.map(c=>chip(c,c,null)).join('')}</div>
     <div style="display:flex;flex-direction:column;gap:12px;max-width:560px">${list.map(_vluCardHtml).join('')}</div>
-    <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-top:16px;padding-top:10px;border-top:1px solid var(--border);max-width:560px"><b style="color:var(--ink)">Disclosure:</b> these are suppliers we used and recommend. If you book through our links, UnionVault may earn a commission at no extra cost to you. ${_VLU_TRACKING_LIVE?'Links open through Union Vault so we can count referrals, and we note which account used them. ':''}Google ratings are copied by hand and may be out of date.</div>`;
+    <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-top:16px;padding-top:10px;border-top:1px solid var(--border);max-width:560px"><b style="color:var(--ink)">Disclosure:</b> these are suppliers we used and recommend. If you book through our links, UnionVault may earn a commission at no extra cost to you. ${_VLU_TRACKING_LIVE?'Links open through Union Vault so we can count referrals, and we note which account used them. ':''}${VLU_VENDORS.some(v=>v.shares)?'Featured partners also see your first names, wedding date and the start of your email (before the @). ':''}Google ratings are copied by hand and may be out of date.</div>`;
 }
 
 const VLU_KEY_CATS = [
