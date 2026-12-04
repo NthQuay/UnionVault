@@ -2323,7 +2323,7 @@ body.dark .gt-mp-av{background:rgba(196,168,130,.16);color:var(--gold)}
 
 /* RESPONSIVE */
 @media(max-width:900px){
-  .sidebar{position:fixed;height:100vh;height:100dvh;box-shadow:4px 0 20px rgba(0,0,0,.12);width:220px}
+  .sidebar{position:fixed;height:100vh;height:100dvh;box-shadow:4px 0 20px rgba(0,0,0,.12);width:180px}
   .sidebar.collapsed{width:0!important;border-right:none}
   .content{padding:10px 16px 20px;overflow-x:hidden}
   /* Bulk guest table: visible horizontal scrollbar + grab-to-pan, desktop (fine pointer) only. */
