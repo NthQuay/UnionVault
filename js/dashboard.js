@@ -256,7 +256,7 @@ function _termsBannerHtml(){
   if(a && a.v===_TERMS_VERSION) return '';
   return `<div class="uv-terms-banner" id="uv-terms-banner" role="region" aria-label="Updated Terms and Privacy Policy">
     <div class="utb-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></div>
-    <div class="utb-txt"><strong>We\u2019ve updated our Terms &amp; Privacy Policy</strong><span>If you click through to a vendor that has a signed agreement with us, they can now see your first names, wedding date and the start of your email address (before the @, never the rest). We tell you before you click. <a href="#" onclick="event.preventDefault();_openTermsModal()">Read what\u2019s changed</a></span></div>
+    <div class="utb-txt"><strong>We\u2019ve updated our Terms &amp; Privacy Policy</strong><span><a href="#" onclick="event.preventDefault();_openTermsModal()">Read what\u2019s changed</a></span></div>
     <div class="utb-btns"><button class="utb-agree" onclick="_termsAck('agree')">Agree</button></div>
   </div>`;
 }
