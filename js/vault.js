@@ -33,12 +33,13 @@ async function _vImportData(raw){ return crypto.subtle.importKey('raw',raw,{name
 
 // ── words / read-aloud ──
 function _vWords(t){ return (String(t||'').trim().match(/\S+/g)||[]).length; }
+function _vSecs(w){
+  const secs=Math.max(1,Math.round(w/_VLT_WPM*60)), m=Math.floor(secs/60), r=secs%60;
+  return m?(m+' min'+(r?' '+r+' sec':'')):(secs+' sec');
+}
 function _vFmt(w){
   if(!w) return '0 words';
-  const secs=Math.max(1,Math.round(w/_VLT_WPM*60));
-  const m=Math.floor(secs/60), s=secs%60;
-  const t=m?(m+' min'+(s?' '+s+' sec':'')):(secs+' sec');
-  return w+' word'+(w===1?'':'s')+' · about '+t+' to read aloud';
+  return w+' word'+(w===1?'':'s')+' · about '+_vSecs(w)+' to read aloud';
 }
 function _vCounts(d){
   const s=d.drafts.find(x=>x.sealed);
@@ -124,26 +125,27 @@ function _vRender(){
 }
 function _vGate(t,s,extra){ return `<div class="vlt-panel"><h3>${t}</h3><p>${s}</p>${extra||''}</div>`; }
 const _vImg=(b,a)=>`<img src="/assets/vault/box-${b}.webp" alt="${_escHtml(a||'')}" loading="lazy">`;
+const _vLOCK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
 const _vNOTE='Vows are encrypted on your device with your passphrase before they are saved. We cannot read them and we cannot reset the passphrase, so choose one you will remember.';
 
 function _vHub(){
   const n=_vNames();
   const card=p=>{
     const r=VLT.rows[p], open=!!VLT.keys[p];
-    const sub=!r?'Not set up yet':(r.word_count?`${r.word_count} word${r.word_count===1?'':'s'} · ${r.count_kind==='sealed'?'sealed version':'latest draft'}`:'No words yet');
+    const sub=!r?'Not set up yet':(r.word_count?(r.count_kind==='sealed'?'Sealed version':'Latest draft'):'Locked');
     const acts=!r?`<button class="btn btn-primary" onclick="VLT_.startSetup(${p})">Set up ${_escHtml(n[p-1])}'s box</button>`
       :open?`<button class="btn btn-primary" onclick="VLT_.openBox(${p})">Open</button><button class="btn btn-outline" onclick="VLT_.lockOne(${p})">Lock</button>`
-      :`<button class="btn btn-primary" onclick="VLT_.askUnlock(${p})">Unlock</button><button class="btn btn-outline" onclick="VLT_.changeBox(${p})">Change box</button>`;
-    return `<div class="vlt-card"><div class="tag">Partner ${p}</div><div class="who">${_escHtml(n[p-1])}</div>${_vImg(r?r.box:'heart-seal',r?'Locked box':'')}<div class="sub">${sub}</div><div class="acts">${acts}</div></div>`;
+      :`<button class="btn btn-primary" onclick="VLT_.askUnlock(${p})">Unlock</button>`;
+    return `<div class="vlt-card"><div class="vlt-st">${_vImg(r?r.box:'heart-seal',r?'Locked box':'')}</div><div class="vlt-ct"><div class="vlt-tx"><div class="who">${_escHtml(n[p-1])}</div><div class="sub">${sub}</div></div><div class="acts">${acts}</div></div></div>`;
   };
   let cmp='';
   const a=VLT.rows[1], b=VLT.rows[2];
   if(a||b){
     const w1=a?a.word_count:0, w2=b?b.word_count:0, mx=Math.max(w1,w2,1);
-    const bar=(nm,w,has)=>`<div class="vlt-bar"><span>${_escHtml(nm)}</span><i style="width:${has?Math.max(3,Math.round(w/mx*100)):0}%"></i><b>${has?w:'–'}</b></div>`;
+    const bar=(nm,w,has)=>`<div class="vlt-bar"><span>${_escHtml(nm)}</span><i style="width:${has?Math.max(3,Math.round(w/mx*100)):0}%"></i><b>${has?w:'–'}${has&&w?`<small>${_vSecs(w)}</small>`:''}</b></div>`;
     cmp=`<div class="vlt-compare"><div class="k">Word count, side by side</div>${bar(n[0],w1,!!a)}${bar(n[1],w2,!!b)}<div class="vlt-apart">${a&&b?(w1===w2?'Exactly the same length.':Math.abs(w1-w2)+' words apart.'):'Waiting for the other box.'} Only counts are shown, never the vows.</div></div>`;
   }
-  return `<p class="vlt-lede">A locked box for each of you. Write your vows, keep as many drafts as you like, and nobody else can read them, not even us.</p><div class="vlt-grid">${card(1)}${card(2)}</div>${cmp}<p class="vlt-note">${_vNOTE}</p>`;
+  return `<p class="vlt-lede">A locked box for each of you. Write your vows, keep as many drafts as you like, and nobody else can read them, not even us.</p><div class="vlt-grid">${card(1)}${card(2)}</div>${cmp}<p class="vlt-note">${_vLOCK}<span>${_vNOTE}</span></p>`;
 }
 function _vSetup(){
   const p=VLT.p, s=VLT.setup, nm=_vName(p);
@@ -164,17 +166,17 @@ function _vForgot(){
 }
 function _vChange(){
   const p=VLT.p, r=VLT.rows[p];
-  return `<div class="vlt-panel" style="max-width:600px"><h3>Change ${_vName(p)}'s box</h3><p>Only the look of the box changes. Your vows and passphrase stay the same.</p>${_vPicker(VLT.setup.box||r.box,'VLT_.pickBoxChange')}<div class="vlt-row"><button class="btn btn-outline" onclick="VLT_.home()">Cancel</button><button class="btn btn-primary" onclick="VLT_.saveBox()">Save</button></div></div>`;
+  return `<div class="vlt-panel" style="max-width:600px"><h3>Change ${_vName(p)}'s box</h3><p>Only the look of the box changes. Your vows and passphrase stay the same.</p>${_vPicker(VLT.setup.box||r.box,'VLT_.pickBoxChange')}<div class="vlt-row"><button class="btn btn-outline" onclick="VLT.keys[VLT.p]?(VLT.view='write',VLT.setup={},_vRender()):VLT_.home()">Cancel</button><button class="btn btn-primary" onclick="VLT_.saveBox()">Save</button></div></div>`;
 }
 function _vWrite(){
   const p=VLT.p, d=VLT.data[p], cur=d.drafts.find(x=>x.id===VLT.cur[p])||d.drafts[0];
-  if(!cur) return `<div class="vlt-diary"><div class="vlt-rail"><div class="hd">Drafts</div><button class="btn btn-outline btn-sm" style="width:100%" onclick="VLT_.newDraft()">+ New draft</button></div><div class="vlt-panel" style="margin:0;max-width:none"><h3>Your first page</h3><p>Start a draft and begin writing. Everything is encrypted before it leaves this device.</p><button class="btn btn-primary" onclick="VLT_.newDraft()">+ New draft</button></div></div><div class="vlt-bar2"><button class="btn btn-outline btn-sm" onclick="VLT_.home()">Back to Vault</button><span class="sp"></span><button class="btn btn-outline btn-sm" onclick="VLT_.lockOne(${p})">Lock vault</button></div>`;
+  if(!cur) return `<div class="vlt-diary"><div class="vlt-rail"><div class="hd">Drafts</div><button class="btn btn-outline btn-sm" style="width:100%" onclick="VLT_.newDraft()">+ New draft</button></div><div class="vlt-panel" style="margin:0;max-width:none"><h3>Your first page</h3><p>Start a draft and begin writing. Everything is encrypted before it leaves this device.</p><button class="btn btn-primary" onclick="VLT_.newDraft()">+ New draft</button></div></div><div class="vlt-bar2"><button class="btn btn-outline btn-sm" onclick="VLT_.home()">Back to Vault</button><span class="sp"></span><button class="btn btn-outline btn-sm" onclick="VLT_.changeBox(${p})">Change box</button><button class="btn btn-outline btn-sm" onclick="VLT_.lockOne(${p})">Lock vault</button></div>`;
   VLT.cur[p]=cur.id;
   const ro=!!cur.sealed, w=_vWords(cur.text);
   const rail=[...d.drafts].sort((a,b)=>(b.updated||0)-(a.updated||0)).map(x=>`<button class="vlt-dr${x.id===cur.id?' on':''}" onclick="VLT_.pick('${x.id}')"><b>${_escHtml(x.title||'Untitled draft')}</b><small>${x.sealed?'<span class="seal">Sealed</span> · ':''}${_vWords(x.text)} words</small></button>`).join('');
   return `<div class="vlt-diary"><div class="vlt-rail"><div class="hd">${_vName(p)}'s drafts</div>${rail}<button class="btn btn-outline btn-sm" style="width:100%;margin-top:8px" onclick="VLT_.newDraft()">+ New draft</button></div>
   <div><div class="vlt-paper"><input class="vlt-title" id="vlt-ti" placeholder="Title" value="${_escHtml(cur.title)}" ${ro?'readonly':''} oninput="VLT_.edit('title',this.value)">${ro?'<span class="vlt-sealed">Sealed</span>':''}<textarea class="vlt-text" id="vlt-tx" placeholder="My love…" ${ro?'readonly':''} oninput="VLT_.edit('text',this.value)">${_escHtml(cur.text)}</textarea><div class="vlt-foot"><span id="vlt-stats"><b>${_vFmt(w)}</b></span><span id="vlt-status">${VLT.status||'Encrypted on this device'}</span></div></div>
-  <div class="vlt-bar2"><button class="btn btn-outline btn-sm" onclick="VLT_.home()">Back to Vault</button><span class="sp"></span>${ro?'<button class="btn btn-outline btn-sm" onclick="VLT_.seal(false)">Unseal</button>':'<button class="btn btn-primary btn-sm" onclick="VLT_.seal(true)">Seal this draft</button>'}<button class="btn btn-outline btn-sm" onclick="VLT_.download()">Download</button><button class="btn btn-outline btn-sm" onclick="VLT_.print()">Print</button><button class="btn btn-danger-ghost" onclick="VLT_.del()">Delete draft</button><button class="btn btn-outline btn-sm" onclick="VLT_.lockOne(${p})">Lock vault</button></div></div></div>
+  <div class="vlt-bar2"><button class="btn btn-outline btn-sm" onclick="VLT_.home()">Back to Vault</button><span class="sp"></span>${ro?'<button class="btn btn-outline btn-sm" onclick="VLT_.seal(false)">Unseal</button>':'<button class="btn btn-primary btn-sm" onclick="VLT_.seal(true)">Seal this draft</button>'}<button class="btn btn-outline btn-sm" onclick="VLT_.changeBox(${p})">Change box</button><button class="btn btn-outline btn-sm" onclick="VLT_.download()">Download</button><button class="btn btn-outline btn-sm" onclick="VLT_.print()">Print</button><button class="btn btn-danger-ghost" onclick="VLT_.del()">Delete draft</button><button class="btn btn-outline btn-sm" onclick="VLT_.lockOne(${p})">Lock vault</button></div></div></div>
   <p class="vlt-note">Sealing marks this draft as your final version. Its word count is the one your partner sees on the Vault page.</p>`;
 }
 
@@ -255,7 +257,7 @@ const VLT_={
   },
   changeBox(p){ VLT.p=p; VLT.view='change'; VLT.setup={box:VLT.rows[p].box}; _vRender(); },
   pickBoxChange(id){ VLT.setup.box=id; _vRender(); },
-  async saveBox(){ const r=VLT.rows[VLT.p]; await _vPersist(Object.assign({},r,{box:VLT.setup.box})); VLT_.home(); },
+  async saveBox(){ const p=VLT.p, r=VLT.rows[p]; await _vPersist(Object.assign({},r,{box:VLT.setup.box})); if(VLT.keys[p]){ VLT.view='write'; VLT.setup={}; _vRender(); } else VLT_.home(); },
   // drafts
   _cur(){ const p=VLT.p,d=VLT.data[p]; return d.drafts.find(x=>x.id===VLT.cur[p]); },
   newDraft(first){
@@ -304,7 +306,7 @@ function _vaultDashInner(){
   else if(!a&&!b){ mid=`<div class="t">Write your vows in a locked box</div><div style="font-size:12.5px;color:var(--muted)">Private to each of you, encrypted on your device.</div>`; btn='Set up Vault'; }
   else{
     const w1=a?a.word_count:0, w2=b?b.word_count:0, mx=Math.max(w1,w2,1);
-    const bar=(nm,w,has)=>`<div class="vlt-bar"><span>${_escHtml(nm)}</span><i style="width:${has?Math.max(3,Math.round(w/mx*100)):0}%"></i><b>${has?w:'–'}</b></div>`;
+    const bar=(nm,w,has)=>`<div class="vlt-bar"><span>${_escHtml(nm)}</span><i style="width:${has?Math.max(3,Math.round(w/mx*100)):0}%"></i><b>${has?w:'–'}${has&&w?`<small>${_vSecs(w)}</small>`:''}</b></div>`;
     mid=`<div class="t">Your vows, side by side</div>${bar(n[0],w1,!!a)}${bar(n[1],w2,!!b)}<div class="vlt-apart" style="text-align:left">${a&&b?(w1===w2?'Exactly the same length.':Math.abs(w1-w2)+' words apart.'):'Waiting for the other box.'} Only counts are shown here.</div>`;
   }
   return `<div class="vlt-dash"${go}><div class="ic">${lock}</div><div><div class="k">Vault</div>${mid}</div><button class="btn btn-outline" onclick="event.stopPropagation();navigate('vault')">${btn}</button></div>`;
