@@ -7,13 +7,14 @@ import { depositReminder, type Due } from './template.ts'
 const J = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json' } })
 
 serve(async (req) => {
-  const KEY = Deno.env.get('RESEND_API_KEY') ?? '', URL = Deno.env.get('SUPABASE_URL') ?? '', SVC = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', SECRET = Deno.env.get('DEPOSIT_REMINDER_SECRET') ?? ''
-  if (!KEY || !SVC || !SECRET) return J({ ok: false, error: 'Not configured' }, 503)
-  const given = req.headers.get('x-cron-secret') ?? ''
-  if (given.length !== SECRET.length || given !== SECRET) return J({ ok: false, error: 'Forbidden' }, 403)
+  const KEY = Deno.env.get('RESEND_API_KEY') ?? '', URL = Deno.env.get('SUPABASE_URL') ?? '', SVC = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+  if (!KEY || !SVC) return J({ ok: false, error: 'Not configured' }, 503)
   const dry = new URL(req.url).searchParams.get('dry') === '1'   // lists what would be sent, sends nothing, marks nothing
 
   const svc = (path: string, init: RequestInit = {}) => fetch(`${URL}${path}`, { ...init, headers: { apikey: SVC, Authorization: `Bearer ${SVC}`, 'Content-Type': 'application/json', ...(init.headers || {}) } })
+  // the shared secret lives only in the database (Vault); the database checks it
+  const okRes = await svc('/rest/v1/rpc/deposit_reminder_secret_ok', { method: 'POST', body: JSON.stringify({ p_secret: req.headers.get('x-cron-secret') ?? '' }) })
+  if ((await okRes.json().catch(() => false)) !== true) return J({ ok: false, error: 'Forbidden' }, 403)
   const due: (Due & { booking_id: string; partner_id: string; partner_name: string; contact_email: string | null; user_id: string })[] = await (await svc('/rest/v1/rpc/deposit_reminders_due', { method: 'POST', body: '{}' })).json()
   if (!Array.isArray(due)) return J({ ok: false, error: 'Could not read reminders' }, 500)
 
