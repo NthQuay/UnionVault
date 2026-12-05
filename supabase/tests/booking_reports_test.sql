@@ -35,9 +35,9 @@ begin
   -- 5% calculated by the database
   r := public.vendor_set_booking(ref1, 'celebrancy_package', 100000, current_date + 30);
   perform test_h.ok((r->>'commission_cents')::int = 5000, '5% of $1,000.00 is $50.00');
-  perform test_h.ok((r->>'late')::boolean and r->>'settles_quarter' = '2026-10-01', 'Q3 click reported in December is late and settles in the current quarter (Q4)');
+  perform test_h.ok(not (r->>'late')::boolean and r->>'settles_quarter' is null, 'a new report is deposit-pending: no Quarter and not late until the deposit is confirmed');
   r := public.vendor_set_booking(ref2, 'standalone_mc', 33333, current_date + 30); perform test_h.ok((r->>'commission_cents')::int = 1667, 'commission is rounded to the cent (33333 -> 1667)');
-  perform test_h.ok(not (r->>'late')::boolean and r->>'settles_quarter' = '2026-10-01', 'on-time booking settles in the quarter of the click');
+  perform test_h.ok(r->>'settles_quarter' is null, 'a second report is also deposit-pending');
   -- validation
   perform test_h.ok(public.vendor_set_booking(ref1, 'wedding_cake', 100000, current_date + 30)->>'error' = 'bad_service', 'unknown service refused');
   perform test_h.ok(public.vendor_set_booking(ref1, 'standalone_mc', 0, current_date + 30)->>'error' = 'bad_fee', 'zero price refused');
