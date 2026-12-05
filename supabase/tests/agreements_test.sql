@@ -42,13 +42,19 @@ begin
   -- partner side: checkbox required, request details captured
   perform test_h.as_user(ub);
   perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.9, 10.0.0.1","user-agent":"TestAgent/1.0"}', true);
-  r := public.confirm_agreement(t1, false);
+  r := public.confirm_agreement(t1, false, 'Test Signer');
   perform test_h.ok(r->>'error' = 'confirmation_required', 'unticked confirmation is refused');
   perform test_h.ok(public.partner_agreement_status(pb) = 'not_accepted', 'still not_accepted after refused confirmation');
-  r := public.confirm_agreement(t1, true);
+  r := public.confirm_agreement(t1, true, '');
+  perform test_h.ok(r->>'error' = 'full_name_required', 'a typed name is required');
+  r := public.confirm_agreement(t1, true, 'Ben');
+  perform test_h.ok(r->>'error' = 'full_name_required', 'a single word is not a full name');
+  r := public.confirm_agreement(t1, true, '   ');
+  perform test_h.ok(r->>'error' = 'full_name_required', 'blank name refused');
+  r := public.confirm_agreement(t1, true, '  Ben   Test-Signer ');
   perform test_h.ok((r->>'ok')::boolean and r->>'status' = 'partner_confirmed', 'partner confirms -> partner_confirmed');
   perform test_h.ok(public.partner_has_accepted_current_terms(pb) = false, 'gate still closed with only the partner confirmed');
-  r := public.confirm_agreement(t1, true);
+  r := public.confirm_agreement(t1, true, 'Test Signer');
   perform test_h.ok((r->>'already')::boolean, 'confirming twice is harmless (no duplicate row)');
   reset role;
   select count(*) into n from public.agreement_confirmations where partner_id = pb and terms_id = t1 and party = 'partner'
@@ -57,12 +63,12 @@ begin
 
   -- a partner cannot confirm for Union Vault; only an admin can
   set local role authenticated; perform test_h.as_user(ub);
-  r := public.admin_confirm_agreement(pb, t1, true);
+  r := public.admin_confirm_agreement(pb, t1, true, 'Test Signer');
   perform test_h.ok(r->>'error' = 'admin_only', 'partner cannot confirm on behalf of Union Vault');
   perform test_h.as_user(admin);
-  r := public.admin_confirm_agreement(pb, t1, false);
+  r := public.admin_confirm_agreement(pb, t1, false, 'Test Signer');
   perform test_h.ok(r->>'error' = 'confirmation_required', 'Union Vault confirmation also needs the tick');
-  r := public.admin_confirm_agreement(pb, t1, true);
+  r := public.admin_confirm_agreement(pb, t1, true, 'Test Signer');
   perform test_h.ok(r->>'status' = 'active', 'both confirmed -> active');
   reset role;
   perform test_h.ok(public.partner_has_accepted_current_terms(pb), 'gate opens when active');
@@ -98,12 +104,12 @@ begin
   perform test_h.ok(public.partner_agreement_status(pb) = 'not_accepted', 'new version published -> partner must re-accept');
   perform test_h.ok(public.partner_has_accepted_current_terms(pb) = false, 'payout gate closes again on a new version');
   set local role authenticated; perform test_h.as_user(ub);
-  r := public.confirm_agreement(t1, true);
+  r := public.confirm_agreement(t1, true, 'Test Signer');
   perform test_h.ok(r->>'error' = 'not_current_version', 'confirming the old version is refused');
-  r := public.confirm_agreement(t2, true);
+  r := public.confirm_agreement(t2, true, 'Test Signer');
   perform test_h.ok(r->>'status' = 'partner_confirmed', 'partner re-confirms v2');
   perform test_h.as_user(admin);
-  perform test_h.ok(public.admin_confirm_agreement(pb, t2, true)->>'status' = 'active', 'Union Vault re-confirms v2 -> active again');
+  perform test_h.ok(public.admin_confirm_agreement(pb, t2, true, 'Test Signer')->>'status' = 'active', 'Union Vault re-confirms v2 -> active again');
   reset role;
   select count(*) into n from public.agreement_confirmations where partner_id = pb; perform test_h.ok(n = 4, 'history keeps all four confirmations (v1 and v2)');
 
@@ -128,6 +134,8 @@ begin
   select count(*) into n from public.audit_log where action like 'agreement.%'; perform test_h.ok(n >= 6, 'admin can read the audit log of confirmations and publications');
   perform test_h.ok(not exists (select 1 from public.audit_log where detail::text ~* '@|email'), 'audit log holds no personal information');
   reset role;
+  reset role;
+  perform test_h.ok(exists (select 1 from public.agreement_confirmations where partner_id = pb and party = 'partner' and signed_name = 'Ben Test-Signer'), 'signed name is stored (tidied) on the record');
   raise notice 'ALL STEP 1 TESTS PASSED';
 end $$;
 rollback;

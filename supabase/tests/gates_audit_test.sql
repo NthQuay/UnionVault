@@ -38,9 +38,9 @@ begin
   set local role authenticated; perform test_h.as_user(ub);
   select count(*) into n from public.partner_statements(); perform test_h.ok(n = 0, 'no statements before the agreement is active');
   select count(*) into n from public.partner_statement_lines(date '2026-07-01'); perform test_h.ok(n = 0, 'no statement lines before the agreement is active');
-  perform public.confirm_agreement(t1, true);
+  perform public.confirm_agreement(t1, true, 'Test Signer');
   select count(*) into n from public.partner_statements(); perform test_h.ok(n = 0, 'still none with only the partner confirmed');
-  perform test_h.as_user(admin); perform public.admin_confirm_agreement(pb, t1, true);
+  perform test_h.as_user(admin); perform public.admin_confirm_agreement(pb, t1, true, 'Test Signer');
   perform test_h.as_user(ub);
   select count(*) into n from public.partner_statements(); perform test_h.ok(n = 1, 'statements appear once both have confirmed');
   select count(*) into n from public.partner_statement_lines(date '2026-07-01'); perform test_h.ok(n >= 1, 'statement lines appear once active');
@@ -52,7 +52,7 @@ begin
   perform test_h.as_user(admin); t2 := ((public.admin_publish_agreement(null, 'v2', 'Agreement', 'text 2', null))->>'terms_id')::uuid;
   perform test_h.as_user(ub);
   select count(*) into n from public.partner_statements(); perform test_h.ok(n = 0, 'a new agreement version hides statements until both re-confirm');
-  perform public.confirm_agreement(t2, true); perform test_h.as_user(admin); perform public.admin_confirm_agreement(pb, t2, true);
+  perform public.confirm_agreement(t2, true, 'Test Signer'); perform test_h.as_user(admin); perform public.admin_confirm_agreement(pb, t2, true, 'Test Signer');
   reset role;
 
   -- AUDIT: rate / terms changes

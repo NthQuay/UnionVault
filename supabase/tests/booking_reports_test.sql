@@ -30,7 +30,7 @@ begin
   t := ((public.admin_publish_agreement(null, 'v1', 'Agreement', 'text', null))->>'terms_id')::uuid;
   perform test_h.as_user(ub);
   r := public.vendor_set_booking(ref1, 'celebrancy_package', 100000); perform test_h.ok(r->>'error' = 'not_allowed', 'cannot report a booking before the agreement is active');
-  perform public.confirm_agreement(t, true); perform test_h.as_user(admin); perform public.admin_confirm_agreement(pb, t, true);
+  perform public.confirm_agreement(t, true, 'Test Signer'); perform test_h.as_user(admin); perform public.admin_confirm_agreement(pb, t, true, 'Test Signer');
   perform test_h.as_user(ub);
   -- 5% calculated by the database
   r := public.vendor_set_booking(ref1, 'celebrancy_package', 100000);
