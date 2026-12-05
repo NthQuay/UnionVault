@@ -13,6 +13,7 @@ begin
 end $$;
 
 drop function if exists public.confirm_agreement(uuid, boolean, text);
+-- (helper is internal: not callable by anon or signed-in users directly)
 create or replace function public.confirm_agreement(p_terms uuid, p_checked boolean, p_name text, p_details jsonb default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare pid uuid; nm text := btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g')); body text; needs boolean; det jsonb := null;
@@ -96,3 +97,5 @@ language sql stable security definer set search_path = public as $$
   from public.partners p where p.id = p_partner and p.notice_given_at is not null;
 $$;
 revoke all on function public.notice_for_email(uuid) from public, anon, authenticated;
+
+revoke all on function public._abn_valid(text) from public, anon, authenticated;
