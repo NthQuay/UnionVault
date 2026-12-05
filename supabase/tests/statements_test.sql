@@ -95,6 +95,8 @@ begin
   exception when others then perform test_h.ok(sqlerrm like '%cannot be changed%', 'money columns are frozen'); end;
   set local role authenticated; perform test_h.as_user(admin);
 
+  perform test_h.ok(public.affiliate_create_payout(pb, q)->>'status' = 'nothing_due', 'the older payout does not pick up rows already on a statement');
+
   -- C: booking commission 50000, no referral income: C pays UV 50000
   r := public.admin_statement_preview(pc, q);
   perform test_h.ok((r->>'net_cents')::bigint = -50000 and r->>'payer' = 'sc', 'partner owes UV when booking commission is larger');

@@ -1,0 +1,42 @@
+// The statement email, built server-side from escaped plain text (never raw HTML from anywhere else).
+export type Stmt = {
+  partner_name: string; kind: 'quarter' | 'final'; period_start: string; period_end: string
+  referral_cents: number; booking_cents: number; adjustment_cents: number; net_cents: number
+  payer: 'uv' | 'sc' | 'none'; due_date: string | null
+}
+const esc = (s: string) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+export const money = (c: number) => (c < 0 ? '-' : '') + '$' + (Math.abs(c) / 100).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const day = (d: string) => new Date(String(d).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })
+export const label = (s: Stmt) => s.kind === 'final'
+  ? `Final statement to ${day(s.period_end)}`
+  : `Statement for ${new Date(s.period_start.slice(0, 10) + 'T00:00:00').toLocaleDateString('en-AU', { month: 'short', year: 'numeric' })} to ${new Date(s.period_end.slice(0, 10) + 'T00:00:00').toLocaleDateString('en-AU', { month: 'short', year: 'numeric' })}`
+
+export function statementEmail(s: Stmt) {
+  const net = Math.abs(s.net_cents)
+  const outcome = s.payer === 'uv' ? `Union Vault owes you ${money(net)}. Union Vault will pay it by bank transfer by ${day(s.due_date!)} and record the payment, with the bank receipt, in the Vendor Portal.`
+    : s.payer === 'sc' ? `You owe Union Vault ${money(net)}. Please pay it by bank transfer by ${day(s.due_date!)}, then open the statement in the Vendor Portal and record the payment date and reference and upload the bank receipt.`
+    : `Nothing is payable for this period.`
+  const rows: [string, string][] = [
+    ['Referral Commission (Union Vault owes you)', money(s.referral_cents)],
+    ['Booking Commission (you owe Union Vault)', '-' + money(s.booking_cents).replace('-', '')],
+  ]
+  if (s.adjustment_cents !== 0) rows.push(['Adjustment: bookings cancelled after an earlier statement', money(-s.adjustment_cents)])
+  rows.push(['Net', (s.net_cents > 0 ? '' : s.net_cents < 0 ? '-' : '') + money(net).replace('-', '')])
+  const subject = `${label(s)}: ${s.payer === 'none' ? 'nothing payable' : s.payer === 'uv' ? `Union Vault pays ${money(net)}` : `${money(net)} payable to Union Vault`}`
+  const text = [
+    `Hi ${s.partner_name},`, ``, `${label(s)} (all amounts in Australian dollars, ex GST)`, ``,
+    ...rows.map(([a, b]) => `${a}: ${b}`), ``, outcome, ``,
+    `The full statement, with every line, is in the Vendor Portal under Statements: https://vendors.unionvault.app`, ``,
+    `If anything looks wrong, reply to this email before paying.`, ``, `Union Vault`,
+  ].join('\n')
+  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#2a2620">
+    <img src="https://unionvault.app/assets/email-logo-black.png" alt="Union Vault" height="28" style="margin-bottom:18px">
+    <h2 style="font-family:Georgia,serif;font-weight:normal">${esc(label(s))}</h2>
+    <p>Hi ${esc(s.partner_name)},</p>
+    <table style="border-collapse:collapse;width:100%;font-size:14px">${rows.map(([a, b], i) => `<tr><td style="padding:8px 0;border-bottom:1px solid #e6dfd2${i === rows.length - 1 ? ';font-weight:bold' : ''}">${esc(a)}</td><td style="padding:8px 0;border-bottom:1px solid #e6dfd2;text-align:right${i === rows.length - 1 ? ';font-weight:bold' : ''}">${esc(b)}</td></tr>`).join('')}</table>
+    <p style="font-size:16px;margin-top:16px"><b>${esc(outcome)}</b></p>
+    <p style="font-size:13px;color:#6f675a">All amounts are in Australian dollars, ex GST.</p>
+    <p><a href="https://vendors.unionvault.app" style="display:inline-block;background:#b49a6e;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px">Open the statement</a></p>
+    <p style="font-size:13px;color:#6f675a">If anything looks wrong, reply to this email before paying.</p></div>`
+  return { subject, text, html }
+}

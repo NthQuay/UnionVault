@@ -236,3 +236,13 @@ revoke all on function public.admin_statement_preview(uuid, date, boolean), publ
   public.vendor_statements(), public.record_statement_payment(uuid, date, text, text) from public, anon;
 grant execute on function public.admin_statement_preview(uuid, date, boolean), public.admin_issue_statement(uuid, date, boolean), public.admin_statements_due(), public.admin_statements(),
   public.vendor_statements(), public.record_statement_payment(uuid, date, text, text) to authenticated;
+
+-- the older referral-only payout must not pick up ledger rows that are already on a statement
+do $$
+declare src text;
+begin
+  select pg_get_functiondef('public.affiliate_create_payout(uuid,date)'::regprocedure) into src;
+  if src not like '%statement_id is null%' then
+    execute replace(src, 'payout_id is null and status in', 'payout_id is null and statement_id is null and status in');
+  end if;
+end $$;
