@@ -28,8 +28,8 @@ serve(async (req) => {
   if (st.email_sent_at) return J({ ok: true, already: true })
   if (!to) return J({ ok: false, error: 'No email address for this partner' }, 422)
   const admins: { user_id: string }[] = await (await svc('/rest/v1/app_admins?select=user_id')).json()
-  const bcc: string[] = []
-  for (const a of admins || []) { const e = (await (await svc(`/auth/v1/admin/users/${a.user_id}`)).json())?.email; if (e && e !== to) bcc.push(e) }
+  const bcc: string[] = ['admin@unionvault.app']
+  for (const a of admins || []) { const e = (await (await svc(`/auth/v1/admin/users/${a.user_id}`)).json())?.email; if (e && e !== to && !bcc.includes(e)) bcc.push(e) }
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST', headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from: 'Union Vault <statements@unionvault.app>', to: [to], bcc, reply_to: bcc[0], subject: mail.subject, text: mail.text, html: mail.html }),
