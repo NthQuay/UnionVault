@@ -1,4 +1,4 @@
--- Step 6 tests: booking reports and the 5% Vendor Commission. Throwaway database only (fake data, rolled back).
+-- Step 6 tests: booking reports and the 5% Booking Commission. Throwaway database only (fake data, rolled back).
 -- Needs 20261206, 20261207, vendors 20261208, and 20261209 applied.
 begin;
 create schema test_h; grant usage on schema test_h to public;

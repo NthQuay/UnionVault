@@ -1,4 +1,4 @@
--- Step 6: booking reports and the 5% Vendor Commission (Storyline Ceremonies pays Union Vault on bookings that came
+-- Step 6: booking reports and the 5% Booking Commission (Storyline Ceremonies pays Union Vault on bookings that came
 -- through Union Vault). The vendor ticks "Booked" on a Click List couple and enters the service and the price paid
 -- (Vendor Fee, ex GST, excluding add-ons); the 5% is calculated here, not in the browser.
 -- Depends on: 20261206/20261207 (audit_write, forbid_change, is_admin) and the vendors repo's 20261208 (couple_ref).
