@@ -1,5 +1,5 @@
 // Emails an issued statement to the partner (notice email from signing, else contact email), with the admins on bcc.
-// Admin only. { statement_id, dry_run: true } returns exactly what would be sent, without sending, so it can be previewed.
+// Admin only. { statement_id, resend: true } sends it again (the first-sent date is kept). { statement_id, dry_run: true } returns exactly what would be sent, without sending, so it can be previewed.
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { statementEmail, type Stmt } from './template.ts'
 
@@ -13,7 +13,7 @@ serve(async (req) => {
   const auth = req.headers.get('Authorization') ?? ''
   const isAdmin = await (await fetch(`${SB}/rest/v1/rpc/is_admin`, { method: 'POST', headers: { Authorization: auth, apikey: req.headers.get('apikey') || ANON, 'Content-Type': 'application/json' }, body: '{}' })).json().catch(() => false)
   if (isAdmin !== true) return J({ ok: false, error: 'Admin only' }, 403)
-  let body: { statement_id?: string; dry_run?: boolean } = {}
+  let body: { statement_id?: string; dry_run?: boolean; resend?: boolean } = {}
   try { body = await req.json() } catch { /* */ }
   const id = body.statement_id
   if (!id || !/^[0-9a-f-]{36}$/.test(id)) return J({ ok: false, error: 'No statement' }, 400)
@@ -25,7 +25,7 @@ serve(async (req) => {
   let to: string = st.to_email || ''
   if (!to && st.user_id) to = (await (await svc(`/auth/v1/admin/users/${st.user_id}`)).json())?.email || ''
   if (body.dry_run) return J({ ok: true, to, already_sent: !!st.email_sent_at, ...mail })
-  if (st.email_sent_at) return J({ ok: true, already: true })
+  if (st.email_sent_at && body.resend !== true) return J({ ok: true, already: true })
   if (!to) return J({ ok: false, error: 'No email address for this partner' }, 422)
   const admins: { user_id: string }[] = await (await svc('/rest/v1/app_admins?select=user_id')).json()
   const bcc: string[] = to.toLowerCase() === 'admin@unionvault.app' ? [] : ['admin@unionvault.app']
