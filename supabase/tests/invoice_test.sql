@@ -66,5 +66,9 @@ begin
   begin update public.statements set invoice_no = 'X'; perform test_h.ok(false, 'partner cannot edit'); exception when others then perform test_h.ok(true, 'partner cannot edit an invoice'); end;
   reset role;
   perform test_h.ok(public.statement_for_email((select id from public.statements where partner_id = pc))->>'invoice_no' ~ '^UV-', 'email data carries the invoice number');
+  -- business details are copied onto the invoice when issued
+  perform test_h.ok((select invoice_from->>'abn' from public.statements where partner_id = pc) = '31703678586', 'invoice carries Union Vault ABN');
+  perform test_h.ok(public._abn_valid('31703678586'), 'the ABN is a valid ABN');
+  perform test_h.ok((select invoice_to ->> 'abn' from public.statements where partner_id = pc) is null, 'no signing details in this fixture, so invoice_to is empty');
 end $$;
 rollback;
