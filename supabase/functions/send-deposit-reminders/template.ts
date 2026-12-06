@@ -13,7 +13,7 @@ export function depositReminder(partnerName: string, rows: Due[]) {
   const lines = rows.map(r => `${who(r)}: ${SERVICES[r.service] || r.service}, ${money(r.vendor_fee_cents)} ex GST, deposit due ${day(r.deposit_due_date)}`)
   const text = [
     `Hi ${partnerName},`, ``,
-    n === 1 ? `A deposit you reported in the Union Vault Vendor Portal is now due:` : `${n} deposits you reported in the Union Vault Vendor Portal are now due:`, ``,
+    n === 1 ? `The due date has passed for a deposit you reported in the Union Vault Vendor Portal, and it isn't marked as paid yet:` : `${n} deposits you reported in the Union Vault Vendor Portal have passed their due date and aren't marked as paid yet:`, ``,
     ...lines.map(l => `- ${l}`), ``,
     `Once a couple has paid, open the Click List, open the couple and tap "Deposit paid", then enter the date it was paid. The Booking Commission counts in the Quarter the deposit is paid.`,
     `If a booking has been cancelled, choose "Booking cancelled" under Edit.`, ``,
@@ -23,7 +23,7 @@ export function depositReminder(partnerName: string, rows: Due[]) {
     <img src="https://unionvault.app/assets/email-logo-black.png" alt="Union Vault" height="28" style="margin-bottom:18px">
     <h2 style="font-family:Georgia,serif;font-weight:normal">${n === 1 ? '1 deposit to confirm' : n + ' deposits to confirm'}</h2>
     <p>Hi ${esc(partnerName)},</p>
-    <p>${n === 1 ? 'A deposit you reported in the Vendor Portal is now due:' : n + ' deposits you reported in the Vendor Portal are now due:'}</p>
+    <p>${n === 1 ? 'The due date has passed for a deposit you reported in the Vendor Portal, and it isn\'t marked as paid yet:' : n + ' deposits you reported in the Vendor Portal have passed their due date and aren\'t marked as paid yet:'}</p>
     <table style="border-collapse:collapse;width:100%;font-size:14px">${rows.map(r => `<tr><td style="padding:8px 0;border-bottom:1px solid #e6dfd2"><b>${esc(who(r))}</b><br><span style="color:#6f675a">${esc(SERVICES[r.service] || r.service)} · ${esc(money(r.vendor_fee_cents))} ex GST · due ${esc(day(r.deposit_due_date))}</span></td></tr>`).join('')}</table>
     <p>Once a couple has paid, open the Click List, open the couple and tap <b>Deposit paid</b>, then enter the date it was paid. The Booking Commission counts in the Quarter the deposit is paid.</p>
     <p>If a booking has been cancelled, choose <b>Booking cancelled</b> under Edit.</p>

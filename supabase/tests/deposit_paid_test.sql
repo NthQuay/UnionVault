@@ -73,7 +73,9 @@ begin
   -- a due, unpaid booking is listed once, a paid or future one is not
   perform public.vendor_set_booking(ref2, 'standalone_mc', 50000, today + 5) from (select 1) x where false;
   update public.vendor_bookings set deposit_paid_date = null, settles_quarter = null, deposit_due_date = today, deposit_reminded_at = null where couple_ref = ref1;
-  select count(*) into n from public.deposit_reminders_due(); perform test_h.ok(n = 1, 'a booking whose deposit is due today is listed');
+  select count(*) into n from public.deposit_reminders_due(); perform test_h.ok(n = 0, 'a deposit due today is not reminded yet');
+  update public.vendor_bookings set deposit_due_date = today - 1 where couple_ref = ref1;
+  select count(*) into n from public.deposit_reminders_due(); perform test_h.ok(n = 1, 'a deposit that fell due yesterday is listed (reminded the day after)');
   perform public.mark_deposits_reminded(array(select booking_id from public.deposit_reminders_due()));
   select count(*) into n from public.deposit_reminders_due(); perform test_h.ok(n = 0, 'it is listed only once');
   update public.vendor_bookings set deposit_reminded_at = null, deposit_due_date = today + 1 where couple_ref = ref1;

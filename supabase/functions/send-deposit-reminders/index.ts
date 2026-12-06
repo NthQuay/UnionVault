@@ -1,5 +1,5 @@
 // Daily deposit reminders for Booking Commission bookings. Called by a database schedule (pg_cron + pg_net) with a shared secret;
-// nobody else can trigger it. For each vendor with deposits that have fallen due and not yet been reminded, sends ONE email,
+// nobody else can trigger it. For each vendor with deposits whose due date has passed (reminded the day after) and not yet been reminded, sends ONE email,
 // then marks those bookings reminded so each deposit is reminded about once.
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { depositReminder, type Due } from './template.ts'
@@ -33,7 +33,7 @@ serve(async (req) => {
     const m = depositReminder(r0.partner_name, rows)
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST', headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: 'Union Vault <bookings@unionvault.app>', to: [to], reply_to: adminEmail, subject: m.subject, text: m.text, html: m.html }),
+      body: JSON.stringify({ from: 'Union Vault <reminders@unionvault.app>', to: [to], reply_to: adminEmail, subject: m.subject, text: m.text, html: m.html }),
     })
     if (!res.ok) { console.error('Resend', res.status, await res.text()); continue }     // not marked, so tomorrow's run tries again
     await svc('/rest/v1/rpc/mark_deposits_reminded', { method: 'POST', body: JSON.stringify({ p_booking_ids: rows.map(r => r.booking_id) }) })
