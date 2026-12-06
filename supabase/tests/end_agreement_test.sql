@@ -29,6 +29,8 @@ begin
   perform test_h.as_user(ub);
   perform test_h.ok(public.give_notice()->>'error' = 'not_active', 'cannot give notice before the agreement is active');
   perform public.confirm_agreement(t, true, 'Ben Test'); perform test_h.as_user(admin); perform public.admin_confirm_agreement(pb, t, true, 'Nth Quay');
+  -- the agreement started on 15 Jan 2026, so the fixed-date clicks below count (clause 8.5: nothing before the Start Date counts)
+  reset role; set local session_replication_role = replica; update public.agreement_confirmations set confirmed_at = timestamptz '2026-01-15 10:00+10'; set local session_replication_role = origin; set local role authenticated;
   -- permissions
   perform test_h.as_user(ub);
   perform test_h.ok(public.give_notice(pc)->>'error' = 'admin_only', 'a partner cannot give notice for someone else');

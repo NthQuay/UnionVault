@@ -31,6 +31,8 @@ begin
   perform test_h.as_user(ub);
   r := public.vendor_set_booking(ref1, 'celebrancy_package', 100000, current_date + 30); perform test_h.ok(r->>'error' = 'not_allowed', 'cannot report a booking before the agreement is active');
   perform public.confirm_agreement(t, true, 'Test Signer'); perform test_h.as_user(admin); perform public.admin_confirm_agreement(pb, t, true, 'Test Signer');
+  -- the agreement started on 15 Jan 2026, so the fixed-date clicks below count (clause 8.5: nothing before the Start Date counts)
+  reset role; set local session_replication_role = replica; update public.agreement_confirmations set confirmed_at = timestamptz '2026-01-15 10:00+10'; set local session_replication_role = origin; set local role authenticated;
   perform test_h.as_user(ub);
   -- 5% calculated by the database
   r := public.vendor_set_booking(ref1, 'celebrancy_package', 100000, current_date + 30);

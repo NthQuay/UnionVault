@@ -29,6 +29,8 @@ begin
   t := ((public.admin_publish_agreement(null, 'v1', 'Agreement', 'text', null))->>'terms_id')::uuid;
   perform test_h.as_user(ub); perform public.confirm_agreement(t, true, 'Test Signer');
   perform test_h.as_user(admin); perform public.admin_confirm_agreement(pb, t, true, 'Test Signer');
+  -- the agreement started on 15 Jan 2026, so the fixed-date clicks below count (clause 8.5: nothing before the Start Date counts)
+  reset role; set local session_replication_role = replica; update public.agreement_confirmations set confirmed_at = timestamptz '2026-01-15 10:00+10'; set local session_replication_role = origin; set local role authenticated;
   perform test_h.as_user(ub);
   -- which Quarter a paid deposit counts in
   select * into q from public.booking_quarter_for(date '2026-11-20', timestamptz '2026-12-05'); perform test_h.ok(q.settles = date '2026-10-01' and not q.late, 'deposit paid in Q4 and confirmed in Q4 counts in Q4');
