@@ -34,7 +34,7 @@ export function statementEmail(s: Stmt) {
     `If anything looks wrong, reply to this email before paying.`, ``, `Union Vault`,
   ].join('\n')
   const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#2a2620">
-    <img src="https://unionvault.app/assets/email-logo-black.png" alt="Union Vault" width="340" style="display:block;width:340px;max-width:66%;height:auto;margin:0 0 18px">
+    <img src="https://unionvault.app/assets/email-logo-black.png" alt="Union Vault" width="255" style="display:block;width:255px;max-width:50%;height:auto;margin:0 0 18px">
     <h2 style="font-family:Georgia,serif;font-weight:normal">${esc(label(s))}</h2>
     <p>Hi ${esc(s.partner_name)},</p>
     <table style="border-collapse:collapse;width:100%;font-size:14px">${rows.map(([a, b], i) => `<tr><td style="padding:8px 0;border-bottom:1px solid #e6dfd2${i === rows.length - 1 ? ';font-weight:bold' : ''}">${esc(a)}</td><td style="padding:8px 0;border-bottom:1px solid #e6dfd2;text-align:right${i === rows.length - 1 ? ';font-weight:bold' : ''}">${esc(b)}</td></tr>`).join('')}</table>
