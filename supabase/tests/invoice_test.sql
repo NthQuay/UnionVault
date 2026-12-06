@@ -1,0 +1,70 @@
+-- Invoices on statements (clause 8.4(c)). Fake data only, rolled back. Needs migrations through 20261225.
+begin;
+create schema test_h; grant usage on schema test_h to public;
+create function test_h.ok(cond boolean, msg text) returns void language plpgsql as $$
+begin if cond is not true then raise exception 'FAIL: %', msg; else raise notice 'ok - %', msg; end if; end $$;
+create function test_h.as_user(u uuid) returns void language plpgsql as $$ begin perform set_config('request.jwt.claim.sub', coalesce(u::text, ''), true); end $$;
+insert into auth.users (id, email, created_at) values
+  ('00000000-0000-0000-0000-0000000000a1', 'admin@test.invalid', now()), ('00000000-0000-0000-0000-0000000000b1', 'pb@test.invalid', now()),
+  ('00000000-0000-0000-0000-0000000000c1', 'pc@test.invalid', now()), ('00000000-0000-0000-0000-0000000000e1', 'pd@test.invalid', now()),
+  ('00000000-0000-0000-0000-0000000000d1', 'couple1@test.invalid', now());
+insert into public.app_admins (user_id) values ('00000000-0000-0000-0000-0000000000a1');
+insert into public.partners (id, user_id, code, name, rate, vendor_id, click_list_enabled) values
+  ('10000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000b1', 'testb', 'Test Partner B', 0.2, 'testb', true),
+  ('10000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-0000000000c1', 'testc', 'Test Partner C', 0.2, 'testc', true),
+  ('10000000-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-0000000000e1', 'testd', 'Test Partner D', 0.2, 'testd', true);
+delete from public.partner_terms;
+do $$
+declare admin uuid := '00000000-0000-0000-0000-0000000000a1'; t uuid; p record;
+begin
+  set local role authenticated; perform test_h.as_user(admin);
+  t := ((public.admin_publish_agreement(null, 'v1', 'Agreement', 'text', null))->>'terms_id')::uuid;
+  for p in select * from (values ('00000000-0000-0000-0000-0000000000b1'::uuid, '10000000-0000-0000-0000-00000000000b'::uuid),
+      ('00000000-0000-0000-0000-0000000000c1', '10000000-0000-0000-0000-00000000000c'), ('00000000-0000-0000-0000-0000000000e1', '10000000-0000-0000-0000-00000000000d')) v(u, pid) loop
+    perform test_h.as_user(p.u); perform public.confirm_agreement(t, true, 'Test Signer');
+    perform test_h.as_user(admin); perform public.admin_confirm_agreement(p.pid, t, true, 'Test Signer');
+  end loop;
+  reset role;
+end $$;
+
+-- data: q = last finished quarter, qq = the one before; D's agreement ended 5 days ago
+insert into public.referrals (id, user_id, partner_id, code, signed_up_at) values
+  ('30000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000d1', '10000000-0000-0000-0000-00000000000b', 'testb', now() - interval '200 days');
+insert into public.commission_entries (partner_id, referral_id, kind, status, stripe_event_id, gross_cents, basis, rate, commission_cents, occurred_at, period_start) values
+  ('10000000-0000-0000-0000-00000000000b', '30000000-0000-0000-0000-000000000001', 'payment', 'pending', 'evt_t1', 100000, 'ex_tax', 0.2, 20000,
+   date_trunc('quarter', now() - interval '3 months') + interval '10 days', date_trunc('quarter', now() - interval '3 months')::date);
+insert into public.vendor_bookings (id, partner_id, couple_ref, service, vendor_fee_cents, commission_cents, click_quarter, settles_quarter, deposit_paid_date) values
+  ('40000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-00000000000b', 'refb00001', 'celebrancy_package', 100000, 5000, date_trunc('quarter', now() - interval '3 months')::date,
+     date_trunc('quarter', now() - interval '3 months')::date, (date_trunc('quarter', now() - interval '3 months') + interval '12 days')::date),
+  ('40000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-00000000000c', 'refc00001', 'celebrancy_package', 1000000, 50000, date_trunc('quarter', now() - interval '3 months')::date,
+     date_trunc('quarter', now() - interval '3 months')::date, (date_trunc('quarter', now() - interval '3 months') + interval '12 days')::date),
+  ('40000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-00000000000d', 'refd00001', 'standalone_mc', 200000, 10000, date_trunc('quarter', now() - interval '3 months')::date,
+     date_trunc('quarter', now() - interval '3 months')::date, (date_trunc('quarter', now() - interval '3 months') + interval '12 days')::date);
+update public.partners set agreement_end_date = (now() at time zone 'Australia/Brisbane')::date - 5, notice_given_at = now() - interval '35 days', notice_given_by = 'partner'
+  where id = '10000000-0000-0000-0000-00000000000d';
+
+do $$
+declare admin uuid := '00000000-0000-0000-0000-0000000000a1'; ub uuid := '00000000-0000-0000-0000-0000000000b1'; uc uuid := '00000000-0000-0000-0000-0000000000c1';
+  pb uuid := '10000000-0000-0000-0000-00000000000b'; pc uuid := '10000000-0000-0000-0000-00000000000c';
+  q date := date_trunc('quarter', now() - interval '3 months')::date; r jsonb; s record; n int;
+begin
+  set local role authenticated; perform test_h.as_user(admin);
+  perform public.admin_issue_statement(pb, q); perform public.admin_issue_statement(pc, q);
+  -- B: referral 200.00, booking 50.00 => UV pays 150.00, but B still gets an invoice for the 50.00 Booking Commission
+  select * into s from public.admin_statements() where partner_id = pb;
+  perform test_h.ok(s.payer = 'uv' and s.net_cents = 15000, 'B: Union Vault pays the net');
+  perform test_h.ok(s.invoice_no ~ '^UV-\d{4}$' and s.invoice_cents = 5000, 'B: invoice for the 50.00 Booking Commission even though UV pays the net');
+  select * into s from public.admin_statements() where partner_id = pc;
+  perform test_h.ok(s.payer = 'sc' and s.invoice_cents = 50000 and s.invoice_no ~ '^UV-\d{4}$', 'C owes UV: invoice for 500.00');
+  select count(distinct invoice_no) into n from public.admin_statements() where invoice_no is not null;
+  perform test_h.ok(n = 2, 'invoice numbers are unique');
+  -- the partner sees only their own invoice; nobody can change it
+  perform test_h.as_user(uc);
+  select * into s from public.vendor_statements();
+  perform test_h.ok(s.invoice_cents = 50000 and s.partner_id = pc, 'C sees their own invoice figures');
+  select count(*) into n from public.vendor_statements(); perform test_h.ok(n = 1, 'C sees only their statement');
+  begin update public.statements set invoice_no = 'X'; perform test_h.ok(false, 'partner cannot edit'); exception when others then perform test_h.ok(true, 'partner cannot edit an invoice'); end;
+  reset role;
+  perform test_h.ok(public.statement_for_email((select id from public.statements where partner_id = pc))->>'invoice_no' ~ '^UV-', 'email data carries the invoice number');
+end $$;
+rollback;
