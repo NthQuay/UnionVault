@@ -664,12 +664,14 @@ function _vluCardHtml(v){
         ${btn('Website','website',first==='website')}${btn('Instagram','instagram',first==='instagram')}${btn('Contact form','contact',false)}${btn('Book online','book',false)}
         ${v.phone?`<a class="btn btn-outline btn-sm" style="font-size:11.5px;text-decoration:none" href="tel:${_escHtml(v.phone.replace(/\s+/g,''))}" onclick="_vluPing('${v.id}','call')">Call</a>`:''}${v.email?`<a class="btn btn-outline btn-sm" style="font-size:11.5px;text-decoration:none" href="#" data-vm-email="${_escHtml(v.email)}" data-vm-name="${_escHtml(v.business||v.contact||'')}" data-vm-ping="${v.id}" onclick="event.preventDefault();openVendorMessageFrom(this)">Email</a>`:''}
       </div>
+      ${v.shares?`<button type="button" id="vlu-shw-${v.id}" aria-expanded="false" aria-controls="vlu-sh-${v.id}" onclick="_vluToggleShare('${v.id}')" style="display:block;margin:10px 0 0;padding:0;background:none;border:none;font:inherit;font-size:11.5px;color:var(--muted);text-decoration:underline;text-underline-offset:2px;cursor:pointer">What the vendor sees \u24d8</button>`:''}
     </div>
   </div>${sheet}</div>`;
 }
 function _vluToggleShare(id){
-  const b=document.getElementById('vlu-sh-'+id), l=document.getElementById('vlu-shl-'+id); if(!b) return;
-  const open=b.style.display==='none'; b.style.display=open?'block':'none'; if(l) l.setAttribute('aria-expanded',open?'true':'false');
+  const b=document.getElementById('vlu-sh-'+id); if(!b) return;
+  const open=b.style.display==='none'; b.style.display=open?'block':'none';
+  ['vlu-shl-','vlu-shw-'].forEach(k=>{ const l=document.getElementById(k+id); if(l) l.setAttribute('aria-expanded',open?'true':'false'); });
 }
 function _vluBrowseHtml(){
   const cats=[...new Set(VLU_VENDORS.map(v=>v.cat))];
