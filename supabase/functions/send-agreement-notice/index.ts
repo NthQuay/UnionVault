@@ -49,7 +49,7 @@ serve(async (req) => {
     ``,
     `Until then everything carries on as normal. From ${end}:`,
     `- no new referrals or Referral Commission are recorded;`,
-    `- the featured partner label comes off the Recommended Vendors listing and no new couple details are shared;`,
+    `- the featured partner label comes off the Vendors Directory listing and no new couple details are shared;`,
     `- the final settlement for amounts owed up to the end date is worked out under the settlement clause. Statements and the Click List stay readable in the Vendor Portal until it is paid.`,
     ``,
     `You can sign in to the Vendor Portal at https://vendors.unionvault.app to see the notice.`,
@@ -63,7 +63,7 @@ serve(async (req) => {
     <p>${esc(by)} gave written notice on <b>${esc(given)}</b> to end the partnership agreement between Union Vault and ${esc(n.name)}, under the notice clause of that agreement (30 days' written notice, by email).</p>
     <p style="font-size:18px">The agreement ends on <b>${esc(end)}</b>.</p>
     <p>Until then everything carries on as normal. From ${esc(end)}:</p>
-    <ul><li>no new referrals or Referral Commission are recorded;</li><li>the featured partner label comes off the Recommended Vendors listing and no new couple details are shared;</li><li>the final settlement for amounts owed up to the end date is worked out under the settlement clause. Statements and the Click List stay readable in the Vendor Portal until it is paid.</li></ul>
+    <ul><li>no new referrals or Referral Commission are recorded;</li><li>the featured partner label comes off the Vendors Directory listing and no new couple details are shared;</li><li>the final settlement for amounts owed up to the end date is worked out under the settlement clause. Statements and the Click List stay readable in the Vendor Portal until it is paid.</li></ul>
     <p><a href="https://vendors.unionvault.app" style="color:#8a6a2c">Open the Vendor Portal</a></p></div>`
   const to = [...new Set([partnerEmail, ...adminEmails].filter(Boolean))]
   if (!to.length) return J({ ok: false, error: 'No recipient' }, 422)

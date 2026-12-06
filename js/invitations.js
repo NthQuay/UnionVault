@@ -812,7 +812,7 @@ function buildDashVendorLookupHtml(){
     <div class="db-widget-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px">
       <span style="font-family:'Cormorant Garamond',serif;font-size:19px;font-weight:500;color:var(--ink)">Vendors</span>
       <span style="display:inline-flex;align-items:center;gap:10px">
-        ${_dwVendEdit?'':`<button class="vlu-dw-link" title="Recommended vendors" onclick="event.stopPropagation();_vendorLookupOpen()">Preferred vendors
+        ${_dwVendEdit?'':`<button class="vlu-dw-link" title="Vendors Directory" onclick="event.stopPropagation();_vendorLookupOpen()">Vendors Directory
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
         </button>`}
         <button class="vlu-dw-edit${_dwVendEdit?' on':''}" onclick="event.stopPropagation();_dwVendToggleEdit()" aria-pressed="${_dwVendEdit}">${_dwVendEdit?'Done':'Edit list'}</button>
@@ -915,8 +915,8 @@ function _vendorLookupHtml(){
   const isMsg = _vluView==='messages';
   return `<div class="vlu-wrap">
     <div class="vlu-top">
-      <div class="vlu-title">${isMsg?'Messages':'Recommended vendors'}</div>
-      <div class="vlu-sub">${isMsg?'Talk to your vendors in one place.':'Preferred vendors we’ve used ourselves and recommend.'}</div>
+      <div class="vlu-title">${isMsg?'Messages':'Vendors Directory'}</div>
+      <div class="vlu-sub">${isMsg?'Talk to your vendors in one place.':'Discover a range of recommended vendors.'}</div>
     </div>
     ${isMsg ? _vluMessagesHtml() : _vluBrowseHtml()}
   </div>`;
