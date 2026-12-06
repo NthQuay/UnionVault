@@ -5,7 +5,7 @@ create table if not exists public.uv_business_details (
 alter table public.uv_business_details enable row level security;   -- no policies: read only through the invoice snapshot
 revoke all on public.uv_business_details from anon, authenticated;
 insert into public.uv_business_details (id, legal_name, abn, address, email)
-values (1, 'NthQuay Pty Ltd', '31703678586', '14 Simon Crt, Goodna QLD 4300', 'admin@unionvault.app') on conflict (id) do nothing;
+values (1, 'NthQuay Pty Ltd', '31703678586', '14 Simpson Crt, Goodna QLD 4300', 'admin@unionvault.app') on conflict (id) do nothing;
 
 alter table public.statements add column if not exists invoice_from jsonb;
 alter table public.statements add column if not exists invoice_to jsonb;
