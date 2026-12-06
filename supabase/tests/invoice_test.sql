@@ -46,7 +46,7 @@ update public.partners set agreement_end_date = (now() at time zone 'Australia/B
 do $$
 declare admin uuid := '00000000-0000-0000-0000-0000000000a1'; ub uuid := '00000000-0000-0000-0000-0000000000b1'; uc uuid := '00000000-0000-0000-0000-0000000000c1';
   pb uuid := '10000000-0000-0000-0000-00000000000b'; pc uuid := '10000000-0000-0000-0000-00000000000c';
-  q date := date_trunc('quarter', now() - interval '3 months')::date; r jsonb; s record; n int;
+  q date := date_trunc('quarter', now() - interval '3 months')::date; r jsonb; s record; n int; old_id uuid; old_no text;
 begin
   set local role authenticated; perform test_h.as_user(admin);
   perform public.admin_issue_statement(pb, q); perform public.admin_issue_statement(pc, q);
@@ -70,5 +70,22 @@ begin
   perform test_h.ok((select invoice_from->>'abn' from public.statements where partner_id = pc) = '31703678586', 'invoice carries Union Vault ABN');
   perform test_h.ok(public._abn_valid('31703678586'), 'the ABN is a valid ABN');
   perform test_h.ok((select invoice_to ->> 'abn' from public.statements where partner_id = pc) is null, 'no signing details in this fixture, so invoice_to is empty');
+  -- void and reissue
+  perform test_h.as_user(uc);
+  perform test_h.ok(public.admin_void_reissue_statement((select id from public.statements where partner_id = pc and status = 'issued'), 'wrong figure')->>'error' = 'admin_only', 'a partner cannot void');
+  perform test_h.as_user(admin);
+  perform test_h.ok(public.admin_void_reissue_statement((select id from public.statements where partner_id = pc and status = 'issued'), 'no')->>'error' = 'reason_required', 'a reason is required');
+  old_id := (select id from public.statements where partner_id = pc and status = 'issued'); old_no := (select invoice_no from public.statements where id = old_id);
+  r := public.admin_void_reissue_statement(old_id, 'Booking fee was typed wrong');
+  perform test_h.ok(r->>'ok' = 'true', 'void and reissue works');
+  perform test_h.ok((select status from public.statements where id = old_id) = 'void' and (select replaced_by from public.statements where id = old_id) = (r->>'statement_id')::uuid, 'old statement is void and points to the new one');
+  perform test_h.ok((select invoice_no from public.statements where id = (r->>'statement_id')::uuid) <> old_no, 'new invoice number, old one never reused');
+  perform test_h.ok((select net_cents from public.statements where id = (r->>'statement_id')::uuid) = (select net_cents from public.statements where id = old_id), 'recalculated figures match when nothing changed');
+  perform test_h.ok((select count(*) from public.statements where partner_id = pc and status <> 'void') = 1, 'only one live statement for the period');
+  perform test_h.ok(public.admin_void_reissue_statement(old_id, 'again please')->>'error' = 'already_void', 'cannot void twice');
+  perform test_h.ok((select count(*) from public.vendor_bookings where statement_id = (r->>'statement_id')::uuid) = 1, 'bookings re-attached to the new statement');
+  -- a paid statement cannot be voided
+  update public.statements set status = 'paid' where id = (r->>'statement_id')::uuid;
+  perform test_h.ok(public.admin_void_reissue_statement((r->>'statement_id')::uuid, 'too late to change')->>'error' = 'already_paid', 'paid cannot be voided');
 end $$;
 rollback;
