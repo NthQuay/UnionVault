@@ -312,7 +312,7 @@ returns table (statement_id uuid, partner_id uuid, partner_name text, contact_em
 language sql stable security definer set search_path = public as $$
   select s.id, p.id, p.name, p.contact_email, p.user_id, s.kind, s.period_start, s.period_end, s.referral_cents, s.issued_at
   from public.statements s join public.partners p on p.id = s.partner_id
-  where s.status <> 'void' and s.referral_cents > 0 and s.sc_invoice_received_at is null and s.sc_invoice_reminded_at is null
+  where s.status <> 'void' and s.payer = 'uv' and s.referral_cents > 0 and s.sc_invoice_received_at is null and s.sc_invoice_reminded_at is null
     and (s.issued_at at time zone 'Australia/Brisbane')::date + 14 < (now() at time zone 'Australia/Brisbane')::date
   order by s.issued_at;
 $$;
