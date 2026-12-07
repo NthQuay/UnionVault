@@ -33,14 +33,17 @@ begin
   reset role; set local session_replication_role = replica; update public.agreement_confirmations set confirmed_at = timestamptz '2026-01-15 10:00+10'; set local session_replication_role = origin; set local role authenticated;
   perform test_h.as_user(ub);
   -- which Quarter a paid deposit counts in
-  select * into q from public.booking_quarter_for(date '2026-11-20', timestamptz '2026-12-05'); perform test_h.ok(q.settles = date '2026-10-01' and not q.late, 'deposit paid in Q4 and confirmed in Q4 counts in Q4');
-  select * into q from public.booking_quarter_for(date '2026-12-20', timestamptz '2027-01-10'); perform test_h.ok(q.settles = date '2026-10-01' and not q.late, 'confirmed within 14 days after the Quarter ended is on time');
-  select * into q from public.booking_quarter_for(date '2026-12-20', timestamptz '2027-01-20'); perform test_h.ok(q.settles = date '2027-01-01' and q.late, 'confirmed more than 14 days after the Quarter ended is late and counts in the current Quarter');
+  -- a Deposit counts in the Quarter in which SC confirms it (Brisbane time), however late, and is never marked late
+  select * into q from public.booking_quarter_for(date '2026-11-20', timestamptz '2026-12-05'); perform test_h.ok(q.settles = date '2026-10-01' and not q.late, 'confirmed in Q4 counts in Q4');
+  select * into q from public.booking_quarter_for(date '2026-12-20', timestamptz '2027-01-10'); perform test_h.ok(q.settles = date '2027-01-01' and not q.late, 'paid in Q4 but confirmed in Q1 counts in Q1, not late');
+  select * into q from public.booking_quarter_for(date '2026-12-20', timestamptz '2027-01-20'); perform test_h.ok(q.settles = date '2027-01-01' and not q.late, 'confirmed long after the Quarter ended is still payable, in the Quarter confirmed, not late');
+  select * into q from public.booking_quarter_for(date '2026-12-30', timestamptz '2026-12-31 15:00+00'); perform test_h.ok(q.settles = date '2027-01-01', '1am Brisbane on 1 January is Q1 even though it is still 31 December UTC');
+  select * into q from public.booking_quarter_for(date '2026-12-30', timestamptz '2026-12-31 13:00+00'); perform test_h.ok(q.settles = date '2026-10-01', '11pm Brisbane on 31 December is still Q4');
   -- report, then confirm
-  r := public.vendor_set_booking(ref1, 'celebrancy_package', 100000, today + 20);
+  r := public.vendor_set_booking(ref1, 'celebrancy_package', 100000, today + 20, (now() at time zone 'Australia/Brisbane')::date);
   perform test_h.ok((select deposit_paid_date from public.vendor_bookings() where couple_ref = ref1) is null, 'a new booking has no paid date');
   r := public.vendor_confirm_deposit(ref1, today);
-  perform test_h.ok(r->>'ok' = 'true' and r->>'settles_quarter' = date_trunc('quarter', today)::date::text and not (r->>'late')::boolean, 'confirming today counts in the current Quarter');
+  perform test_h.ok(r->>'ok' = 'true' and r->>'settles_quarter' = date_trunc('quarter', today)::date::text, 'confirming today counts in the current Quarter');
   perform test_h.ok(public.vendor_confirm_deposit(ref1, today + 1)->>'error' = 'bad_paid_date', 'a paid date in the future is refused');
   perform test_h.ok(public.vendor_confirm_deposit(ref1, date '2026-01-01')->>'error' = 'bad_paid_date', 'a paid date before the couple clicked is refused');
   perform test_h.ok(public.vendor_confirm_deposit(ref2, today)->>'error' = 'no_booking', 'no booking, nothing to confirm');
@@ -49,7 +52,7 @@ begin
   select count(*) into n from public.vendor_booking_history_for(ref1); perform test_h.ok(n = 2, 'confirmation is in the history');
   perform test_h.ok((select edits from public.vendor_bookings() where couple_ref = ref1) = 0, 'deposit steps are not counted as edits');
   -- editing keeps the paid date and Quarter
-  r := public.vendor_set_booking(ref1, 'celebrancy_package', 120000, today + 20);
+  r := public.vendor_set_booking(ref1, 'celebrancy_package', 120000, today + 20, (now() at time zone 'Australia/Brisbane')::date);
   perform test_h.ok((select deposit_paid_date from public.vendor_bookings() where couple_ref = ref1) = today and (select commission_cents from public.vendor_bookings() where couple_ref = ref1) = 6000, 'editing the price keeps the paid date and recalculates the commission');
   -- clear
   r := public.vendor_confirm_deposit(ref1, null);
@@ -57,7 +60,7 @@ begin
   -- withdrawn bookings cannot be confirmed
   perform public.vendor_withdraw_booking(ref1);
   perform test_h.ok(public.vendor_confirm_deposit(ref1, today)->>'error' = 'no_booking', 'a withdrawn booking cannot be confirmed');
-  perform public.vendor_set_booking(ref1, 'celebrancy_package', 100000, today + 20);
+  perform public.vendor_set_booking(ref1, 'celebrancy_package', 100000, today + 20, (now() at time zone 'Australia/Brisbane')::date);
   -- another partner cannot confirm ours
   perform test_h.as_user(uc);
   perform test_h.ok(public.vendor_confirm_deposit(ref1, today)->>'error' = 'not_allowed', 'a partner without an agreement cannot confirm');
@@ -73,7 +76,7 @@ begin
   perform test_h.ok(has_function_privilege('authenticated', 'public.mark_deposits_reminded(uuid[])', 'execute') = false, 'marking reminders is not callable by signed-in users');
   reset role;
   -- a due, unpaid booking is listed once, a paid or future one is not
-  perform public.vendor_set_booking(ref2, 'standalone_mc', 50000, today + 5) from (select 1) x where false;
+  perform public.vendor_set_booking(ref2, 'standalone_mc', 50000, today + 5, (now() at time zone 'Australia/Brisbane')::date) from (select 1) x where false;
   update public.vendor_bookings set deposit_paid_date = null, settles_quarter = null, deposit_due_date = today, deposit_reminded_at = null where couple_ref = ref1;
   select count(*) into n from public.deposit_reminders_due(); perform test_h.ok(n = 0, 'a deposit due today is not reminded yet');
   update public.vendor_bookings set deposit_due_date = today - 1 where couple_ref = ref1;

@@ -29,9 +29,9 @@ begin
   perform test_h.as_user(ub);
   select count(*) into n from public.vendor_click_list(); perform test_h.ok(n = 1, 'the Click List shows only the click after the Start Date');
   perform test_h.ok(not exists (select 1 from public.vendor_click_list() where couple_ref = ref1), 'the click before the Start Date is not listed');
-  r := public.vendor_set_booking(ref1, 'celebrancy_package', 100000, current_date + 30);
+  r := public.vendor_set_booking(ref1, 'celebrancy_package', 100000, current_date + 30, (now() at time zone 'Australia/Brisbane')::date);
   perform test_h.ok(r->>'error' = 'unknown_couple', 'a booking cannot be reported for a couple who only clicked before the Start Date');
-  r := public.vendor_set_booking(ref2, 'celebrancy_package', 100000, current_date + 30);
+  r := public.vendor_set_booking(ref2, 'celebrancy_package', 100000, current_date + 30, (now() at time zone 'Australia/Brisbane')::date);
   perform test_h.ok((r->>'ok')::boolean, 'a couple who clicked after the Start Date can be reported');
   reset role;
   -- referrals and commission: a sign-up from before the Start Date earns nothing; one after it does

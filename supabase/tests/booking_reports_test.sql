@@ -29,25 +29,25 @@ begin
   set local role authenticated; perform test_h.as_user(admin);
   t := ((public.admin_publish_agreement(null, 'v1', 'Agreement', 'text', null))->>'terms_id')::uuid;
   perform test_h.as_user(ub);
-  r := public.vendor_set_booking(ref1, 'celebrancy_package', 100000, current_date + 30); perform test_h.ok(r->>'error' = 'not_allowed', 'cannot report a booking before the agreement is active');
+  r := public.vendor_set_booking(ref1, 'celebrancy_package', 100000, current_date + 30, (now() at time zone 'Australia/Brisbane')::date); perform test_h.ok(r->>'error' = 'not_allowed', 'cannot report a booking before the agreement is active');
   perform public.confirm_agreement(t, true, 'Test Signer'); perform test_h.as_user(admin); perform public.admin_confirm_agreement(pb, t, true, 'Test Signer');
   -- the agreement started on 15 Jan 2026, so the fixed-date clicks below count (clause 8.5: nothing before the Start Date counts)
   reset role; set local session_replication_role = replica; update public.agreement_confirmations set confirmed_at = timestamptz '2026-01-15 10:00+10'; set local session_replication_role = origin; set local role authenticated;
   perform test_h.as_user(ub);
   -- 5% calculated by the database
-  r := public.vendor_set_booking(ref1, 'celebrancy_package', 100000, current_date + 30);
+  r := public.vendor_set_booking(ref1, 'celebrancy_package', 100000, current_date + 30, (now() at time zone 'Australia/Brisbane')::date);
   perform test_h.ok((r->>'commission_cents')::int = 5000, '5% of $1,000.00 is $50.00');
-  perform test_h.ok(not (r->>'late')::boolean and r->>'settles_quarter' is null, 'a new report is deposit-pending: no Quarter and not late until the deposit is confirmed');
-  r := public.vendor_set_booking(ref2, 'standalone_mc', 33333, current_date + 30); perform test_h.ok((r->>'commission_cents')::int = 1667, 'commission is rounded to the cent (33333 -> 1667)');
+  perform test_h.ok(r->>'settles_quarter' is null and not r ? 'late', 'a new report is deposit-pending: no Quarter until the deposit is confirmed, and there is no late flag');
+  r := public.vendor_set_booking(ref2, 'standalone_mc', 33333, current_date + 30, (now() at time zone 'Australia/Brisbane')::date); perform test_h.ok((r->>'commission_cents')::int = 1667, 'commission is rounded to the cent (33333 -> 1667)');
   perform test_h.ok(r->>'settles_quarter' is null, 'a second report is also deposit-pending');
   -- validation
-  perform test_h.ok(public.vendor_set_booking(ref1, 'wedding_cake', 100000, current_date + 30)->>'error' = 'bad_service', 'unknown service refused');
-  perform test_h.ok(public.vendor_set_booking(ref1, 'standalone_mc', 0, current_date + 30)->>'error' = 'bad_fee', 'zero price refused');
-  perform test_h.ok(public.vendor_set_booking(ref1, 'standalone_mc', -500, current_date + 30)->>'error' = 'bad_fee', 'negative price refused');
-  perform test_h.ok(public.vendor_set_booking('deadbeef00', 'standalone_mc', 50000, current_date + 30)->>'error' = 'unknown_couple', 'a couple who never clicked cannot be booked');
-  perform test_h.ok(public.vendor_set_booking(left(md5('00000000-0000-0000-0000-0000000000d1:testc'), 10), 'standalone_mc', 50000, current_date + 30)->>'error' = 'unknown_couple', 'another vendor''s click cannot be booked');
+  perform test_h.ok(public.vendor_set_booking(ref1, 'wedding_cake', 100000, current_date + 30, (now() at time zone 'Australia/Brisbane')::date)->>'error' = 'bad_service', 'unknown service refused');
+  perform test_h.ok(public.vendor_set_booking(ref1, 'standalone_mc', 0, current_date + 30, (now() at time zone 'Australia/Brisbane')::date)->>'error' = 'bad_fee', 'zero price refused');
+  perform test_h.ok(public.vendor_set_booking(ref1, 'standalone_mc', -500, current_date + 30, (now() at time zone 'Australia/Brisbane')::date)->>'error' = 'bad_fee', 'negative price refused');
+  perform test_h.ok(public.vendor_set_booking('deadbeef00', 'standalone_mc', 50000, current_date + 30, (now() at time zone 'Australia/Brisbane')::date)->>'error' = 'unknown_couple', 'a couple who never clicked cannot be booked');
+  perform test_h.ok(public.vendor_set_booking(left(md5('00000000-0000-0000-0000-0000000000d1:testc'), 10), 'standalone_mc', 50000, current_date + 30, (now() at time zone 'Australia/Brisbane')::date)->>'error' = 'unknown_couple', 'another vendor''s click cannot be booked');
   -- one per couple, edit keeps history
-  r := public.vendor_set_booking(ref1, 'celebrancy_package', 120000, current_date + 30);
+  r := public.vendor_set_booking(ref1, 'celebrancy_package', 120000, current_date + 30, (now() at time zone 'Australia/Brisbane')::date);
   select count(*) into n from public.vendor_bookings(); perform test_h.ok(n = 2, 'editing does not create a duplicate booking');
   perform test_h.ok((select commission_cents from public.vendor_bookings() where couple_ref = ref1) = 6000, 'edit recalculates the commission');
   select count(*) into n from public.vendor_booking_history_for(ref1); perform test_h.ok(n = 2, 'history keeps the original and the edit');
@@ -57,12 +57,12 @@ begin
   perform public.vendor_withdraw_booking(ref1);
   perform test_h.ok((select status from public.vendor_bookings() where couple_ref = ref1) = 'withdrawn', 'un-ticking withdraws the booking');
   select count(*) into n from public.vendor_booking_history_for(ref1); perform test_h.ok(n = 3, 'withdrawal is in the history');
-  perform public.vendor_set_booking(ref1, 'celebrancy_package', 120000, current_date + 30);
+  perform public.vendor_set_booking(ref1, 'celebrancy_package', 120000, current_date + 30, (now() at time zone 'Australia/Brisbane')::date);
   perform test_h.ok((select status from public.vendor_bookings() where couple_ref = ref1) = 'active', 'ticking again reinstates it');
   -- isolation
   perform test_h.as_user(uc);
   select count(*) into n from public.vendor_bookings(); perform test_h.ok(n = 0, 'another partner sees none of these bookings');
-  perform test_h.ok(public.vendor_set_booking(ref1, 'standalone_mc', 50000, current_date + 30)->>'error' = 'not_allowed', 'another partner (no agreement) cannot report');
+  perform test_h.ok(public.vendor_set_booking(ref1, 'standalone_mc', 50000, current_date + 30, (now() at time zone 'Australia/Brisbane')::date)->>'error' = 'not_allowed', 'another partner (no agreement) cannot report');
   perform test_h.as_user(ub);
   select count(*) into n from public.admin_vendor_bookings(); perform test_h.ok(n = 0, 'a partner cannot use the admin booking list');
   -- admin view

@@ -16,7 +16,7 @@ export const label = (s: Stmt) => s.kind === 'final'
 
 export function statementEmail(s: Stmt) {
   const net = Math.abs(s.net_cents)
-  const outcome = s.payer === 'uv' ? `Union Vault owes you ${money(net)}. Union Vault will pay it by bank transfer by ${day(s.due_date!)} and record the payment, with the bank receipt, in the Vendor Portal.`
+  const outcome = s.payer === 'uv' ? `Union Vault owes you ${money(net)}. Union Vault will pay it by bank transfer within 14 days of the later of the date of this statement and the day it receives your invoice for the Referral Commission, and will record the payment, with the bank receipt, in the Vendor Portal.`
     : s.payer === 'sc' ? `You owe Union Vault ${money(net)}. Please pay it by bank transfer by ${day(s.due_date!)}, then open the statement in the Vendor Portal and record the payment date and reference and upload the bank receipt.`
     : `Nothing is payable for this period.`
   const d = s.payer === 'sc' ? s.uv_details : null
@@ -28,7 +28,7 @@ export function statementEmail(s: Stmt) {
   if (s.adjustment_cents !== 0) rows.push(['Adjustment: bookings cancelled after an earlier statement', money(-s.adjustment_cents)])
   rows.push(['Net', (s.net_cents > 0 ? '' : s.net_cents < 0 ? '-' : '') + money(net).replace('-', '')])
   const inv = s.invoice_no && s.invoice_cents ? `Invoice ${s.invoice_no} from Union Vault for the ${money(s.invoice_cents)} Booking Commission is in the Vendor Portal under Statements (no GST: Union Vault is not registered for GST). It is settled by the offset above.` : ''
-  const sendInv = s.payer === 'uv' && s.referral_cents > 0 ? `Please email Union Vault your invoice for the ${money(s.referral_cents)} Referral Commission (a tax invoice if you are registered for GST). The Referral Commission is GST-inclusive: Union Vault pays that amount and does not add GST.` : ''
+  const sendInv = s.payer === 'uv' && s.referral_cents > 0 ? `Please send your invoice for the ${money(s.referral_cents)} Referral Commission within 14 days of this statement: upload it on the statement in the Vendor Portal, or email it to Union Vault (a tax invoice if you are registered for GST). The Referral Commission is GST-inclusive: Union Vault pays that amount and does not add GST. Union Vault does not need to pay until it has your invoice, and will remind you if it has not arrived after 14 days.` : ''
   const subject = `${label(s)}: ${s.payer === 'none' ? 'nothing payable' : s.payer === 'uv' ? `Union Vault pays ${money(net)}` : `${money(net)} payable to Union Vault`}`
   const text = [
     `Hi ${s.partner_name},`, ``, `${label(s)} (all amounts in Australian dollars)`, ``,

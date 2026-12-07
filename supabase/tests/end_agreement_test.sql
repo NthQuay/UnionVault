@@ -61,11 +61,11 @@ begin
   set local role authenticated; perform test_h.as_user(ub);
   select count(*) into n from public.vendor_click_list(); perform test_h.ok(n = 1, 'a click after the end date is not on the Click List');
   -- bookings after the end date: only if the deposit was due on or before it
-  r := public.vendor_set_booking(ref1, 'celebrancy_package', 100000, today + 5);
+  r := public.vendor_set_booking(ref1, 'celebrancy_package', 100000, today + 5, (now() at time zone 'Australia/Brisbane')::date);
   perform test_h.ok(r->>'error' = 'after_end_date', 'deposit due after the end date cannot be reported');
-  r := public.vendor_set_booking(ref1, 'celebrancy_package', 100000, today - 10);
+  r := public.vendor_set_booking(ref1, 'celebrancy_package', 100000, today - 10, (now() at time zone 'Australia/Brisbane')::date);
   perform test_h.ok((r->>'ok')::boolean, 'deposit due before the end date can still be reported');
-  perform test_h.ok(public.vendor_set_booking(ref1, 'celebrancy_package', 100000, null)->>'error' = 'bad_deposit_date', 'deposit due date is required');
+  perform test_h.ok(public.vendor_set_booking(ref1, 'celebrancy_package', 100000, null, (now() at time zone 'Australia/Brisbane')::date)->>'error' = 'bad_deposit_date', 'deposit due date is required');
   perform test_h.ok((select deposit_due_date from public.vendor_bookings() where couple_ref = ref1) = today - 10, 'deposit due date is stored and shown');
   reset role;
   -- no new attribution once ended
