@@ -10,7 +10,8 @@ insert into auth.users (id, email, created_at) values
   ('00000000-0000-0000-0000-0000000000c1', 'partnerc@test.invalid', now()),
   ('00000000-0000-0000-0000-0000000000d1', 'couple1@test.invalid', now()), ('00000000-0000-0000-0000-0000000000d2', 'couple2@test.invalid', now()),
   ('00000000-0000-0000-0000-0000000000d3', 'couple3@test.invalid', now()), ('00000000-0000-0000-0000-0000000000d4', 'couple4@test.invalid', now()),
-  ('00000000-0000-0000-0000-0000000000d5', 'couple5@test.invalid', now());
+  ('00000000-0000-0000-0000-0000000000d5', 'couple5@test.invalid', now()),
+  ('00000000-0000-0000-0000-0000000000d6', 'couple6@test.invalid', now()), ('00000000-0000-0000-0000-0000000000d7', 'couple7@test.invalid', now());
 insert into public.app_admins (user_id) values ('00000000-0000-0000-0000-0000000000a1');
 insert into public.partners (id, user_id, code, name, rate, vendor_id, click_list_enabled) values
   ('10000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000b1', 'testb', 'Test Partner B', 0.2, 'testb', true),
@@ -23,14 +24,19 @@ insert into public.vendor_clicks (vendor_id, link, clicked_at, user_id) values
   ('testb', 'website', (now() at time zone 'Australia/Brisbane')::date - 10, '00000000-0000-0000-0000-0000000000d2'),
   ('testb', 'website', (now() at time zone 'Australia/Brisbane')::date - 200, '00000000-0000-0000-0000-0000000000d3'),
   ('testb', 'website', ((now() at time zone 'Australia/Brisbane')::date - interval '6 months')::date, '00000000-0000-0000-0000-0000000000d4'),
-  ('testb', 'website', ((now() at time zone 'Australia/Brisbane')::date - interval '6 months')::date - 1, '00000000-0000-0000-0000-0000000000d5');
+  ('testb', 'website', ((now() at time zone 'Australia/Brisbane')::date - interval '6 months')::date - 1, '00000000-0000-0000-0000-0000000000d5'),
+  -- two Clicks each: the window runs from the LAST Click on or before the booking date
+  ('testb', 'website', (now() at time zone 'Australia/Brisbane')::date - 200, '00000000-0000-0000-0000-0000000000d6'),
+  ('testb', 'contact', (now() at time zone 'Australia/Brisbane')::date - 10, '00000000-0000-0000-0000-0000000000d6'),
+  ('testb', 'website', (now() at time zone 'Australia/Brisbane')::date - 300, '00000000-0000-0000-0000-0000000000d7'),
+  ('testb', 'contact', (now() at time zone 'Australia/Brisbane')::date - 1, '00000000-0000-0000-0000-0000000000d7');
 do $$
 declare
   admin uuid := '00000000-0000-0000-0000-0000000000a1'; ub uuid := '00000000-0000-0000-0000-0000000000b1'; uc uuid := '00000000-0000-0000-0000-0000000000c1';
   pb uuid := '10000000-0000-0000-0000-00000000000b'; t uuid; r jsonb; n int; today date := (now() at time zone 'Australia/Brisbane')::date;
   q date := date_trunc('quarter', now() - interval '3 months')::date; ref text[]; bid3 uuid; sid uuid; k bigint; e record;
 begin
-  ref := array(select left(md5('00000000-0000-0000-0000-0000000000d' || i || ':testb'), 10) from generate_series(1, 5) i);
+  ref := array(select left(md5('00000000-0000-0000-0000-0000000000d' || i || ':testb'), 10) from generate_series(1, 7) i);
   set local role authenticated; perform test_h.as_user(admin);
   t := ((public.admin_publish_agreement(null, 'v1', 'Agreement', 'text', null))->>'terms_id')::uuid;
   perform test_h.as_user(ub); perform public.confirm_agreement(t, true, 'Test Signer');
@@ -52,11 +58,17 @@ begin
   perform test_h.as_user(admin);
   perform test_h.ok((select window_click_at is not null and first_click_at is not null and outside_window from public.admin_vendor_bookings() where couple_ref = ref[3]), 'UV sees the Click timestamps and the flag');
   select booking_id into bid3 from public.admin_vendor_bookings() where couple_ref = ref[3];
-  perform test_h.ok(public.admin_set_booking_window(bid3, true)->>'ok' = 'true', 'UV can approve an outside-window booking');
-  perform test_h.ok(public.admin_set_booking_window(bid3, false)->>'ok' = 'true', 'and withdraw the approval');
-  perform test_h.ok(public.admin_set_booking_window((select booking_id from public.admin_vendor_bookings() where couple_ref = ref[1]), true)->>'error' = 'not_outside_window', 'only outside-window bookings need approval');
-  perform test_h.as_user(ub); perform test_h.ok(public.admin_set_booking_window(bid3, true)->>'error' = 'admin_only', 'SC cannot approve its own outside-window booking');
-  reset role; perform test_h.ok((select count(*) from public.vendor_clicks where vendor_id = 'testb' and user_id is not null) = 6, 'outside-window Clicks stay on the Click List (nothing deleted or de-identified)'); set local role authenticated; perform test_h.as_user(ub);
+  -- two Clicks: measured from the LAST one before the booking date, never the first
+  perform test_h.as_user(ub);
+  perform test_h.ok((public.vendor_set_booking(ref[6], 'celebrancy_package', 100000, today + 20, today)->>'outside_window')::boolean = false, 'Clicks 200 and 10 days ago, booked today: inside, measured from the last Click (the first would be outside)');
+  perform test_h.ok((public.vendor_set_booking(ref[6], 'celebrancy_package', 100000, today + 20, today - 100)->>'outside_window')::boolean = false, 'booked 100 days ago, between the two Clicks: measured from the Click 200 days ago, inside');
+  perform test_h.ok((public.vendor_set_booking(ref[7], 'celebrancy_package', 100000, today + 20, today - 20)->>'outside_window')::boolean = true, 'a Click after the booking date does not rescue it: Clicks 300 days and 1 day ago, booked 20 days ago, is outside');
+  perform test_h.as_user(admin);
+  perform test_h.ok((select window_click_at at time zone 'Australia/Brisbane' from public.admin_vendor_bookings() where couple_ref = ref[7])::date = today - 300 and (select first_click_at from public.admin_vendor_bookings() where couple_ref = ref[7]) is not null, 'UV sees the Click the window was measured from, and the first Click');
+  -- an outside-window booking is ALWAYS excluded: there is no approval any more
+  perform test_h.ok(not exists (select 1 from pg_proc where proname = 'admin_set_booking_window' and pronamespace = 'public'::regnamespace), 'there is no way to approve an outside-window booking');
+  perform test_h.as_user(ub);
+  reset role; perform test_h.ok((select count(*) from public.vendor_clicks where vendor_id = 'testb' and user_id is not null) = 10, 'outside-window Clicks stay on the Click List (nothing deleted or de-identified)'); set local role authenticated; perform test_h.as_user(ub);
 
   -- (3) the Quarter is the one in which SC confirms the Deposit; nothing is ever late
   perform public.vendor_confirm_deposit(ref[1], today - 3); perform public.vendor_confirm_deposit(ref[3], today - 3);
@@ -91,13 +103,10 @@ begin
   update public.vendor_bookings set deposit_paid_date = (q + 12), deposit_confirmed_at = (q + 12), settles_quarter = q where couple_ref in (ref[1], ref[3]);
   set local role authenticated; perform test_h.as_user(admin);
   r := public.admin_statement_preview(pb, q);
-  perform test_h.ok((r->>'booking_cents')::bigint = 5000, 'the outside-window booking is left off the Booking Commission unless UV approves it');
+  perform test_h.ok((r->>'booking_cents')::bigint = 5000, 'the outside-window booking is always left off the Booking Commission');
   perform test_h.ok((r->>'referral_cents')::bigint = 20273, 'the referral total is the straight 20%, refunds netted (273 + 20000)');
   perform test_h.ok(exists (select 1 from jsonb_array_elements(r->'lines') l where (l->>'plan_months') = '12' and (l->>'paid_cents') = '1363'), 'a referral line shows the plan and the amount excluding GST');
   perform test_h.ok(not exists (select 1 from jsonb_array_elements(r->'lines') l where l ? 'late' or l::text like '%@%' or l ? 'email' or l ? 'user_id'), 'no late flag and no couple details on the lines');
-  perform public.admin_set_booking_window(bid3, true);
-  r := public.admin_statement_preview(pb, q);
-  perform test_h.ok((r->>'booking_cents')::bigint = 10000, 'once UV approves it, the outside-window booking is included');
   perform test_h.ok((r->>'net_cents')::bigint = (r->>'referral_cents')::bigint - (r->>'booking_cents')::bigint and r->>'payer' = 'uv', 'the net is the two commissions netted, with no GST added to either');
   reset role; update public.vendor_bookings set deposit_paid_date = today, deposit_confirmed_at = now(), settles_quarter = date_trunc('quarter', now() at time zone 'Australia/Brisbane')::date where couple_ref = ref[3]; set local role authenticated; perform test_h.as_user(admin);
   perform test_h.ok((public.admin_statement_preview(pb, q)->>'booking_cents')::bigint = 5000, 'a Deposit confirmed in a later Quarter is not on this statement');
@@ -105,7 +114,7 @@ begin
 
   -- SC's invoice for the Referral Commission and the payment due date (8.4(d))
   r := public.admin_issue_statement(pb, q); sid := (r->>'statement_id')::uuid;
-  perform test_h.ok((r->>'ok')::boolean and (r->>'net_cents')::bigint = 10273, 'issued: UV owes 20273 - 10000 = 10273');
+  perform test_h.ok((r->>'ok')::boolean and (r->>'net_cents')::bigint = 15273, 'issued: UV owes 20273 - 5000 = 15273');
   perform test_h.ok((select effective_due from public.admin_statements() where id = sid) is null and (select sc_invoice_received_at from public.admin_statements() where id = sid) is null, 'UV does not have to pay until SC sends its invoice: no due date yet');
   perform test_h.as_user(uc); perform test_h.ok(public.record_sc_invoice(sid, pb || '/' || sid || '/inv.pdf')->>'error' = 'not_allowed', 'another partner cannot record an invoice on this statement');
   perform test_h.as_user(ub); perform test_h.ok(public.record_sc_invoice(sid, 'x/y.pdf')->>'error' = 'file_required', 'the upload must be in the partner''s own statement folder');
