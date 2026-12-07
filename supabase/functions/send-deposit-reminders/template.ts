@@ -33,16 +33,17 @@ export function depositReminder(partnerName: string, rows: Due[], quarterEnd = f
   return { subject, text, html }
 }
 
-export type InvDue = { period_start: string; period_end: string; kind: string; referral_cents: number }
+export type InvDue = { period_start: string; period_end: string; kind: string; referral_cents: number; portal_ended?: boolean }
 export function invoiceReminder(partnerName: string, rows: InvDue[]) {
   const n = rows.length
+  const how = rows.some(r => r.portal_ended) ? 'Please reply to this email with your invoice attached.' : 'Please upload your invoice on the statement in the Vendor Portal (or email it to Union Vault).'
   const subject = n === 1 ? 'Your Referral Commission invoice is due' : `${n} Referral Commission invoices are due`
   const lines = rows.map(r => `${day(r.period_start)} to ${day(r.period_end)}: Referral Commission ${money(r.referral_cents)}`)
   const text = [
     `Hi ${partnerName},`, ``,
     `Your statement was issued more than 14 days ago and Union Vault has not yet received your invoice for the Referral Commission${n === 1 ? '' : 's'}:`, ``,
     ...lines.map(l => `- ${l}`), ``,
-    `Please upload your invoice on the statement in the Vendor Portal (or email it to Union Vault). Union Vault does not need to pay until it has your invoice; once it has arrived, payment is due within 14 days.`, ``,
+    `${how} Union Vault does not need to pay until it has your invoice; once it has arrived, payment is due within 14 days.`, ``,
     `Open the Vendor Portal: https://vendors.unionvault.app`, ``, `Union Vault`,
   ].join('\n')
   const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#2a2620">
@@ -51,7 +52,7 @@ export function invoiceReminder(partnerName: string, rows: InvDue[]) {
     <p>Hi ${esc(partnerName)},</p>
     <p>Your statement was issued more than 14 days ago and Union Vault has not yet received your invoice for the Referral Commission:</p>
     <table style="border-collapse:collapse;width:100%;font-size:14px">${rows.map(r => `<tr><td style="padding:8px 0;border-bottom:1px solid #e6dfd2">${esc(day(r.period_start))} to ${esc(day(r.period_end))} · Referral Commission <b>${esc(money(r.referral_cents))}</b></td></tr>`).join('')}</table>
-    <p>Please upload your invoice on the statement in the Vendor Portal (or email it to Union Vault). Union Vault does not need to pay until it has your invoice; once it has arrived, payment is due within 14 days.</p>
+    <p>${how} Union Vault does not need to pay until it has your invoice; once it has arrived, payment is due within 14 days.</p>
     <p><a href="https://vendors.unionvault.app" style="display:inline-block;background:#b49a6e;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px">Open the Vendor Portal</a></p></div>`
   return { subject, text, html }
 }

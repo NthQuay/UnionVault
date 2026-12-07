@@ -50,23 +50,55 @@ begin
   perform test_h.ok((select end_date from public.admin_agreements() where partner_id = pb) = today + 30, 'admin sees the end date');
   reset role;
   perform test_h.ok(exists (select 1 from public.audit_log where action = 'agreement.notice_given' and partner_id = pb and detail->>'by' = 'partner'), 'notice is audited');
+  -- the day before the end date SC still has full access: it can report bookings and confirm Deposits through the whole notice period
+  update public.partners set agreement_end_date = today + 1 where id = pb;
+  set local role authenticated; perform test_h.as_user(ub);
+  perform test_h.ok(public.vendor_click_list_access(), 'full access on the last day of the notice period');
+  select count(*) into n from public.vendor_click_list(); perform test_h.ok(n = 1, 'the Click List is complete during the notice period');
+  r := public.vendor_set_booking(ref1, 'celebrancy_package', 100000, today - 10, today); perform test_h.ok((r->>'ok')::boolean, 'a booking can be reported during the notice period');
+  perform test_h.ok(public.vendor_confirm_deposit(ref1, today)->>'ok' = 'true', 'a Deposit can be confirmed during the notice period');
+  reset role;
   -- the end date arrives
   update public.partners set agreement_end_date = today where id = pb;
   perform test_h.ok(public.partner_agreement_status(pb) = 'ended', 'status becomes ended on the end date');
-  perform test_h.ok(public.partner_has_accepted_current_terms(pb), 'payouts / statements stay available for final settlement');
+  perform test_h.ok(public.partner_has_accepted_current_terms(pb), 'UV can still settle the final statement');
   perform test_h.ok(not public.partner_agreement_live(pb), 'no longer live (featured label and shared details stop)');
   perform test_h.ok(not exists (select 1 from jsonb_array_elements(coalesce(public.recommended_vendors(), '[]'::jsonb)) e where (e->>'sharesDetails')::boolean and e->>'id' = 'testb'), 'listing no longer says details are shared');
-  -- clicks after the end date are not shown to the partner
-  insert into public.vendor_clicks (vendor_id, link, clicked_at, user_id) values ('testb', 'contact', now() + interval '2 days', '00000000-0000-0000-0000-0000000000d2');
+  -- the whole Vendor Portal closes on the end date: no Click List, bookings, referrals, statements, payment details or listing editor for SC
   set local role authenticated; perform test_h.as_user(ub);
-  select count(*) into n from public.vendor_click_list(); perform test_h.ok(n = 1, 'a click after the end date is not on the Click List');
-  -- bookings after the end date: only if the deposit was due on or before it
-  r := public.vendor_set_booking(ref1, 'celebrancy_package', 100000, today + 5, (now() at time zone 'Australia/Brisbane')::date);
-  perform test_h.ok(r->>'error' = 'after_end_date', 'deposit due after the end date cannot be reported');
-  r := public.vendor_set_booking(ref1, 'celebrancy_package', 100000, today - 10, (now() at time zone 'Australia/Brisbane')::date);
-  perform test_h.ok((r->>'ok')::boolean, 'deposit due before the end date can still be reported');
-  perform test_h.ok(public.vendor_set_booking(ref1, 'celebrancy_package', 100000, null, (now() at time zone 'Australia/Brisbane')::date)->>'error' = 'bad_deposit_date', 'deposit due date is required');
-  perform test_h.ok((select deposit_due_date from public.vendor_bookings() where couple_ref = ref1) = today - 10, 'deposit due date is stored and shown');
+  perform test_h.ok(not public.vendor_click_list_access(), 'Click List access ends on the end date');
+  select count(*) into n from public.vendor_click_list(); perform test_h.ok(n = 0, 'the Click List (and so its CSV) is empty for SC once ended');
+  select count(*) into n from public.vendor_bookings(); perform test_h.ok(n = 0, 'bookings are not readable once ended');
+  perform test_h.ok(public.vendor_set_booking(ref1, 'celebrancy_package', 100000, today - 10, today)->>'error' = 'not_allowed', 'no new or edited bookings once ended');
+  perform test_h.ok(public.vendor_confirm_deposit(ref1, today)->>'error' = 'not_allowed', 'no Deposit confirmations once ended');
+  perform test_h.ok(public.my_vendor_id() is null, 'the listing editor and click counts close once ended');
+  select count(*) into n from public.vendor_clicks_all(); perform test_h.ok(n = 0, 'click counts are closed once ended');
+  select count(*) into n from public.vendor_recent_clicks(); perform test_h.ok(n = 0, 'recent clicks are closed once ended');
+  select count(*) into n from public.partner_referrals(); perform test_h.ok(n = 0, 'referrals are closed once ended');
+  select count(*) into n from public.vendor_statements(); perform test_h.ok(n = 0, 'statements are closed once ended');
+  select count(*) into n from public.commission_entries; perform test_h.ok(n = 0, 'commission rows are not readable once ended');
+  select count(*) into n from public.statements; perform test_h.ok(n = 0, 'statement rows are not readable once ended');
+  perform test_h.ok((public.partner_summary()->>'ended')::boolean and public.partner_summary()->'signups' is null, 'the overview shows only that the agreement ended');
+  perform test_h.ok(public.my_agreement()->>'status' = 'ended' and public.my_agreement()->'terms' = 'null'::jsonb, 'the agreement screen shows only that it ended');
+  perform test_h.ok(public.payment_details_view()->'uv' = 'null'::jsonb, 'UV bank details are not shown once ended');
+  perform test_h.ok(public.save_my_payment_details('X', '123456', '12345678')->>'error' = 'portal_closed', 'bank details cannot be changed once ended');
+  perform test_h.ok(public.submit_profile_change('{"name":"x"}'::jsonb)->>'error' = 'not_a_partner', 'the listing cannot be edited once ended');
+  -- nothing is deleted: UV still has all of it
+  reset role;
+  perform test_h.ok((select count(*) from public.vendor_clicks where vendor_id = 'testb') = 1 and (select count(*) from public.vendor_bookings where couple_ref = ref1) = 1, 'the Click List and bookings are kept in the database');
+  set local role authenticated; perform test_h.as_user(admin);
+  perform test_h.ok((select count(*) from public.admin_vendor_bookings() where couple_ref = ref1) = 1, 'UV still sees the bookings');
+  -- the final statement and invoice: issued by UV, emailed (SC cannot log in), settled by UV on SC's behalf
+  reset role; update public.partners set agreement_end_date = today - 1 where id = pb; set local role authenticated; perform test_h.as_user(admin);
+  r := public.admin_issue_statement(pb, null, true); perform test_h.ok((r->>'ok')::boolean, 'UV can still issue the final statement');
+  reset role;
+  v := public.statement_for_email((r->>'statement_id')::uuid);
+  perform test_h.ok((v->>'portal_ended')::boolean and jsonb_array_length(v->'lines') = 1 and v->>'invoice_no' is not null and v->'invoice_from' is not null and v->'invoice_to' is not null, 'the final statement email data carries the lines and the invoice');
+  set local role authenticated; perform test_h.as_user(ub);
+  perform test_h.ok(public.record_statement_payment((r->>'statement_id')::uuid, today, 'REF123', ub::text)->>'error' = 'not_allowed', 'SC cannot record a payment once ended');
+  perform test_h.as_user(admin);
+  perform test_h.ok(public.record_statement_payment((r->>'statement_id')::uuid, today, 'REF123', pb::text || '/' || (r->>'statement_id') || '/r.pdf')->>'ok' = 'true', 'UV records the final payment on SC''s behalf');
+  reset role; update public.partners set agreement_end_date = today where id = pb;
   reset role;
   -- no new attribution once ended
   insert into public.referrals (id, user_id, partner_id, code, clicked_at, signed_up_at, status)

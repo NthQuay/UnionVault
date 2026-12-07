@@ -67,8 +67,8 @@ begin
   perform test_h.as_user(ub);
   -- after the end date
   reset role; update public.partners set agreement_end_date = today - 3 where id = pb; set local role authenticated; perform test_h.as_user(ub);
-  perform test_h.ok(public.vendor_confirm_deposit(ref1, today - 1)->>'error' = 'after_end_date', 'a deposit paid after the end date is not accepted');
-  perform test_h.ok(public.vendor_confirm_deposit(ref1, today - 5)->>'ok' = 'true', 'a deposit paid on or before the end date is accepted');
+  perform test_h.ok(public.vendor_confirm_deposit(ref1, today - 1)->>'error' = 'not_allowed', 'once the end date has passed the portal is closed, so nothing can be confirmed');
+  perform test_h.ok(public.vendor_confirm_deposit(ref1, today - 5)->>'error' = 'not_allowed', 'not even one paid before the end date (SC confirms during the notice period)');
   reset role; update public.partners set agreement_end_date = null where id = pb; set local role authenticated; perform test_h.as_user(ub);
   -- reminders: service role only
   perform test_h.ok(has_function_privilege('authenticated', 'public.deposit_reminders_due()', 'execute') = false, 'reminder list is not callable by signed-in users');
