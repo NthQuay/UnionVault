@@ -1854,6 +1854,10 @@ body.dark .budget-subitem-box{background:#26262C;border:none}
    tracker (see _gtConnectorHtml) instead of a separate boxed card. ────── */
 #seating-pool{display:flex;flex-direction:column;align-items:stretch}
 #seating-pool .seat-chip{display:flex;width:100%;margin:0;padding:7px 6px;border:none;border-radius:0;background:transparent}
+/* Touch: the pool scrolls under a finger; only the six-dot handle (touch-action:none) picks a guest up. */
+#seating-pool .seat-chip,#seating-pool .pool-group{touch-action:pan-y}
+#seating-pool .seat-chip.pool-solo{position:relative;padding-right:40px}
+#seating-pool .pool-grip{touch-action:none}
 #seating-pool .seat-chip.pool-row-div{border-bottom:.5px solid var(--border)}
 #seating-pool .seat-chip:active{opacity:.6}
 .pool-group{position:relative;padding-left:20px;cursor:grab;user-select:none;touch-action:none;border-radius:6px}

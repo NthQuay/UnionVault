@@ -1176,11 +1176,14 @@ function _couplePoolLabel(g,p){
 // `divider` marks a row that needs a bottom border — only the gap BETWEEN
 // units (a solo guest, or a whole couple/family) gets one; members inside
 // the same group sit flush together under their connector bracket.
-function _poolChipRow(g,divider){
+function _poolChipRow(g,divider,solo){
   // Dietary requirements sit to the RIGHT of the name (not before it), and only
   // when the "Show dietary requirements" toggle is on — see _seatDietOn/toggleSeatDiet.
   const diet=_seatDietOn()?` ${dietIcons(g.dietary)}`:'';
-  return `<span class="seat-chip${divider?' pool-row-div':''}" data-sname="${g.name.toLowerCase()}" data-gid="${g.id}" draggable="true" ondragstart="event.stopPropagation();dragSeat(event,'${g.id}',null)">${g.name}${diet}${_ageBandBadge(g)||''}</span>`;
+  // A guest on their own gets the same six-dot handle a group has: on touch it is the only part that
+  // picks a guest up, so the rest of the row scrolls the list instead of grabbing someone.
+  const grip=solo?'<span class="pool-grip" title="Drag to seat this guest" aria-hidden="true"></span>':'';
+  return `<span class="seat-chip${divider?' pool-row-div':''}${solo?' pool-solo':''}" data-sname="${g.name.toLowerCase()}" data-gid="${g.id}" draggable="true" ondragstart="event.stopPropagation();dragSeat(event,'${g.id}',null)">${g.name}${diet}${_ageBandBadge(g)||''}${grip}</span>`;
 }
 function _poolGroupsHtml(unseated){
   if(!unseated.length) return '<span style="font-size:13px;color:var(--muted);display:block;padding:8px 4px">All guests assigned ✓</span>';
@@ -1189,12 +1192,12 @@ function _poolGroupsHtml(unseated){
   if(!visible.length) return '<span style="font-size:13px;color:var(--muted);display:block;padding:8px 4px">All adult guests assigned ✓</span>';
   const useGroups=!(STATE.settings&&STATE.settings.seatFlatPool);
   if(!useGroups){
-    return visible.map((g,i)=>_poolChipRow(g,i<visible.length-1)).join('');
+    return visible.map((g,i)=>_poolChipRow(g,i<visible.length-1,true)).join('');
   }
   const groups=_poolGroups(visible);
   return groups.map((grp,gi)=>{
     const isLastUnit=gi===groups.length-1;
-    if(grp.type==='solo') return _poolChipRow(grp.members[0],!isLastUnit);
+    if(grp.type==='solo') return _poolChipRow(grp.members[0],!isLastUnit,true);
     const idsJson=JSON.stringify(grp.ids).replace(/"/g,'&quot;');
     const connector=(typeof _gtConnectorHtml==='function')?_gtConnectorHtml({type:grp.type==='couple'?'couple':'family',key:idsJson},grp.members.length):'';
     const rows=grp.members.map((g,mi)=>_poolChipRow(g, mi===grp.members.length-1 ? !isLastUnit : false)).join('');

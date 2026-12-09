@@ -2088,6 +2088,7 @@ function _floorPoolSeatDown(e){
   // for touch, where that native drag never fires at all. Letting a mouse's pointerdown
   // fall through avoids running both drag systems at once for the same gesture.
   if(e.pointerType!=='touch') return;
+  if(!(e.target&&e.target.closest&&e.target.closest('.pool-grip'))) return; // touch: only the handle picks a guest up, the row scrolls the list
   if(e.ctrlKey||e.metaKey) return;
   if(_floorActiveTouches()>=2){ _floorAbortDrag(); return; }
   if(_floorAllLocked()) return;
@@ -2112,6 +2113,7 @@ function _floorPoolSeatDown(e){
 // HTML5 drag attributes rather than instead of them.
 function _floorPoolGroupDown(e){
   if(e.pointerType!=='touch') return; // see _floorPoolSeatDown — mouse keeps using HTML5 DnD
+  if(!(e.target&&e.target.closest&&e.target.closest('.pool-grip'))) return; // touch: only the handle picks a group up, the rows scroll the list
   if(e.ctrlKey||e.metaKey) return;
   if(_floorActiveTouches()>=2){ _floorAbortDrag(); return; }
   if(_floorAllLocked()) return;
