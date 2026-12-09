@@ -2682,7 +2682,7 @@ function guestTableHtml(list){
       const diets=(g.dietary||[]);
       return `<td style="${td}" class="gt-td" data-gid="${g.id}" data-key="dietary" onclick="_gtEditDiet(this)" title="Click to edit dietary">
         <span class="gt-disp" style="${editable};display:inline-flex;flex-wrap:wrap;gap:3px;padding:2px 4px;margin:-2px -4px;min-width:40px">${
-          diets.length?diets.map(d=>dietTag(d,_dietWord(g,d))).join(''):'<span style="color:var(--muted);font-style:italic;font-size:11px;opacity:.22">add</span>'
+          diets.length?diets.map(d=>dietTagCompact(d,_dietWord(g,d))).join(''):'<span style="color:var(--muted);font-style:italic;font-size:11px;opacity:.22">add</span>'
         }</span></td>`;
     }
     return `<td style="${td}">—</td>`;

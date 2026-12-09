@@ -1528,7 +1528,7 @@ function _orsvpRender(){
       const memberRows=vis.map(m=>{
         const row=m._rows[0]||{};
         const dietItems=_mergeDietItems(Array.isArray(row.dietary)?row.dietary:[]);
-        const dietChips=dietItems.map(d=>dietTag(d,_pdi(d))).join('');
+        const dietChips=dietItems.map(d=>dietTagCompact(d,_pdi(d))).join('');
         const mealHtml=row.meal?`<span style="display:inline-block;background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:10.5px;font-weight:500;color:var(--ink)">${row.meal}</span>`:'';
         const hcHtml=row.high_chair?`<span style="display:inline-block;font-size:10.5px;color:var(--muted)">🪑 High chair</span>`:'';
         // Same self-fitting row as list view: badge at the right edge with the meal just
@@ -1565,7 +1565,7 @@ function _orsvpRender(){
       const memberRows=vis.map(m=>{
         const row=m._rows[0]||{};
         const dietItems=_mergeDietItems(Array.isArray(row.dietary)?row.dietary:[]);
-        const chips=dietItems.map(d=>dietTag(d,_pdi(d))).join('');
+        const chips=dietItems.map(d=>dietTagCompact(d,_pdi(d))).join('');
         const meal=row.meal?`<span style="background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:10.5px;font-weight:500;color:var(--ink)">${row.meal}</span>`:'';
         return `<div class="orsvp-lv-member" style="padding:7px 14px 7px 46px;border-bottom:1px solid var(--border)">
           <div class="orsvp-lvm st-a">
@@ -2831,7 +2831,7 @@ function rsvpTableHtml(list,statusMeta){
       return diets.length
         ? `<span class="${gg?'gt-src-guest':''}" title="${gg?'Confirmed by the guest when they RSVP\'d':''}" style="display:inline-flex;flex-wrap:wrap;gap:3px;align-items:center">`
           +(gg?`<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="flex-shrink:0;opacity:.75"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`:'')
-          +diets.map(d=>dietTag(d,_dietWord(g,d))).join('')+`</span>`
+          +diets.map(d=>dietTagCompact(d,_dietWord(g,d))).join('')+`</span>`
         : `<span style="color:var(--muted)">—</span>`;
     }
     if(key==='meal'){

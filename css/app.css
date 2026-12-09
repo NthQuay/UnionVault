@@ -3555,3 +3555,4 @@ body.dark .tip-search-cat{background:rgba(196,168,130,.14)}
 body.dark .dtag-vegetarian,body.dark .dico-vegetarian{color:#8fd96b}body.dark .dtag-vegan,body.dark .dico-vegan{color:#5fd68a}body.dark .dtag-pescatarian,body.dark .dico-pescatarian{color:#6cc7e3}
 body.dark .dtag-lactose,body.dark .dico-lactose{color:#f0c040}body.dark .dtag-gluten,body.dark .dico-gluten{color:#e0a45c}body.dark .dtag-halal,body.dark .dico-halal{color:#4ed3bb}
 body.dark .dtag-kosher,body.dark .dico-kosher{color:#93a2f5}body.dark .dtag-other,body.dark .dico-other{color:#b9a6dc}body.dark .dtag-allergy{color:#ff8a80}
+.dtag-ico{padding:2px;gap:0;border-radius:50%}

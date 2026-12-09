@@ -418,10 +418,15 @@ function dietIcons(diets){
 function dietSvg(k){ return dietIcons([k]).replace(/^<span[^>]*>|<\/span>$/g,''); }
 /* One labelled, outlined tag per dietary need: its own colour + icon (css/app.css .dtag-*).
    `label` is plain text (escaped here). Use this wherever a need is named in words. */
-function dietTag(d,label){
+function dietTag(d,label,iconOnly){
   const k=String(d).split(':')[0];
-  return`<span class="dtag dtag-${k}">${dietIcons([k])}${_escHtml(label)}</span>`;
+  return iconOnly
+    ? `<span class="dtag dtag-${k} dtag-ico" title="${_escHtml(label)}" aria-label="${_escHtml(label)}">${dietIcons([k])}</span>`
+    : `<span class="dtag dtag-${k}">${dietIcons([k])}${_escHtml(label)}</span>`;
 }
+/* For tight spots (table cells, small chips): icon only, name on hover/long-press. An allergy always keeps its words —
+   what the guest is allergic to must never hide behind an icon. */
+function dietTagCompact(d,label){ return dietTag(d,label,String(d).split(':')[0]!=='allergy'); }
 function outstandingForItem(budgetId){
   const b=STATE.budget.items.find(x=>x.id===budgetId);
   if(!b)return 0;
