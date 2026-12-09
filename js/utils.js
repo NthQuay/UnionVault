@@ -313,7 +313,7 @@ function coupleDisplayName(name1, name2){
    `g.allergyNote` (anything else, kept exactly as typed). Unticking Allergy keeps both, so an
    accidental untick loses nothing; every reader shows them only while 'allergy' is ticked. */
 const DIET_KEYS=['vegetarian','pescatarian','vegan','halal','kosher','lactose','gluten','allergy','other'];
-const DIET_LABELS={vegetarian:'Vegetarian',pescatarian:'Pescatarian',vegan:'Vegan',halal:'Halal',kosher:'Kosher',lactose:'Lactose intolerant',gluten:'Gluten intolerant',allergy:'Allergy',other:'Other'};
+const DIET_LABELS={vegetarian:'Vegetarian',pescatarian:'Pescatarian',vegan:'Vegan',halal:'Halal',kosher:'Kosher',lactose:'Lactose intolerance',gluten:'Gluten intolerance',allergy:'Allergy',other:'Other'};
 const ALLERGENS=[['peanuts','Peanuts'],['treenuts','Tree nuts'],['shellfish','Shellfish'],['fish','Fish'],['eggs','Eggs'],['milk','Milk'],['sesame','Sesame'],['soy','Soy'],['wheat','Wheat']];
 /* The muted one-line summary on guest cards keeps its existing lower-case keys; only the
    allergy segment changes — it carries its detail and is red so it doesn't hide in the line. */
@@ -402,17 +402,25 @@ function _mergeDietItems(items){
 }
 function dietIcons(diets){
   const svgMap={
-    vegetarian:`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" title="Vegetarian"><path d="M12 2C6 2 3 7 3 12c0 4 2.5 7 6 8"/><path d="M12 2c4 3 7 7 7 10 0 4-2.5 7-6 8"/><line x1="12" y1="22" x2="12" y2="10"/></svg>`,
+    vegetarian:`<svg width="14" height="14" title="Vegetarian" viewBox="0 0 24 24"><path d="M13.4 21C11.6 13.6 12.9 7 18.8 3.2c1.5 5.9-.3 12.3-5.4 17.8z" fill="currentColor" stroke="none"/><path d="M12 20.2C8 20.6 3.6 17.9 2.6 12.4c4.8-1 8.8 1.2 9.4 7.8z" fill="currentColor" stroke="none"/></svg>`,
     pescatarian:`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" title="Pescatarian"><path d="M6 12C6 8.5 10 6 16 6.5C21 7 23 9.5 23 12C23 14.5 21 17 16 17.5C10 18 6 15.5 6 12Z"/><path d="M6 12L2 8M6 12L2 16"/><circle cx="18" cy="10.5" r="1.2" fill="currentColor" stroke="none"/></svg>`,
     halal:`<svg width="12" height="12" viewBox="0 0 24 24" title="Halal"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="15.5" font-size="10" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold" font-family="system-ui,sans-serif">حلال</text></svg>`,
     kosher:`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" title="Kosher"><path d="M12 3L19.8 16.5L4.2 16.5Z"/><path d="M19.8 7.5L12 21L4.2 7.5Z"/></svg>`,
-    vegan:`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" title="Vegan"><path d="M3 3c0 10 7 17 17 17-1-9-7-15-17-17z"/><path d="M3 3l8 8"/></svg>`,
-    lactose:`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" title="Lactose free"><path d="M2 15 L12 5 L22 15 L2 15 Z"/><path d="M2 15 L22 15 L22 20 L2 20 Z"/><circle cx="16" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="9" cy="17" r="1.5" fill="currentColor" stroke="none"/><line x1="4" y1="4" x2="20" y2="20"/></svg>`,
-    gluten:`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" title="Gluten free"><line x1="12" y1="22" x2="12" y2="3"/><path d="M12 7 C10 5 8 6 10 9 M12 7 C14 5 16 6 14 9"/><path d="M12 13 C10 11 8 12 10 15 M12 13 C14 11 16 12 14 15"/><path d="M12 18 C10 16 8 17 10 20 M12 18 C14 16 16 17 14 20"/><line x1="4" y1="4" x2="20" y2="20"/></svg>`,
+    vegan:`<svg width="14" height="14" title="Vegan" viewBox="0 0 24 24"><path d="M2.6 6.2c3.6.9 6.3 4.6 7.5 11.6.2 1.2.6 2.1 1.3 2.1.7 0 1-.8 1.3-1.9C13.8 12.8 15 10.4 17 9c-2.5.5-4.2 2.4-5.4 5.6C10.4 9.7 7 6.4 2.6 6.2z" fill="currentColor" stroke="none"/><path d="M13.6 10.6c-.3-3.8 2.8-6.4 8.1-6.9-.2 4.7-2.6 7.7-6.8 8.1-.7 0-1.2-.4-1.3-1.2z" fill="currentColor" stroke="none"/></svg>`,
+    lactose:`<svg width="14" height="14" title="Lactose intolerance" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(12 12) scale(.74) translate(-12 -12)"><g transform="translate(12 12) scale(-1.3 1.3) translate(-12 -11.8)" stroke-width="1.15"><path d="M8.6 4h7v3.6h-7z"/><path d="M9.2 7.6l1.5 3.4h6.8l-1.9-3.4"/><path d="M17.5 11v8.6h-6.4V11.2"/><path d="M6.5 19.6v-8.5l2.3-3.5 1.9 3.4v8.6z"/></g></g><g fill="none" stroke-linecap="round"><circle cx="12" cy="12" r="10.8" stroke="#e53935" stroke-width="1.9"/><line x1="4.4" y1="4.4" x2="19.6" y2="19.6" stroke="#e53935" stroke-width="1.9"/></g></svg>`,
+    gluten:`<svg width="14" height="14" title="Gluten intolerance" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(12 12) scale(.74) translate(-12 -12)"><g transform="rotate(45 12 12)"><g fill="currentColor" stroke="none"><ellipse cx="8.6" cy="15.6" rx="1.7" ry="3.1" transform="rotate(-28 8.6 15.6)"/><ellipse cx="15.4" cy="15.6" rx="1.7" ry="3.1" transform="rotate(28 15.4 15.6)"/><ellipse cx="8.9" cy="10.4" rx="1.7" ry="3.1" transform="rotate(-28 8.9 10.4)"/><ellipse cx="15.1" cy="10.4" rx="1.7" ry="3.1" transform="rotate(28 15.1 10.4)"/><ellipse cx="9.6" cy="5.4" rx="1.5" ry="2.8" transform="rotate(-28 9.6 5.4)"/><ellipse cx="14.4" cy="5.4" rx="1.5" ry="2.8" transform="rotate(28 14.4 5.4)"/><ellipse cx="12" cy="3.2" rx="1.4" ry="2.4"/></g><path d="M12 8v14.5"/></g></g><g fill="none" stroke-linecap="round"><circle cx="12" cy="12" r="10.8" stroke="#e53935" stroke-width="1.9"/><line x1="4.4" y1="4.4" x2="19.6" y2="19.6" stroke="#e53935" stroke-width="1.9"/></g></svg>`,
     allergy:`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" title="Allergy"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
     other:`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" title="Other dietary"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`
   };
-  return(diets||[]).map(d=>`<span${d==='allergy'?' class="diet-ico-al"':''} style="display:inline-flex;align-items:center;color:var(--gold-deep)">${svgMap[d]||''}</span>`).join('');
+  return(diets||[]).map(d=>{const k=String(d).split(':')[0];return`<span class="dico dico-${k}${k==='allergy'?' diet-ico-al':''}" style="display:inline-flex;align-items:center">${svgMap[k]||''}</span>`;}).join('');
+}
+/* The bare <svg> for one need (for documents that bring their own css, e.g. the printed tracker). */
+function dietSvg(k){ return dietIcons([k]).replace(/^<span[^>]*>|<\/span>$/g,''); }
+/* One labelled, outlined tag per dietary need: its own colour + icon (css/app.css .dtag-*).
+   `label` is plain text (escaped here). Use this wherever a need is named in words. */
+function dietTag(d,label){
+  const k=String(d).split(':')[0];
+  return`<span class="dtag dtag-${k}">${dietIcons([k])}${_escHtml(label)}</span>`;
 }
 function outstandingForItem(budgetId){
   const b=STATE.budget.items.find(x=>x.id===budgetId);

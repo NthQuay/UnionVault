@@ -1528,7 +1528,7 @@ function _orsvpRender(){
       const memberRows=vis.map(m=>{
         const row=m._rows[0]||{};
         const dietItems=_mergeDietItems(Array.isArray(row.dietary)?row.dietary:[]);
-        const dietChips=dietItems.map(d=>`<span style="border:1px solid var(--border);border-radius:20px;padding:1px 7px;font-size:10.5px;color:var(--muted)">${_pdi(d)}</span>`).join('');
+        const dietChips=dietItems.map(d=>dietTag(d,_pdi(d))).join('');
         const mealHtml=row.meal?`<span style="display:inline-block;background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:10.5px;font-weight:500;color:var(--ink)">${row.meal}</span>`:'';
         const hcHtml=row.high_chair?`<span style="display:inline-block;font-size:10.5px;color:var(--muted)">🪑 High chair</span>`:'';
         // Same self-fitting row as list view: badge at the right edge with the meal just
@@ -1565,7 +1565,7 @@ function _orsvpRender(){
       const memberRows=vis.map(m=>{
         const row=m._rows[0]||{};
         const dietItems=_mergeDietItems(Array.isArray(row.dietary)?row.dietary:[]);
-        const chips=dietItems.map(d=>`<span style="border:1px solid var(--border);border-radius:20px;padding:1px 6px;font-size:10.5px;color:var(--muted)">${_pdi(d)}</span>`).join('');
+        const chips=dietItems.map(d=>dietTag(d,_pdi(d))).join('');
         const meal=row.meal?`<span style="background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:10.5px;font-weight:500;color:var(--ink)">${row.meal}</span>`:'';
         return `<div class="orsvp-lv-member" style="padding:7px 14px 7px 46px;border-bottom:1px solid var(--border)">
           <div class="orsvp-lvm st-a">
@@ -1934,7 +1934,7 @@ function renderRsvpMgr(c, actions){
   };
 
   // ── Option C: dietary + plus-one breakdown (reads live from guests) ──
-  const dietLabels={vegetarian:'Vegetarian',vegan:'Vegan',lactose:'Lactose intolerant',gluten:'Gluten intolerant',allergy:'Allergy',other:'Other restriction'};
+  const dietLabels={vegetarian:'Vegetarian',vegan:'Vegan',lactose:'Lactose intolerance',gluten:'Gluten intolerance',allergy:'Allergy',other:'Other restriction'};
   const dietCounts={vegetarian:0,vegan:0,lactose:0,gluten:0,allergy:0,other:0};
   // Allergy breakdown for the caterer: each common allergen counted, typed notes listed as
   // written (grouped case-insensitively), and anyone ticked with no detail flagged to chase.
@@ -2831,7 +2831,7 @@ function rsvpTableHtml(list,statusMeta){
       return diets.length
         ? `<span class="${gg?'gt-src-guest':''}" title="${gg?'Confirmed by the guest when they RSVP\'d':''}" style="display:inline-flex;flex-wrap:wrap;gap:3px;align-items:center">`
           +(gg?`<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="flex-shrink:0;opacity:.75"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`:'')
-          +diets.map(d=>`<span class="tag ${chip}${d==='allergy'?' diet-tag-al':''}" style="font-size:9.5px;display:inline-flex;align-items:center;gap:3px;white-space:nowrap"><span style="display:inline-flex;color:${gg?'inherit':'var(--gold-deep)'}">${dietIcons([d])}</span>${_escHtml(_dietWord(g,d))}</span>`).join('')+`</span>`
+          +diets.map(d=>dietTag(d,_dietWord(g,d))).join('')+`</span>`
         : `<span style="color:var(--muted)">—</span>`;
     }
     if(key==='meal'){
@@ -3069,15 +3069,10 @@ function _rsvpTrackerPrint(){
 // Build the full self-contained tracker-print document. All interactivity lives inside
 // the returned page; it talks back to this app via window.opener._trackerPrintSave.
 function _trackerPrintDoc(cfg){
-  const DIET_SVG={
-    vegetarian:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6 2 3 7 3 12c0 4 2.5 7 6 8"/><path d="M12 2c4 3 7 7 7 10 0 4-2.5 7-6 8"/><line x1="12" y1="22" x2="12" y2="10"/></svg>',
-    vegan:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3c0 10 7 17 17 17-1-9-7-15-17-17z"/><path d="M3 3l8 8"/></svg>',
-    lactose:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15 L12 5 L22 15 L2 15 Z"/><path d="M2 15 L22 15 L22 20 L2 20 Z"/><line x1="4" y1="4" x2="20" y2="20"/></svg>',
-    gluten:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21 Q10 14 12 3 M12 6 C10 4 7 5 8 8 C9 10 12 9 12 8 M12 6 C14 4 17 5 16 8 C15 10 12 9 12 8 M12 12 C10 10 7 11 8 14 C9 16 12 15 12 14 M12 12 C14 10 17 11 16 14 C15 16 12 15 12 14 M4 4 L20 2"/></svg>',
-    allergy:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:#A8322A"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
-    other:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
-  };
-  const DIET_LBL={vegetarian:'Vegetarian',vegan:'Vegan',lactose:'Lactose intolerant',gluten:'Gluten intolerant',allergy:'Allergy',other:'Other'};
+  const DIET_SVG={};
+  ['vegetarian','vegan','lactose','gluten','allergy','other'].forEach(k=>{DIET_SVG[k]=dietSvg(k)+'';});
+  DIET_SVG.allergy=DIET_SVG.allergy.replace('<svg ','<svg style="color:#A8322A" ');
+  const DIET_LBL={vegetarian:'Vegetarian',vegan:'Vegan',lactose:'Lactose intolerance',gluten:'Gluten intolerance',allergy:'Allergy',other:'Other'};
   // Serialise config + assets for the embedded script.
   const DATA=JSON.stringify(cfg).replace(/<\/script>/gi,'<\\/script>');
   const DSVG=JSON.stringify(DIET_SVG).replace(/<\/script>/gi,'<\\/script>');

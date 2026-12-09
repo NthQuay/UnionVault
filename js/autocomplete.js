@@ -318,8 +318,9 @@ function _seatingPrintHtml(forPreview){
       // Allergies print bold capitals as well as red, so they survive the B&W print.
       const _dn=(g&&g.dietary||[]).filter(d=>d!=='allergy');
       const _at=_hasAllergy(g)?_allergyText(g):'';
-      const diet=(_dn.length?` <span class="sp-diet">${_escHtml(_dn.map(d=>d==='other'&&_otherText(g)?'other ('+_otherText(g)+')':d).join(', '))}</span>`:'')
-        +(_hasAllergy(g)?` <span class="sp-al">ALLERGY${_at?': '+_escHtml(_at.toLowerCase()):''}</span>`:'');
+      const _dl=d=>(d==='other'&&_otherText(g)?'other ('+_otherText(g)+')':(DIET_LABELS[d]||d)).toLowerCase();
+      const diet=_dn.map(d=>' '+dietTag(d,_dl(d))).join('')
+        +(_hasAllergy(g)?' '+dietTag('allergy','ALLERGY'+(_at?': '+_at.toLowerCase():'')):'');
       const _meal=_mealColOn?String(g&&g.meal||'').trim():'';
       const meal=_meal?` <span class="sp-meal">${_escHtml(_meal)}</span>`:'';
       return `<li>${nm}${crown}${diet}${meal}</li>`;
@@ -398,6 +399,10 @@ const _SEATING_PRINT_CSS=`
   .sp-tcard li{padding:1px 0}
   .sp-crown{color:#9A7B2E;font-size:12px}
   .sp-diet{color:#9A9389;font-size:10.5px;font-style:italic}
+  .sp-tcard .dtag{font-size:10.5px;padding:0 7px 0 4px;margin-left:2px}
+  .sp-tcard .dtag .dico svg{width:13px;height:13px}
+  .sp-tcard .dtag-allergy{font-weight:600;letter-spacing:.02em}
+  .sp-doc.bw .dtag{color:#333!important}
   .sp-al{color:#A8322A;font-size:10.5px;font-weight:700;letter-spacing:.02em}
   .sp-meal{color:#9A7B2E;font-size:10.5px}
   .sp-empty{color:#B4AFA4;font-style:italic;list-style:none;margin-left:-12px}
