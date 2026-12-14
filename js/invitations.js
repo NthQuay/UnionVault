@@ -712,16 +712,16 @@ function _vluProfileHtml(){
     <div class="vlu-phead">${v.logo?`<img class="vlu-plogo" src="${_escHtml(v.logo)}" alt="${_escHtml(v.name)} logo">`:`<span class="vlu-plogo vlu-mono">${_escHtml(v.mono||_vluInitials(v.name))}</span>`}
       <div><div class="vlu-pname">${_escHtml(v.name)}</div><div class="vlu-cat">${_escHtml(v.catLabel)}${v.area?' · '+_escHtml(v.area):''}</div></div></div>
     ${_vluRatingHtml(v)}
-    ${gal}
-    ${v.bio?`<div class="vlu-sec">About</div><p class="vlu-pbio">${_escHtml(v.bio)}</p>`:''}
-    ${(v.hours||v.phone)?`<div style="font-size:12px;color:var(--muted);margin-top:8px">${[v.hours,v.phone].filter(Boolean).map(_escHtml).join(' · ')}</div>`:''}
-    ${pk.length?`<div class="vlu-sec">Packages</div>${pk.map(p=>`<div class="vlu-pk${p.popular?' pop':''}">${p.popular?'<span class="vlu-ribbon">Most popular</span>':''}<div class="vlu-pkn">${_escHtml(p.name)}</div><div class="vlu-pkp">${_escHtml(_vluPrice(p))}${(p.price_type!=='request'&&p.unit&&p.unit!=='package')?` <small>/ ${_escHtml(p.unit)}</small>`:''}</div>${p.included?`<div class="vlu-pki">${_escHtml(p.included)}</div>`:''}${p.note?`<div class="vlu-pki" style="font-style:italic">${_escHtml(p.note)}</div>`:''}</div>`).join('')}<div class="vlu-pknote">Prices are a guide set by the vendor. Message them for a quote.</div>`:''}
     <div class="vlu-pbtns">
       <button type="button" class="btn btn-primary btn-sm" onclick="_vluSaveAsk('${v.id}')">${saved?'♥ In your vendors':'♡ Save to my vendors'}</button>
       <button type="button" class="btn btn-outline btn-sm" onclick="_vluOpenMessages('${v.id}','dir')">Message</button>
       ${lb('Website','website')}${lb('Instagram','instagram')}${lb('Contact form','contact')}${lb('Book online','book')}
       ${v.phone?`<a class="btn btn-outline btn-sm" style="text-decoration:none" href="tel:${_escHtml(v.phone.replace(/\s+/g,''))}" onclick="_vluPing('${v.id}','call')">Call</a>`:''}
     </div>
+    ${gal}
+    ${v.bio?`<div class="vlu-sec">About</div><p class="vlu-pbio">${_escHtml(v.bio)}</p>`:''}
+    ${(v.hours||v.phone)?`<div style="font-size:12px;color:var(--muted);margin-top:8px">${[v.hours,v.phone].filter(Boolean).map(_escHtml).join(' · ')}</div>`:''}
+    ${pk.length?`<div class="vlu-sec">Packages</div>${pk.map(p=>`<div class="vlu-pk${p.popular?' pop':''}">${p.popular?'<span class="vlu-ribbon">Most popular</span>':''}<div class="vlu-pkn">${_escHtml(p.name)}</div><div class="vlu-pkp">${_escHtml(_vluPrice(p))}${(p.price_type!=='request'&&p.unit&&p.unit!=='package')?` <small>/ ${_escHtml(p.unit)}</small>`:''}</div>${p.included?`<div class="vlu-pki">${_escHtml(p.included)}</div>`:''}${p.note?`<div class="vlu-pki" style="font-style:italic">${_escHtml(p.note)}</div>`:''}</div>`).join('')}<div class="vlu-pknote">Prices are a guide set by the vendor. Message them for a quote.</div>`:''}
   </div>`;
 }
 function _vluLightbox(i,id){

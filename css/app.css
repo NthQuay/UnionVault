@@ -3591,7 +3591,7 @@ body.dark .dtag-kosher,body.dark .dico-kosher{color:#93a2f5}body.dark .dtag-othe
 .vlu-pkp small{font-family:inherit;font-size:11px;color:var(--muted)}
 .vlu-pki{font-size:12px;color:var(--muted);line-height:1.5;white-space:pre-wrap}
 .vlu-pknote{font-size:11px;color:var(--muted);margin-top:4px}
-.vlu-pbtns{display:flex;gap:7px;flex-wrap:wrap;margin-top:18px}
+.vlu-pbtns{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0 4px}
 .vlu-lb{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:16px}
 .vlu-lb img{max-width:100%;max-height:100%;object-fit:contain}
 .vlu-lb button{position:absolute;top:10px;right:14px;background:none;border:none;color:#fff;font-size:32px;cursor:pointer}
