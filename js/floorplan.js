@@ -2088,25 +2088,61 @@ function _floorPoolSeatDown(e){
   // for touch, where that native drag never fires at all. Letting a mouse's pointerdown
   // fall through avoids running both drag systems at once for the same gesture.
   if(e.pointerType!=='touch') return;
-  if(!(e.target&&e.target.closest&&e.target.closest('.pool-grip'))) return; // touch: only the handle picks a guest up, the row scrolls the list
   if(e.ctrlKey||e.metaKey) return;
+  const chip=e.currentTarget;
+  if(e.target&&e.target.closest&&e.target.closest('.pool-grip')){ _floorPoolSeatStart(chip,e.clientX,e.clientY,e.pointerId); e.stopPropagation(); e.preventDefault(); return; }
+  // Elsewhere on the row: press and hold (~0.45s) picks the guest up; a swipe scrolls the list.
+  _floorPoolHoldArm(chip,e);
+}
+/* once a held guest is lifted, the finger must drag it, not scroll the page */
+document.addEventListener('touchmove',(e)=>{ if(_floorDrag&&_floorDrag.mode==='seat'&&e.cancelable) e.preventDefault(); },{passive:false});
+const _POOL_HOLD_MS=450, _POOL_HOLD_SLOP=8;
+let _poolHold=null;
+function _floorPoolHoldCancel(){
+  if(!_poolHold) return;
+  clearTimeout(_poolHold.t);
+  _poolHold.chip.classList.remove('pool-pressing');
+  ['pointermove','pointerup','pointercancel'].forEach(k=>_poolHold.chip.removeEventListener(k,_poolHold.fn));
+  _poolHold=null;
+}
+function _floorPoolHoldArm(chip,e){
+  _floorPoolHoldCancel();
+  if(_floorActiveTouches()>=2||_floorAllLocked()||!chip.dataset.gid) return;
+  const h={chip,x:e.clientX,y:e.clientY,id:e.pointerId};
+  h.fn=function(ev){
+    if(ev.type==='pointermove'){
+      h.x=ev.clientX; h.y=ev.clientY;
+      if(Math.hypot(ev.clientX-h.sx,ev.clientY-h.sy)<=_POOL_HOLD_SLOP) return;
+    }
+    _floorPoolHoldCancel();
+  };
+  h.sx=e.clientX; h.sy=e.clientY;
+  h.t=setTimeout(function(){
+    if(_poolHold!==h) return;
+    _floorPoolHoldCancel();
+    try{ navigator.vibrate&&navigator.vibrate(15); }catch(_){}
+    _floorPoolSeatStart(chip,h.x,h.y,h.id);
+  },_POOL_HOLD_MS);
+  _poolHold=h;
+  try{ if(!localStorage.getItem('uv_hold_hint')){ localStorage.setItem('uv_hold_hint','1'); if(typeof _showInfoToast==='function') _showInfoToast('Press and hold a name to move it'); } }catch(_){}
+  chip.classList.add('pool-pressing');
+  ['pointermove','pointerup','pointercancel'].forEach(k=>chip.addEventListener(k,h.fn));
+}
+function _floorPoolSeatStart(chip,x,y,pointerId){
   if(_floorActiveTouches()>=2){ _floorAbortDrag(); return; }
   if(_floorAllLocked()) return;
-  e.stopPropagation();
-  const chip=e.currentTarget;
   const gid=chip.dataset.gid; if(!gid) return;
   const g=STATE.guests&&STATE.guests.find(x=>x.id===gid);
   const ghost=document.createElement('div');
   ghost.className='floor-seat-ghost';
   ghost.textContent=g?initials(g.name):'';
   ghost.style.cssText='position:fixed;z-index:4000;width:'+SEAT_PIP+'px;height:'+SEAT_PIP+'px;border-radius:50%;background:var(--gold-deep);color:#fff;display:flex;align-items:center;justify-content:center;font-size:'+Math.max(8,Math.round(SEAT_PIP*0.35))+'px;font-weight:700;font-family:Inter,sans-serif;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.3);opacity:.92';
-  ghost.style.left=(e.clientX-SEAT_PIP/2)+'px';
-  ghost.style.top=(e.clientY-SEAT_PIP/2)+'px';
+  ghost.style.left=(x-SEAT_PIP/2)+'px';
+  ghost.style.top=(y-SEAT_PIP/2)+'px';
   document.body.appendChild(ghost);
   chip.style.opacity='0.3';
-  _floorDrag={mode:'seat',gid,fromTid:null,pip:chip,ghost,startX:e.clientX,startY:e.clientY,moved:false};
-  try{ chip.setPointerCapture(e.pointerId); }catch(_){}
-  e.preventDefault();
+  _floorDrag={mode:'seat',gid,fromTid:null,pip:chip,ghost,startX:x,startY:y,moved:false};
+  try{ chip.setPointerCapture(pointerId); }catch(_){}
 }
 // Pointer-drag equivalent of dragGroup() — a whole couple/family block dragged as one
 // unit from the pool. See _floorPoolSeatDown above for why this exists alongside the

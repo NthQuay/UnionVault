@@ -1855,7 +1855,7 @@ body.dark .budget-subitem-box{background:#26262C;border:none}
 #seating-pool{display:flex;flex-direction:column;align-items:stretch}
 #seating-pool .seat-chip{display:flex;width:100%;margin:0;padding:7px 6px;border:none;border-radius:0;background:transparent}
 /* Touch: the pool scrolls under a finger; only the six-dot handle (touch-action:none) picks a guest up. */
-#seating-pool .seat-chip,#seating-pool .pool-group{touch-action:pan-y}
+#seating-pool .seat-chip,#seating-pool .pool-group{touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #seating-pool .seat-chip.pool-solo{position:relative;padding-right:40px}
 #seating-pool .pool-grip{touch-action:none}
 #seating-pool .seat-chip.pool-row-div{border-bottom:.5px solid var(--border)}
@@ -3595,3 +3595,7 @@ body.dark .dtag-kosher,body.dark .dico-kosher{color:#93a2f5}body.dark .dtag-othe
 .vlu-lb{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:16px}
 .vlu-lb img{max-width:100%;max-height:100%;object-fit:contain}
 .vlu-lb button{position:absolute;top:10px;right:14px;background:none;border:none;color:#fff;font-size:32px;cursor:pointer}
+
+/* press-and-hold to drag a guest (touch): outline fills, then the row lifts */
+#seating-pool .seat-chip.pool-pressing{position:relative;animation:poolHold .45s linear forwards}
+@keyframes poolHold{from{box-shadow:inset 0 0 0 0 transparent;background:transparent}to{box-shadow:inset 0 0 0 2px var(--gold);background:rgba(196,168,130,.18)}}
