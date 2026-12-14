@@ -3599,3 +3599,11 @@ body.dark .dtag-kosher,body.dark .dico-kosher{color:#93a2f5}body.dark .dtag-othe
 /* press-and-hold to drag a guest (touch): outline fills, then the row lifts */
 #seating-pool .seat-chip.pool-pressing{position:relative;animation:poolHold .45s linear forwards}
 @keyframes poolHold{from{box-shadow:inset 0 0 0 0 transparent;background:transparent}to{box-shadow:inset 0 0 0 2px var(--gold);background:rgba(196,168,130,.18)}}
+
+/* vendor detail tabs: icon above label, sticky, side-scroll only */
+.vtabs{position:sticky;top:0;z-index:5;display:flex;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;background:rgba(248,245,240,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);margin:14px 0 18px}
+body.dark .vtabs{background:rgba(25,26,30,.94)}
+.vtabs::-webkit-scrollbar{display:none}
+.vtabs button{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 13px 9px;background:none;border:none;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--muted);font:inherit;font-size:11.5px;white-space:nowrap;cursor:pointer}
+.vtabs button svg{width:17px;height:17px}
+.vtabs button.on{color:var(--gold-deep);border-bottom-color:var(--gold-deep);font-weight:600}

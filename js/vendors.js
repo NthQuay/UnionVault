@@ -913,7 +913,7 @@ function _vendorDirExtrasHtml(v){
   const d=_vendorDirInfo(v); if(!d) return '';
   const esc=_escHtml, h='font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--gold-deep);font-weight:600;margin:22px 0 8px';
   const ph=(d.photos||[]);
-  const gal=ph.length>1?`<div style="${h}">Photos</div><div style="display:flex;gap:6px;overflow-x:auto">${ph.map(u=>`<img src="${esc(u)}" alt="" loading="lazy" style="width:110px;height:82px;object-fit:cover;border-radius:8px;flex-shrink:0"/>`).join('')}</div>`:'';
+  const gal='';/*photos now sit in the page header*/ const _unused=ph.length>1?`<div style="${h}">Photos</div><div style="display:flex;gap:6px;overflow-x:auto">${ph.map(u=>`<img src="${esc(u)}" alt="" loading="lazy" style="width:110px;height:82px;object-fit:cover;border-radius:8px;flex-shrink:0"/>`).join('')}</div>`:'';
   const pk=(typeof _vluPkgs==='function')?_vluPkgs(d):[];
   const pkH=pk.length?`<div style="${h}">Packages</div>${pk.map(p=>`<div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:7px"><div style="font-size:13px;font-weight:600;color:var(--ink)">${esc(p.name)}${p.popular?' <span style="font-size:9.5px;color:var(--gold-deep);text-transform:uppercase;letter-spacing:.05em">Most popular</span>':''}</div><div style="font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--ink)">${esc(_vluPrice(p))}</div>${p.included?`<div style="font-size:12px;color:var(--muted);white-space:pre-wrap;line-height:1.5">${esc(p.included)}</div>`:''}</div>`).join('')}<div style="font-size:11px;color:var(--muted)">Prices are a guide set by the vendor. Message them for a quote.</div>`:'';
   const about=d.bio?`<div style="${h}">About</div><div style="font-size:13px;color:var(--ink);line-height:1.6;white-space:pre-wrap">${esc(d.bio)}</div>`:'';
@@ -1935,7 +1935,14 @@ function _vendorDetailPageHtml(v){
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
         <span style="font-size:12.5px">Add a cover photo</span>
       </div>`;
-  const header=`<div style="position:relative;width:100%;height:260px;border-radius:16px;overflow:hidden;background:var(--surface);cursor:pointer" onclick="document.getElementById('vdet-photo-input').click()" title="${photoOk?'Change photo':'Add a photo'}">
+  const _pill=`<span style="font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:6px 13px;border-radius:20px;background:${sm.bg};color:${sm.fg};flex-shrink:0;white-space:nowrap">${esc(sm.label||v.status||'')}</span>`;
+  const dirHeader=_dirD?`<div style="display:flex;align-items:center;gap:14px">
+      ${_dirD.logo?`<img src="${esc(_dirD.logo)}" alt="" style="width:64px;height:64px;border-radius:14px;object-fit:contain;background:#fff;border:1px solid var(--border);flex-shrink:0"/>`:''}
+      <div style="min-width:0;flex:1"><div style="font-family:'Cormorant Garamond',serif;font-size:26px;line-height:1.15;color:var(--ink);word-break:break-word">${esc(v.business||_dirD.name||'Vendor')}</div>
+      <div style="font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-deep);font-weight:500;margin-top:4px">${esc(_dirD.catLabel||v.category||'')}</div></div>${_pill}</div>
+    ${typeof _vluRatingHtml==='function'?_vluRatingHtml(_dirD):''}
+    ${typeof _vluGalleryHtml==='function'?_vluGalleryHtml(_dirD):''}`:'';
+  const header=_dirD?dirHeader:`<div style="position:relative;width:100%;height:260px;border-radius:16px;overflow:hidden;background:var(--surface);cursor:pointer" onclick="document.getElementById('vdet-photo-input').click()" title="${photoOk?'Change photo':'Add a photo'}">
     ${hero}
     <div class="vdet-photo-hover" style="position:absolute;inset:0;background:rgba(0,0,0,.38);opacity:0;transition:opacity .15s;display:flex;align-items:center;justify-content:center;color:#fff;gap:7px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span style="font-size:13px;font-weight:500">${photoOk?'Change photo':'Add a photo'}</span></div>
   </div>
@@ -1947,14 +1954,10 @@ function _vendorDetailPageHtml(v){
     </div>
     <span style="font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:6px 13px;border-radius:20px;background:${sm.bg};color:${sm.fg};flex-shrink:0;white-space:nowrap;margin-top:4px">${esc(sm.label)}</span>
   </div>`;
+  const _ti={details:'<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.5"/>',notes:'<path d="M5 4h14v16H5zM8 9h8M8 13h6"/>',documents:'<path d="M7 3h7l4 4v14H7zM14 3v4h4"/>',payments:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',tasks:'<path d="M5 12l4 4 10-10"/>'};
   const tabs=[['details','Details'],['notes','Notes'],['documents','Documents'],['payments','Payments'],['tasks','Tasks']];
-  const tabRow=`<div style="display:flex;gap:22px;border-bottom:1px solid var(--border);margin:18px 0 20px;overflow-x:auto">
-    ${tabs.map(([k,l])=>{
-      const on=_vendorDetailTab===k;
-      return `<button type="button" onclick="_vendorDetailSetTab('${k}')" style="background:none;border:none;padding:9px 1px;font-size:13.5px;font-family:inherit;white-space:nowrap;cursor:pointer;color:${on?'var(--gold-deep)':'var(--muted)'};font-weight:${on?'600':'400'};border-bottom:2px solid ${on?'var(--gold-deep)':'transparent'};margin-bottom:-1px;flex-shrink:0">${l}</button>`;
-    }).join('')}
-  </div>`;
-  return `<div style="max-width:720px">
+  const tabRow=`<div class="vtabs">${tabs.map(([k,l])=>`<button type="button" class="${_vendorDetailTab===k?'on':''}" onclick="_vendorDetailSetTab('${k}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${_ti[k]}</svg>${l}</button>`).join('')}</div>`;
+  return `<div style="max-width:720px;padding-bottom:110px">
     <button type="button" class="btn btn-ghost btn-sm" onclick="closeVendorDetailPage()" style="display:inline-flex;align-items:center;gap:6px;color:var(--muted);padding-left:0;margin-bottom:16px">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
       Back to Vendors

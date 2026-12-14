@@ -696,13 +696,17 @@ function _vluPkgBar(v){
   const from=mins.length?Math.min(...mins):null;
   return `<div class="vlu-pkgbar"><span>${from!=null?'Packages from <b>$'+from.toLocaleString('en-AU')+'</b>':'<b>'+pk.length+' package'+(pk.length>1?'s':'')+'</b>'}</span><span class="vlu-pkgview">View all ›</span></div>`;
 }
+function _vluGalleryHtml(v){
+  const ph=v.photos||[];
+  return ph.length?`<div class="vlu-gal"><img class="vlu-g0" src="${_escHtml(ph[0])}" alt="" onclick="_vluLightbox(0,'${v.id}')">${ph.length>1?`<div class="vlu-grow">${ph.slice(1).map((u,i)=>`<img src="${_escHtml(u)}" alt="" loading="lazy" onclick="_vluLightbox(${i+1},'${v.id}')">`).join('')}</div>`:''}</div><div class="vlu-gcount">${ph.length} photo${ph.length>1?'s':''}</div>`:'';
+}
 function _vluProfileHtml(){
   const v=VLU_VENDORS.find(x=>x.id===_vluProfileId);
   if(!v) return `<button type="button" class="btn btn-outline btn-sm" onclick="_vluBackToBrowse()">‹ Back to directory</button><p style="color:var(--muted);font-size:13px;margin-top:14px">This vendor isn't available any more.</p>`;
   const L=v.links||{}, rel='target="_blank" rel="sponsored noopener noreferrer"';
   const lb=(label,key)=>L[key]?`<a class="btn btn-outline btn-sm" style="text-decoration:none" href="${_escHtml(_VLU_TRACKING_LIVE?_vluTrackUrl(v.id,key):(v.siteUrl||''))}" ${rel}>${label}</a>`:'';
   const saved=_vluInPlanner(v), ph=v.photos||[], pk=_vluPkgs(v);
-  const gal=ph.length?`<div class="vlu-gal"><img class="vlu-g0" src="${_escHtml(ph[0])}" alt="" onclick="_vluLightbox(0)">${ph.length>1?`<div class="vlu-grow">${ph.slice(1).map((u,i)=>`<img src="${_escHtml(u)}" alt="" loading="lazy" onclick="_vluLightbox(${i+1})">`).join('')}</div>`:''}</div><div class="vlu-gcount">${ph.length} photo${ph.length>1?'s':''}</div>`:'';
+  const gal=_vluGalleryHtml(v);
   return `<div class="vlu-prof">
     <button type="button" class="btn btn-outline btn-sm" onclick="_vluBackToBrowse()">‹ Back to directory</button>
     <div class="vlu-phead">${v.logo?`<img class="vlu-plogo" src="${_escHtml(v.logo)}" alt="${_escHtml(v.name)} logo">`:`<span class="vlu-plogo vlu-mono">${_escHtml(v.mono||_vluInitials(v.name))}</span>`}
@@ -720,8 +724,8 @@ function _vluProfileHtml(){
     </div>
   </div>`;
 }
-function _vluLightbox(i){
-  const v=VLU_VENDORS.find(x=>x.id===_vluProfileId); if(!v||!v.photos[i]) return;
+function _vluLightbox(i,id){
+  const v=VLU_VENDORS.find(x=>x.id===(id||_vluProfileId)); if(!v||!v.photos[i]) return;
   const o=document.createElement('div'); o.className='vlu-lb';
   o.innerHTML=`<img src="${_escHtml(v.photos[i])}" alt=""><button type="button" aria-label="Close">×</button>`;
   o.onclick=()=>o.remove(); document.body.appendChild(o);
