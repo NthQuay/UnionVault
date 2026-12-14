@@ -1178,7 +1178,8 @@ function _budgetVendorBadges(target, bid, sid){
 function _budgetVendorBadgePopup(vendorId, bid, sid){
   const v=(STATE.vendors||[]).find(x=>x.id===vendorId); if(!v) return;
   const sm=_vendorStatusMeta(v.status); const esc=_escHtml;
-  const line=(icon,val,href)=>val?`<div style="font-size:12px;color:var(--ink);display:flex;align-items:center;gap:7px;margin-top:6px">${icon}${href&&href.startsWith('mailto:')?`<a href="#" data-vm-email="${esc(val)}" data-vm-name="${esc(v.contact||v.business||'')}" onclick="event.preventDefault();openVendorMessageFrom(this)" style="color:var(--gold-deep);text-decoration:underline;word-break:break-word">${esc(val)}</a>`:href?`<a href="${href}" target="_blank" rel="noopener noreferrer" style="color:var(--gold-deep);text-decoration:underline;word-break:break-word">${esc(val)}</a>`:`<span style="word-break:break-word">${esc(val)}</span>`}</div>`:'';
+  const _pid=(typeof _vluPingIdFor==='function')?_vluPingIdFor(v):'';
+  const line=(icon,val,href,kind)=>val?`<div style="font-size:12px;color:var(--ink);display:flex;align-items:center;gap:7px;margin-top:6px">${icon}${href&&href.startsWith('mailto:')?`<a href="#" data-vm-email="${esc(val)}" data-vm-name="${esc(v.contact||v.business||'')}" ${_pid?`data-vm-ping="${esc(_pid)}"`:''} onclick="event.preventDefault();openVendorMessageFrom(this)" style="color:var(--gold-deep);text-decoration:underline;word-break:break-word">${esc(val)}</a>`:href?`<a href="${kind==='website'&&_pid&&typeof _vluSavedWebHref==='function'?esc(_vluSavedWebHref(v,href)):href}" target="_blank" rel="noopener noreferrer" ${kind==='call'&&_pid?`onclick="_vluPing('${esc(_pid)}','call')"`:''} style="color:var(--gold-deep);text-decoration:underline;word-break:break-word">${esc(val)}</a>`:`<span style="word-break:break-word">${esc(val)}</span>`}</div>`:'';
   const phoneIcon='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
   const pinIcon='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
   const mailIcon='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/></svg>';
@@ -1191,10 +1192,10 @@ function _budgetVendorBadgePopup(vendorId, bid, sid){
       <div style="min-width:0"><div style="font-size:14px;font-weight:600;color:var(--ink);word-break:break-word">${esc(v.business||'Vendor')}</div><div style="font-size:10.5px;color:var(--gold-deep);text-transform:uppercase;letter-spacing:.04em">${[esc(v.category||''), sm.label].filter(Boolean).join(' · ')}</div></div>
     </div>
     ${v.contact?`<div style="font-size:12px;color:var(--ink);display:flex;align-items:center;gap:7px;margin-top:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>${esc(v.contact)}</div>`:''}
-    ${line(phoneIcon, v.phone, v.phone?('tel:'+String(v.phone).replace(/[^+\d]/g,'')):'')}
-    ${line(mailIcon, v.email, v.email?('mailto:'+v.email):'')}
-    ${line(pinIcon, v.address, v.address?_mapsUrl(v.address):'')}
-    ${line(webIcon, v.website?_urlDomain(v.website):'', v.website?_normalizeUrl(v.website):'')}
+    ${line(phoneIcon, v.phone, v.phone?('tel:'+String(v.phone).replace(/[^+\d]/g,'')):'','call')}
+    ${line(mailIcon, v.email, v.email?('mailto:'+v.email):'','email')}
+    ${line(pinIcon, v.address, v.address?_mapsUrl(v.address):'','map')}
+    ${line(webIcon, v.website?_urlDomain(v.website):'', v.website?_normalizeUrl(v.website):'','website')}
     ${ratingTxt?`<div style="font-size:12px;color:var(--ink);display:flex;align-items:center;gap:7px;margin-top:6px">${starIcon}${esc(ratingTxt)}</div>`:''}
     <div style="display:flex;gap:7px;margin-top:14px">
       <button class="btn btn-primary btn-sm" style="flex:1;justify-content:center;gap:5px" onclick="_goToVendor('${vendorId}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>Go to vendor</button>
@@ -2698,10 +2699,11 @@ function _apptShowDetails(ctx, a){
   if(a.contact) rowHtml.push(`<div>${labelSpan('Contact')} · ${esc(a.contact)}</div>`);
   if(a.phone){
     const tel=String(a.phone).replace(/[^+\d]/g,'');
-    rowHtml.push(`<div>${labelSpan('Phone')} · <a href="tel:${esc(tel)}" onclick="event.stopPropagation()" style="color:var(--gold-deep);text-decoration:underline">${esc(a.phone)}</a></div>`);
+    const _ap=(typeof _vluApptPingId==='function')?_vluApptPingId(a):'';
+    rowHtml.push(`<div>${labelSpan('Phone')} · <a href="tel:${esc(tel)}" onclick="event.stopPropagation();${_ap?`_vluPing('${esc(_ap)}','call')`:''}" style="color:var(--gold-deep);text-decoration:underline">${esc(a.phone)}</a></div>`);
   }
-  if(a.email) rowHtml.push(`<div style="word-break:break-all">${labelSpan('Email')} · <a href="#" data-vm-email="${esc(a.email)}" data-vm-name="${esc(a.contact||a.business||'')}" onclick="event.preventDefault();event.stopPropagation();openVendorMessageFrom(this)" style="color:var(--gold-deep);text-decoration:underline">${esc(a.email)}</a></div>`);
-  if(a.website) rowHtml.push(`<div style="word-break:break-all">${labelSpan('Website')} · <a href="${esc(_normalizeUrl(a.website))}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" style="color:var(--gold-deep);text-decoration:underline">${esc(_urlDomain(a.website))}</a></div>`);
+  if(a.email) rowHtml.push(`<div style="word-break:break-all">${labelSpan('Email')} · <a href="#" data-vm-email="${esc(a.email)}" data-vm-name="${esc(a.contact||a.business||'')}" ${(typeof _vluApptPingId==='function'&&_vluApptPingId(a))?`data-vm-ping="${esc(_vluApptPingId(a))}"`:''} onclick="event.preventDefault();event.stopPropagation();openVendorMessageFrom(this)" style="color:var(--gold-deep);text-decoration:underline">${esc(a.email)}</a></div>`);
+  if(a.website) rowHtml.push(`<div style="word-break:break-all">${labelSpan('Website')} · <a href="${esc(_normalizeUrl(a.website))}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();${(typeof _vluApptPingId==='function'&&_vluApptPingId(a))?`_vluPing('${esc(_vluApptPingId(a))}','website')`:''}" style="color:var(--gold-deep);text-decoration:underline">${esc(_urlDomain(a.website))}</a></div>`);
   if(Number(a.fee)>0) rowHtml.push(`<div>${labelSpan('Fee')} · ${esc(fmt(Number(a.fee)))}</div>`);
   const detailRows=rowHtml.join('');
   const when=[a.date?fmtBudgetDate(a.date):'', a.time?(_fmtApptTime(a.time)+(a.endTime?(' – '+_fmtApptTime(a.endTime)):'')):''].filter(Boolean).join(' · ');

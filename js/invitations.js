@@ -515,6 +515,17 @@ function _vluPing(vendorId, link){
 /* A vendor saved to the couple's own list keeps its lookupId, so contact taps made from the vendor card
    (call, email, website) are counted exactly like taps on the Recommended vendors page. */
 function _vluPreferredFor(v){ return (v && v.lookupId) ? VLU_VENDORS.find(x=>x.id===v.lookupId) : null; }
+/* Directory vendor id for a saved vendor, or for the vendor an appointment belongs to ('' when it is not a directory vendor). */
+function _vluPingIdFor(v){ const p=_vluPreferredFor(v); return p?p.id:''; }
+function _vluApptPingId(a){
+  try{
+    if(typeof _vendorApptMatchReason!=='function') return '';
+    for(const v of (STATE.vendors||[])){
+      if(v.lookupId && _vendorApptMatchReason(v,a)){ const id=_vluPingIdFor(v); if(id) return id; }
+    }
+  }catch(_){}
+  return '';
+}
 function _vluSavedPingAttr(v, link){ return _vluPreferredFor(v) ? ` onclick="_vluPing('${v.lookupId}','${link}')"` : ''; }
 function _vluSavedWebHref(v, direct){
   const p=_vluPreferredFor(v);

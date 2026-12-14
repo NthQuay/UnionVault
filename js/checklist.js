@@ -1242,8 +1242,9 @@ function _calApptPopup(taskId, apptId){
   if(a.virtual && a.link){ const href=_escHtml(_normalizeUrl(a.link)); locVal=`<a href="${href}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" style="color:var(--gold-deep);text-decoration:underline">${_escHtml(_urlDomain(a.link))}</a>`; }
   else if(a.virtual){ locVal='Virtual'; }
   else if(a.address){ const mh=_escHtml(_mapsUrl(a.address)); locVal=`<a href="${mh}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" style="color:var(--gold-deep);text-decoration:underline">${_escHtml(a.address)}</a>`; }
-  const telVal=a.phone?`<a href="tel:${_escHtml(String(a.phone).replace(/[^+\d]/g,''))}" onclick="event.stopPropagation()" style="color:var(--gold-deep);text-decoration:underline">${_escHtml(a.phone)}</a>`:'';
-  const emailVal=a.email?`<a href="#" data-vm-email="${_escHtml(a.email)}" data-vm-name="${_escHtml(a.contact||a.business||'')}" onclick="event.preventDefault();event.stopPropagation();openVendorMessageFrom(this)" style="color:var(--gold-deep);text-decoration:underline">${_escHtml(a.email)}</a>`:'';
+  const _ap=(typeof _vluApptPingId==='function')?_vluApptPingId(a):'';
+  const telVal=a.phone?`<a href="tel:${_escHtml(String(a.phone).replace(/[^+\d]/g,''))}" onclick="event.stopPropagation();${_ap?`_vluPing('${_escHtml(_ap)}','call')`:''}" style="color:var(--gold-deep);text-decoration:underline">${_escHtml(a.phone)}</a>`:'';
+  const emailVal=a.email?`<a href="#" data-vm-email="${_escHtml(a.email)}" data-vm-name="${_escHtml(a.contact||a.business||'')}" ${_ap?`data-vm-ping="${_escHtml(_ap)}"`:''} onclick="event.preventDefault();event.stopPropagation();openVendorMessageFrom(this)" style="color:var(--gold-deep);text-decoration:underline">${_escHtml(a.email)}</a>`:'';
   const rows=[
     _calPopupRow('Task', _escHtml(t.text||'')),
     a.type?_calPopupRow('Type', _escHtml(a.type)+(virtualPill?' '+virtualPill:'')):'',
