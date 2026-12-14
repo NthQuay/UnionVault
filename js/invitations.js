@@ -737,7 +737,7 @@ function _vluBrowseHtml(){
   const list=_vluFiltered();
   return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px">${chip('All','All',VLU_VENDORS.length)}${cats.map(c=>chip(c,c,null)).join('')}</div>
     <div style="display:flex;flex-direction:column;gap:12px;max-width:560px">${list.map(_vluCardHtml).join('')}</div>
-    <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-top:16px;padding-top:10px;border-top:1px solid var(--border);max-width:560px"><b style="color:var(--ink)">Disclosure:</b> these are suppliers we used and recommend. If you book through our links, UnionVault may earn a commission at no extra cost to you. ${_VLU_TRACKING_LIVE?'Links open through Union Vault so we can count referrals, and we note which account used them. ':''}${VLU_VENDORS.some(v=>v.shares)?'Featured partners also see your first names, wedding date and a partial email (before the @). ':''}Google ratings are copied by hand and may be out of date.</div>`;
+    <div style="font-size:10px;color:var(--muted);line-height:1.5;margin-top:16px;padding-top:10px;border-top:1px solid var(--border);max-width:560px"><b style="color:var(--ink)">Disclosure:</b> UnionVault may earn a commission if you book through these links, at no extra cost to you.${_VLU_TRACKING_LIVE?' Links open through UnionVault so referrals can be counted.':''}${VLU_VENDORS.some(v=>v.shares)?' Some vendors see your first names, wedding date and part of your email.':''} Ratings are copied from Google and may be out of date.</div>`;
 }
 
 const VLU_KEY_CATS = [
