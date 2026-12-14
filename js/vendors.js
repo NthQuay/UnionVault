@@ -1942,7 +1942,7 @@ function _vendorDetailPageHtml(v){
   <input type="file" id="vdet-photo-input" accept="image/*" style="display:none" onchange="_vendorDetailPhotoUpload(event)"/>
   <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-top:16px">
     <div style="min-width:0">
-      <div style="font-family:'Cormorant Garamond',serif;font-size:28px;color:var(--ink);word-break:break-word">${esc(v.business||'Vendor')}</div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:28px;line-height:1.15;color:var(--ink);word-break:break-word">${esc(v.business||'Vendor')}</div>
       <div style="font-size:13px;color:var(--muted);margin-top:2px">${esc(v.category||'')}</div>
     </div>
     <span style="font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:6px 13px;border-radius:20px;background:${sm.bg};color:${sm.fg};flex-shrink:0;white-space:nowrap;margin-top:4px">${esc(sm.label)}</span>
