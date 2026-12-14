@@ -907,6 +907,18 @@ function _venToggleHours(id){
   if(_venHoursOpenSet.has(id)) _venHoursOpenSet.delete(id); else _venHoursOpenSet.add(id);
   navigate('vendors');
 }
+/* A saved vendor that came from the directory (has lookupId) borrows its photos, logo, about text and packages. */
+function _vendorDirInfo(v){ try{ return (v&&v.lookupId&&typeof _vluPreferredFor==='function')?_vluPreferredFor(v):null; }catch(_){ return null; } }
+function _vendorDirExtrasHtml(v){
+  const d=_vendorDirInfo(v); if(!d) return '';
+  const esc=_escHtml, h='font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--gold-deep);font-weight:600;margin:22px 0 8px';
+  const ph=(d.photos||[]);
+  const gal=ph.length>1?`<div style="${h}">Photos</div><div style="display:flex;gap:6px;overflow-x:auto">${ph.map(u=>`<img src="${esc(u)}" alt="" loading="lazy" style="width:110px;height:82px;object-fit:cover;border-radius:8px;flex-shrink:0"/>`).join('')}</div>`:'';
+  const pk=(typeof _vluPkgs==='function')?_vluPkgs(d):[];
+  const pkH=pk.length?`<div style="${h}">Packages</div>${pk.map(p=>`<div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:7px"><div style="font-size:13px;font-weight:600;color:var(--ink)">${esc(p.name)}${p.popular?' <span style="font-size:9.5px;color:var(--gold-deep);text-transform:uppercase;letter-spacing:.05em">Most popular</span>':''}</div><div style="font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--ink)">${esc(_vluPrice(p))}</div>${p.included?`<div style="font-size:12px;color:var(--muted);white-space:pre-wrap;line-height:1.5">${esc(p.included)}</div>`:''}</div>`).join('')}<div style="font-size:11px;color:var(--muted)">Prices are a guide set by the vendor. Message them for a quote.</div>`:'';
+  const about=d.bio?`<div style="${h}">About</div><div style="font-size:13px;color:var(--ink);line-height:1.6;white-space:pre-wrap">${esc(d.bio)}</div>`:'';
+  return about+gal+pkH;
+}
 function _vendorCardHtml(v){
   const sm=_vendorStatusMeta(v.status);
   const esc=_escHtml;
@@ -939,8 +951,10 @@ function _vendorCardHtml(v){
     return `<div style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);margin-top:5px"><span style="display:inline-flex;gap:1px">${stars}</span><span style="color:var(--ink);font-weight:500">${esc(String(v.rating))}</span>${rc}</div>`;
   })() : '';
   const cardPhotoOk = v.photo && !_mediaMissing(v.photo);
-  const cardPhotoHtml = cardPhotoOk
-    ? `<div onclick="openVendorDetailPage('${v.id}')" style="margin:-13px -14px 10px;height:130px;overflow:hidden;cursor:pointer" title="Open vendor details"><img src="${_mediaUrl(v.photo)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"/></div>`
+  const _dir=_vendorDirInfo(v);
+  const _cover=cardPhotoOk?_mediaUrl(v.photo):(_dir&&_dir.photos&&_dir.photos[0]||'');
+  const cardPhotoHtml = _cover
+    ? `<div onclick="openVendorDetailPage('${v.id}')" style="margin:-13px -14px 10px;height:130px;overflow:hidden;cursor:pointer;position:relative" title="Open vendor details"><img src="${_escHtml(_cover)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"/>${_dir&&_dir.logo?`<img src="${_escHtml(_dir.logo)}" alt="" style="position:absolute;left:12px;bottom:10px;width:40px;height:40px;border-radius:9px;object-fit:contain;background:#fff;border:2px solid var(--panel);box-shadow:0 1px 4px rgba(0,0,0,.25)"/>`:''}</div>`
     : '';
   return `<div data-vendor-id="${v.id}" class="vendor-card" style="border-width:2px;border-style:solid;border-radius:12px;padding:13px 14px;background:var(--panel);min-width:0;overflow:hidden">
     ${cardPhotoHtml}
@@ -1912,9 +1926,11 @@ function _vendorDetailSetTab(tab){ _vendorDetailTab=tab; navigate('vendors'); }
 function _vendorDetailPageHtml(v){
   const esc=_escHtml;
   const sm=_vendorStatusMeta(v.status);
-  const photoOk = v.photo && !_mediaMissing(v.photo);
+  const _dirD=_vendorDirInfo(v);
+  const _dirCover=(_dirD&&_dirD.photos&&_dirD.photos[0])||'';
+  const photoOk = (v.photo && !_mediaMissing(v.photo)) || !!_dirCover;
   const hero = photoOk
-    ? `<img src="${_mediaUrl(v.photo)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"/>`
+    ? `<img src="${(v.photo && !_mediaMissing(v.photo))?_mediaUrl(v.photo):_escHtml(_dirCover)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"/>`
     : `<div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:${sm.bg};color:${sm.fg}">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
         <span style="font-size:12.5px">Add a cover photo</span>
@@ -2015,6 +2031,7 @@ function _vendorDetailTabHtml(v){
     ${line(pinIcon, v.address, v.address?_mapsUrl(v.address):'')}
     ${line(webIcon, v.website?_urlDomain(v.website):'', v.website?_normalizeUrl(v.website):'')}
     <div style="margin-top:18px"><button class="btn btn-outline btn-sm" onclick="_vendorOpenForm('${v.id}')">Edit details</button></div>
+    ${_vendorDirExtrasHtml(v)}
   </div>`;
 }
 function _vendorDetailNotesInput(val){
