@@ -3607,3 +3607,23 @@ body.dark .vtabs{background:rgba(25,26,30,.94)}
 .vtabs button{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 13px 9px;background:none;border:none;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--muted);font:inherit;font-size:11.5px;white-space:nowrap;cursor:pointer}
 .vtabs button svg{width:17px;height:17px}
 .vtabs button.on{color:var(--gold-deep);border-bottom-color:var(--gold-deep);font-weight:600}
+
+/* directory card: bigger logo overlapping the cover */
+.vlu-hero{overflow:visible}
+.vlu-logo{left:14px;bottom:-20px;width:62px;height:62px;border-radius:12px;padding:3px;z-index:2}
+.vlu-card.has-logo .vlu-cbody{padding-top:30px}
+.vlu-cover{border-radius:13px 13px 0 0}
+/* directory profile: icon button row, bigger logo */
+.vlu-ib{display:flex;gap:7px;margin:12px 0 6px}
+.vlu-ib .btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 7px;font-size:11px;text-decoration:none;min-width:0}
+.vlu-ib .btn{border:1px solid var(--border);background:var(--cream);color:var(--ink);cursor:pointer;font-family:inherit;border-radius:9px}
+.vlu-ib .btn svg{width:17px;height:17px}
+.vlu-ib .btn.vlu-ibp{background:var(--gold);border-color:var(--gold);color:#fff;font-weight:600}
+.vlu-plogo{width:clamp(60px,18vw,84px);height:clamp(60px,18vw,84px)}
+.vlu-phead{margin-top:2px}
+
+/* vendor detail (from directory): centred contact buttons */
+.vdc-row{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+.vdc-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border:1px solid var(--border);border-radius:9px;background:var(--cream);color:var(--ink);font-size:12.5px;text-decoration:none}
+.vdc-btn svg{width:15px;height:15px;color:var(--gold-deep)}
+@media (max-width:700px){.vdc-btn{padding:8px 11px;font-size:12px;gap:5px}.vdc-btn svg{width:14px;height:14px}}

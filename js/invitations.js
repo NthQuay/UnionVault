@@ -612,11 +612,9 @@ function _vluSaveAsk(id){
     `<button class="btn btn-sm btn-outline" onclick="_confirm2CloseX()">Cancel</button>
      <button class="btn btn-sm btn-primary" onclick="_vluSaveConfirm('${v.id}')">Add vendor</button>`);
 }
-function _vluSaveConfirm(id){
-  const v = VLU_VENDORS.find(x=>x.id===id);
-  _closeConfirm2Direct();
-  if(!v) return;
+function _vluAddToPlanner(v){
   if(!Array.isArray(STATE.vendors)) STATE.vendors=[];
+  if(_vluInPlanner(v)) return;
   STATE.vendors.push({
     id:_vendorNewId(),
     business:v.name,
@@ -631,6 +629,24 @@ function _vluSaveConfirm(id){
     lookupId:v.id
   });
   saveToStorage();
+}
+/* The heart saves or unsaves in one tap. Unsaving is undoable from the toast, so nothing is lost by accident. */
+function _vluToggleSave(id){
+  const v = VLU_VENDORS.find(x=>x.id===id);
+  if(!v) return;
+  if(_vluInPlanner(v)){
+    _undoableDelete(v.name, ()=>{ STATE.vendors=STATE.vendors.filter(x=>x.lookupId!==v.id); }, 'vendors');
+  } else {
+    _vluAddToPlanner(v);
+    navigate('vendors');
+    if(typeof _showInfoToast==='function') _showInfoToast(v.name+' added to your vendors');
+  }
+}
+function _vluSaveConfirm(id){
+  const v = VLU_VENDORS.find(x=>x.id===id);
+  _closeConfirm2Direct();
+  if(!v) return;
+  _vluAddToPlanner(v);
   _vendorFlash = `${v.name} added to your vendors.`;
   _vendorLookupOn = false;   /* return to the vendor list so they can see it land */
   navigate('vendors');
@@ -648,12 +664,12 @@ function _vluCardHtml(v){
   const saved=_vluInPlanner(v);
   const sheet=v.shares?`<div id="vlu-sh-${v.id}" style="display:none;margin-top:6px;padding:11px 12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;font-size:11.5px;line-height:1.5;color:var(--muted)"><b style="color:var(--ink);font-size:12px">${_escHtml(v.tag)}</b><br>${_escHtml(v.name)} sees your <b style="color:var(--ink);font-weight:500">first names</b>, <b style="color:var(--ink);font-weight:500">wedding date</b> and a <b style="color:var(--ink);font-weight:500">partial email</b> (the part before the @) if you contact or visit them. They never see the rest of your email or any other planning details.</div>`:'';
   const cover=v.photos&&v.photos[0];
-  return `<div><div class="vlu-card" onclick="_vluCardClick(event,'${v.id}')">
+  return `<div><div class="vlu-card${v.logo?' has-logo':''}" onclick="_vluCardClick(event,'${v.id}')">
     <div class="vlu-hero${_vluAlt(v.id)?' alt':''}" style="height:${cover?'130':'96'}px">
       ${cover?`<img class="vlu-cover" src="${_escHtml(cover)}" alt="" loading="lazy">`:`<span class="vlu-mono">${_escHtml(v.mono||_vluInitials(v.name))}</span>`}
       ${v.logo?`<img class="vlu-logo" src="${_escHtml(v.logo)}" alt="${_escHtml(v.name)} logo" loading="lazy">`:''}
       ${`<span class="vlu-tag" style="position:absolute;top:8px;left:8px;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,.9);color:var(--gold-deep);border-radius:9px;padding:2px 8px;font-weight:600">${_escHtml(v.tag)}</span>`}
-      <button type="button" class="vlu-save${saved?' saved':''}" title="${saved?'In your vendor list':'Save to your vendor list'}" aria-label="${saved?'In your vendor list':'Save to your vendor list'}" onclick="_vluSaveAsk('${v.id}')">${saved?'\u2665 Saved':'\u2661 Save'}</button>
+      <button type="button" class="vlu-save${saved?' saved':''}" title="${saved?'In your vendor list':'Save to your vendor list'}" aria-label="${saved?'In your vendor list':'Save to your vendor list'}" onclick="_vluToggleSave('${v.id}')">${saved?'\u2665 Saved':'\u2661 Save'}</button>
     </div>
     <div class="vlu-cbody">
       <p class="vlu-name">${_escHtml(v.name)}</p>
@@ -696,6 +712,7 @@ function _vluPkgBar(v){
   const from=mins.length?Math.min(...mins):null;
   return `<div class="vlu-pkgbar"><span>${from!=null?'Packages from <b>$'+from.toLocaleString('en-AU')+'</b>':'<b>'+pk.length+' package'+(pk.length>1?'s':'')+'</b>'}</span><span class="vlu-pkgview">View all ›</span></div>`;
 }
+function _vluIc(p){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'; }
 function _vluGalleryHtml(v){
   const ph=v.photos||[];
   return ph.length?`<div class="vlu-gal"><img class="vlu-g0" src="${_escHtml(ph[0])}" alt="" onclick="_vluLightbox(0,'${v.id}')">${ph.length>1?`<div class="vlu-grow">${ph.slice(1).map((u,i)=>`<img src="${_escHtml(u)}" alt="" loading="lazy" onclick="_vluLightbox(${i+1},'${v.id}')">`).join('')}</div>`:''}</div><div class="vlu-gcount">${ph.length} photo${ph.length>1?'s':''}</div>`:'';
@@ -708,16 +725,16 @@ function _vluProfileHtml(){
   const saved=_vluInPlanner(v), ph=v.photos||[], pk=_vluPkgs(v);
   const gal=_vluGalleryHtml(v);
   return `<div class="vlu-prof">
-    <button type="button" class="btn btn-outline btn-sm" onclick="_vluBackToBrowse()">‹ Back to directory</button>
     <div class="vlu-phead">${v.logo?`<img class="vlu-plogo" src="${_escHtml(v.logo)}" alt="${_escHtml(v.name)} logo">`:`<span class="vlu-plogo vlu-mono">${_escHtml(v.mono||_vluInitials(v.name))}</span>`}
       <div><div class="vlu-pname">${_escHtml(v.name)}</div><div class="vlu-cat">${_escHtml(v.catLabel)}${v.area?' · '+_escHtml(v.area):''}</div></div></div>
     ${_vluRatingHtml(v)}
-    <div class="vlu-pbtns">
-      <button type="button" class="btn btn-primary btn-sm" onclick="_vluSaveAsk('${v.id}')">${saved?'♥ In your vendors':'♡ Save to my vendors'}</button>
-      <button type="button" class="btn btn-outline btn-sm" onclick="_vluOpenMessages('${v.id}','dir')">Message</button>
-      ${lb('Website','website')}${lb('Instagram','instagram')}${lb('Contact form','contact')}${lb('Book online','book')}
-      ${v.phone?`<a class="btn btn-outline btn-sm" style="text-decoration:none" href="tel:${_escHtml(v.phone.replace(/\s+/g,''))}" onclick="_vluPing('${v.id}','call')">Call</a>`:''}
+    <div class="vlu-ib">
+      <button type="button" class="btn vlu-ibp${saved?' on':''}" onclick="_vluToggleSave('${v.id}')" aria-pressed="${saved}">${_vluIc('<path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"'+(saved?' fill="currentColor"':'')+'/>')}${saved?'Saved':'Save'}</button>
+      <button type="button" class="btn" onclick="_vluOpenMessages('${v.id}','dir')">${_vluIc('<path d="M4 5h16v11H9l-5 4z"/>')}Message</button>
+      ${L.website?`<a class="btn" href="${_escHtml(_VLU_TRACKING_LIVE?_vluTrackUrl(v.id,'website'):(v.siteUrl||''))}" ${rel}>${_vluIc('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>')}Website</a>`:''}
+      ${v.phone?`<a class="btn" href="tel:${_escHtml(v.phone.replace(/\s+/g,''))}" onclick="_vluPing('${v.id}','call')">${_vluIc('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>')}Call</a>`:''}
     </div>
+    ${(L.instagram||L.contact||L.book)?`<div class="vlu-pbtns">${lb('Instagram','instagram')}${lb('Contact form','contact')}${lb('Book online','book')}</div>`:''}
     ${gal}
     ${v.bio?`<div class="vlu-sec">About</div><p class="vlu-pbio">${_escHtml(v.bio)}</p>`:''}
     ${(v.hours||v.phone)?`<div style="font-size:12px;color:var(--muted);margin-top:8px">${[v.hours,v.phone].filter(Boolean).map(_escHtml).join(' · ')}</div>`:''}
@@ -976,7 +993,7 @@ function _vluMessagesHtml(){
 function _vendorLookupHtml(){
   const isMsg = _vluView==='messages';
   return `<div class="vlu-wrap">
-    <div class="vlu-top">
+    <div class="vlu-top"${_vluView==='profile'?' style="display:none"':''}>
       <div class="vlu-title">${isMsg?'Messages':(_vluView==='profile'?'Vendor profile':'Vendors Directory')}</div>
       <div class="vlu-sub">${isMsg?'Talk to your vendors in one place.':(_vluView==='profile'?'':'Discover a range of recommended vendors.')}</div>
     </div>

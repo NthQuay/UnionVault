@@ -283,7 +283,7 @@ function renderVendors(c, actions){
   if(_vendorLookupOn){
     // "My vendors" lives in the header actions bar, matching the vendor toolbar buttons.
     // Gold (btn-primary) at every width, so it stays legible once _fitVendorBtns drops labels.
-    actions.innerHTML=`<div id="vendor-btn-group" class="gbtn-group" style="display:inline-flex;align-items:center;gap:5px;justify-content:flex-end;min-width:0"><button class="btn btn-sm btn-primary gbtn vendor-tb-btn" onclick="_vendorLookupClose()" title="Back to my vendors" style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;height:30px;box-sizing:border-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg><span class="gbtn-label vendor-tb-label">My vendors</span></button>${_vluView==='messages'?'':`<button class="btn btn-sm gbtn vendor-tb-btn" onclick="_vluOpenMessages(null)" title="Messages" style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;height:30px;box-sizing:border-box"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/></svg><span class="gbtn-label vendor-tb-label">Messages</span></button>`}</div>`;
+    actions.innerHTML=`<div id="vendor-btn-group" class="gbtn-group" style="display:inline-flex;align-items:center;gap:5px;justify-content:flex-end;min-width:0"><button class="btn btn-sm btn-primary gbtn vendor-tb-btn" onclick="${_vluView==='profile'?'_vluBackToBrowse()':'_vendorLookupClose()'}" title="${_vluView==='profile'?'Back to directory':'Back to my vendors'}" style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;height:30px;box-sizing:border-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg><span class="gbtn-label vendor-tb-label">${_vluView==='profile'?'Directory':'My vendors'}</span></button>${_vluView==='messages'?'':`<button class="btn btn-sm gbtn vendor-tb-btn" onclick="_vluOpenMessages(null)" title="Messages" style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;height:30px;box-sizing:border-box"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/></svg><span class="gbtn-label vendor-tb-label">Messages</span></button>`}</div>`;
     setTimeout(()=>{ _ensureVendorBtnObserver(); requestAnimationFrame(_fitVendorBtns); }, 0);
     c.innerHTML=_vendorLookupHtml();
     return;
@@ -293,7 +293,7 @@ function renderVendors(c, actions){
     if(!v){ _vendorDetailId=null; }
     else {
       if(!v.attachments) v.attachments=[];
-      actions.innerHTML='';
+      actions.innerHTML=`<div id="vendor-btn-group" class="gbtn-group" style="display:inline-flex;align-items:center;gap:5px;justify-content:flex-end;min-width:0"><button class="btn btn-sm btn-primary gbtn vendor-tb-btn" onclick="closeVendorDetailPage()" title="Back to vendors" style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;height:30px;box-sizing:border-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="15 18 9 12 15 6"/></svg><span class="gbtn-label vendor-tb-label">Vendors</span></button></div>`;
       c.innerHTML=_vendorDetailPageHtml(v);
       return;
     }
@@ -1936,10 +1936,11 @@ function _vendorDetailPageHtml(v){
         <span style="font-size:12.5px">Add a cover photo</span>
       </div>`;
   const _pill=`<span style="font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:6px 13px;border-radius:20px;background:${sm.bg};color:${sm.fg};flex-shrink:0;white-space:nowrap">${esc(sm.label||v.status||'')}</span>`;
-  const dirHeader=_dirD?`<div style="display:flex;align-items:center;gap:14px">
-      ${_dirD.logo?`<img src="${esc(_dirD.logo)}" alt="" style="width:64px;height:64px;border-radius:14px;object-fit:contain;background:#fff;border:1px solid var(--border);flex-shrink:0"/>`:''}
-      <div style="min-width:0;flex:1"><div style="font-family:'Cormorant Garamond',serif;font-size:26px;line-height:1.15;color:var(--ink);word-break:break-word">${esc(v.business||_dirD.name||'Vendor')}</div>
-      <div style="font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-deep);font-weight:500;margin-top:4px">${esc(_dirD.catLabel||v.category||'')}</div></div>${_pill}</div>
+  const dirHeader=_dirD?`<div style="display:flex;justify-content:flex-end;margin:-4px 0 8px"><button type="button" onclick="_vendorCycleStatus('${v.id}')" title="Tap to change status" style="cursor:pointer;border:none;font:inherit;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:6px 13px;border-radius:20px;background:${sm.bg};color:${sm.fg};white-space:nowrap">${esc(sm.label||'')}</button></div>
+    <div style="display:flex;align-items:center;gap:14px">
+      ${_dirD.logo?`<img src="${esc(_dirD.logo)}" alt="" style="width:clamp(60px,18vw,84px);height:clamp(60px,18vw,84px);border-radius:14px;object-fit:contain;background:#fff;border:1px solid var(--border);flex-shrink:0"/>`:''}
+      <div style="min-width:0;flex:1"><div style="font-family:'Cormorant Garamond',serif;font-size:26px;line-height:1.15;color:var(--ink);overflow-wrap:anywhere">${esc(v.business||_dirD.name||'Vendor')}</div>
+      <div style="font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-deep);font-weight:500;margin-top:4px">${esc(_dirD.catLabel||v.category||'')}</div></div></div>
     ${typeof _vluRatingHtml==='function'?_vluRatingHtml(_dirD):''}
     ${typeof _vluGalleryHtml==='function'?_vluGalleryHtml(_dirD):''}`:'';
   const header=_dirD?dirHeader:`<div style="position:relative;width:100%;height:260px;border-radius:16px;overflow:hidden;background:var(--surface);cursor:pointer" onclick="document.getElementById('vdet-photo-input').click()" title="${photoOk?'Change photo':'Add a photo'}">
@@ -1958,10 +1959,6 @@ function _vendorDetailPageHtml(v){
   const tabs=[['details','Details'],['notes','Notes'],['documents','Documents'],['payments','Payments'],['tasks','Tasks']];
   const tabRow=`<div class="vtabs">${tabs.map(([k,l])=>`<button type="button" class="${_vendorDetailTab===k?'on':''}" onclick="_vendorDetailSetTab('${k}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${_ti[k]}</svg>${l}</button>`).join('')}</div>`;
   return `<div style="max-width:720px;padding-bottom:110px">
-    <button type="button" class="btn btn-ghost btn-sm" onclick="closeVendorDetailPage()" style="display:inline-flex;align-items:center;gap:6px;color:var(--muted);padding-left:0;margin-bottom:16px">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-      Back to Vendors
-    </button>
     ${header}${tabRow}<div id="vdet-tabpane">${_vendorDetailTabHtml(v)}</div>
   </div>`;
 }
@@ -2021,6 +2018,15 @@ function _vendorDetailTabHtml(v){
     }).join('');
   }
   // details (default)
+  const _dd=_vendorDirInfo(v);
+  if(_dd){
+    const _ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+    const _b=[];
+    if(v.phone) _b.push(`<a class="vdc-btn" href="tel:${esc(String(v.phone).replace(/[^+\d]/g,''))}" onclick="_vluPing('${_dd.id}','call')">${_ic('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>')}Call</a>`);
+    if(v.email) _b.push(`<a class="vdc-btn" href="#" data-vm-email="${esc(v.email)}" data-vm-name="${esc(v.business||'')}" data-vm-ping="${_dd.id}" onclick="event.preventDefault();openVendorMessageFrom(this)">${_ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>')}Email</a>`);
+    if(v.website){ const _u=(typeof _vluSavedWebHref==='function')?_vluSavedWebHref(v,_normalizeUrl(v.website)):_normalizeUrl(v.website); _b.push(`<a class="vdc-btn" href="${esc(_u)}" target="_blank" rel="noopener noreferrer">${_ic('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>')}Website</a>`); }
+    return `<div>${_b.length?`<div class="vdc-row">${_b.join('')}</div>`:''}${_vendorDirExtrasHtml(v)}</div>`;
+  }
   const phoneIcon='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
   const pinIcon='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
   const mailIcon='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/></svg>';
