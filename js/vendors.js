@@ -360,22 +360,8 @@ function renderVendors(c, actions){
     ${flash}
     ${hideSugg ? '' : suggHtml}
     <div style="font-family:'Cormorant Garamond',serif;font-size:19px;font-weight:500;margin:2px 0 4px;padding-bottom:7px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px"><span>Vendor list</span>${STATE.vendors.length?_vendorViewSwitcherHtml():''}</div>
-    <div class="vendor-lookup-banner" style="display:flex;align-items:center;gap:13px;border:.5px solid #E3D7C4;background:#FBF8F3;border-radius:11px;padding:12px 14px;margin:10px 0 4px">
-      <span style="width:34px;height:34px;border-radius:9px;background:rgba(196,168,130,.2);color:var(--gold-deep);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
-      <div style="flex:1;min-width:0">
-        <div style="font-size:13px;font-weight:500;color:var(--ink)">Vendors Directory</div>
-        <div style="font-size:11.5px;color:var(--muted)">Discover a range of recommended vendors.</div>
-      </div>
-      <button class="vendor-lookup-btn" onclick="_vendorLookupOpen()" title="Vendors Directory" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;font-family:'Inter',sans-serif;font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap;background:#FBF8F3;border:.5px solid #E3D7C4;color:#8B7355;transition:all .15s">View<svg class="vendor-lookup-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9B89C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
-    </div>
-    <div class="vendor-lookup-banner" style="display:flex;align-items:center;gap:13px;border:.5px solid #E3D7C4;background:#FBF8F3;border-radius:11px;padding:12px 14px;margin:8px 0 4px">
-      <span style="width:34px;height:34px;border-radius:9px;background:rgba(196,168,130,.2);color:var(--gold-deep);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="12" y1="7" x2="12" y2="8"/><line x1="12" y1="12" x2="12" y2="13"/><path d="M13.8 8.7a1.6 1.6 0 0 0-3 .5c0 1.6 2.7 1.1 2.7 2.7a1.6 1.6 0 0 1-3 .5"/></svg></span>
-      <div style="flex:1;min-width:0">
-        <div style="font-size:13px;font-weight:500;color:var(--ink)">Compare quotes${STATE.quotes.length?` <span style="color:var(--muted);font-weight:400">(${STATE.quotes.length})</span>`:''}</div>
-        <div style="font-size:11.5px;color:var(--muted)">Add quotes from vendors and compare price &amp; inclusions side by side.</div>
-      </div>
-      <button class="vendor-lookup-btn" onclick="openQuotes()" title="Compare quotes" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;font-family:'Inter',sans-serif;font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap;background:#FBF8F3;border:.5px solid #E3D7C4;color:#8B7355;transition:all .15s">Open quotes<svg class="vendor-lookup-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9B89C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
-    </div>
+    ${_vendorHeroHtml()}
+    <button class="vh-row" onclick="openQuotes()" title="Compare quotes"><span class="vh-ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13.8 8.7a1.6 1.6 0 0 0-3 .5c0 1.6 2.7 1.1 2.7 2.7a1.6 1.6 0 0 1-3 .5"/></svg></span><span class="vh-t"><b>Compare quotes${STATE.quotes.length?` <span class="vh-badge">${STATE.quotes.length}</span>`:''}</b><span>Price and inclusions side by side</span></span><span class="vh-ch">&rsaquo;</span></button>
     <div id="vbl-placeholder"></div>
     ${listHtml}`;
   // Asynchronously load brief links into the placeholder (non-blocking)
@@ -448,6 +434,15 @@ function _vendorRelationsPanel(v){
     ${rows.join('')}
   </div>`;
 }
+// ── Vendors home: hero Directory card ───────────────────────────────────────
+function _vendorHeroHtml(){
+  const pics=[]; (typeof VLU_VENDORS!=='undefined'?VLU_VENDORS:[]).forEach(v=>{ if(pics.length<3 && v.photos && v.photos[0]) pics.push(v.photos[0]); });
+  const fall=['linear-gradient(135deg,#d9c3a0,#b9966a)','linear-gradient(135deg,#cdd6c4,#9fb09a)','linear-gradient(135deg,#d8cfdc,#a99ab5)'];
+  const strip=[0,1,2].map(i=>pics[i]?`<i style="background-image:url('${_escHtml(pics[i])}')"></i>`:`<i style="background:${fall[i]}"></i>`).join('');
+  return `<div class="vh-hero" onclick="_vendorLookupOpen()" role="button" tabindex="0" title="Vendors Directory"><div class="vh-pics">${strip}</div><div class="vh-bd"><div class="vh-h">Vendors Directory</div><div class="vh-p">Discover a range of recommended vendors.</div><button class="vh-go" onclick="event.stopPropagation();_vendorLookupOpen()">Browse vendors <span>&rarr;</span></button></div></div>`;
+}
+let _vblOpen=false;
+function _vblToggle(){ _vblOpen=!_vblOpen; const ph=document.getElementById('vbl-placeholder'); if(ph&&_vblCache) ph.innerHTML=_vblSectionHtml(_vblCache.tokens); }
 // ── Vendor Brief Links ──────────────────────────────────────────────────────
 // Cache: { tokens: [...], loading: bool, error: str|null, ts: number }
 let _vblCache = null;
@@ -473,37 +468,23 @@ function _vblSectionHtml(tokens){
   const count = tokens.length;
   const countBadge = count > 0 ? `<span style="font-size:11px;background:rgba(196,168,130,.18);color:var(--gold-deep);border-radius:10px;padding:1px 7px;font-weight:600;margin-left:4px">${count}</span>` : '';
 
+  const copyIc = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>`;
+  const xIc = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
   let linksHtml = '';
-  if(tokens.length){
-    linksHtml = `<div class="vbl-links-list">` + tokens.map(t=>{
+  if(_vblOpen){
+    linksHtml = `<div class="vh-list">` + tokens.map(t=>{
       const expired = t.expires_at && new Date(t.expires_at) <= now;
-      const badge = expired
-        ? `<span class="vbl-badge vbl-badge-expired">Expired</span>`
-        : `<span class="vbl-badge vbl-badge-active">Active</span>`;
-      const link = `${baseUrl}?vendor=${encodeURIComponent(t.token)}`;
-      const expNote = t.expires_at
-        ? `<span style="font-size:10.5px;color:var(--muted);flex-shrink:0">exp ${fmtBudgetDate(t.expires_at.slice(0,10))}</span>`
-        : '';
-      return `<div class="vbl-link-row">
-        ${badge}
-        <span class="vbl-link-name" title="${_escHtml(t.vendor_name)}">${_escHtml(t.vendor_name)}</span>
-        <span class="vbl-link-url" title="${_escHtml(link)}">${_escHtml(link)}</span>
-        ${expNote}
-        <button class="vbl-action-btn" onclick="_copyVendorLink('${_escHtml(t.token)}',this)" title="Copy link">${linkIcon} Copy</button>
-        <button class="vbl-action-btn danger" onclick="_revokeVendorToken('${_escHtml(t.token)}',this)" title="Revoke this link"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Revoke</button>
+      const sub = expired ? 'Expired' : 'Active';
+      const when = t.expires_at ? ` &middot; ${expired?'':'exp '}${fmtBudgetDate(t.expires_at.slice(0,10))}` : '';
+      return `<div class="vh-li"><span class="vh-dot${expired?'':' on'}"></span><div class="vh-n"><span title="${_escHtml(t.vendor_name)}">${_escHtml(t.vendor_name)}</span><small>${sub}${when}</small></div>
+        <button class="vh-ib" onclick="_copyVendorLink('${_escHtml(t.token)}',this)" title="Copy link" aria-label="Copy link">${copyIc}</button>
+        <button class="vh-ib danger" onclick="_revokeVendorToken('${_escHtml(t.token)}',this)" title="Revoke this link" aria-label="Revoke link">${xIc}</button>
       </div>`;
-    }).join('') + `</div>`;
+    }).join('') + `<button class="vh-new" onclick="_openVendorBriefModal(null)">+ New brief</button></div>`;
   }
 
   return `<div class="vbl-section" id="vbl-section">
-    <div class="vbl-header">
-      <span class="vbl-header-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
-      <div class="vbl-header-text">
-        <div class="vbl-title">Vendor brief links${countBadge}</div>
-        <div class="vbl-sub">Share a secure read-only portal with any vendor — no login needed.</div>
-      </div>
-      <button class="vbl-gen-btn" onclick="_openVendorBriefModal(null)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg> New brief</button>
-    </div>
+    <button class="vh-row${_vblOpen?' open':''}" onclick="_vblToggle()" aria-expanded="${_vblOpen}"><span class="vh-ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span><span class="vh-t"><b>Vendor brief links${count>0?` <span class="vh-badge">${count}</span>`:''}</b><span>Share a secure read-only portal</span></span><span class="vh-ch">&rsaquo;</span></button>
     ${linksHtml}
   </div>`;
 }
@@ -757,12 +738,7 @@ async function _renderVblSection(){
   if(!_sbSession){ placeholder.innerHTML=''; return; }
 
   // Show loading shimmer
-  placeholder.innerHTML = `<div class="vbl-section" style="opacity:.6;pointer-events:none">
-    <div class="vbl-header">
-      <span class="vbl-header-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
-      <div class="vbl-header-text"><div class="vbl-title">Vendor brief links</div><div class="vbl-sub">Loading…</div></div>
-    </div>
-  </div>`;
+  placeholder.innerHTML = `<div class="vbl-section" style="opacity:.6;pointer-events:none"><div class="vh-row"><span class="vh-ic"></span><span class="vh-t"><b>Vendor brief links</b><span>Loading…</span></span></div></div>`;
 
   try{
     // Use cache if fresh (< 30 s)
