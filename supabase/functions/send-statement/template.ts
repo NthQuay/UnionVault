@@ -1,4 +1,5 @@
 // The statement email, built server-side from escaped plain text (never raw HTML from anywhere else).
+import { uvHeader } from '../_shared/email-header.ts'
 export type Stmt = {
   partner_name: string; kind: 'quarter' | 'final'; period_start: string; period_end: string
   referral_cents: number; booking_cents: number; adjustment_cents: number; net_cents: number
@@ -70,7 +71,7 @@ export function statementEmail(s: Stmt) {
     `If anything looks wrong, reply to this email before paying.`, ``, `Union Vault`,
   ].join('\n')
   const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#2a2620">
-    <img src="https://unionvault.app/assets/email-logo-black.png" alt="Union Vault" width="255" style="display:block;width:255px;max-width:50%;height:auto;margin:0 auto 18px">
+    ${uvHeader('Vendors')}
     <h2 style="font-family:Georgia,serif;font-weight:normal">${esc(label(s))}</h2>
     <p>Hi ${esc(s.partner_name)},</p>
     <table style="border-collapse:collapse;width:100%;font-size:14px">${rows.map(([a, b], i) => `<tr><td style="padding:8px 0;border-bottom:1px solid #e6dfd2${i === rows.length - 1 ? ';font-weight:bold' : ''}">${esc(a)}</td><td style="padding:8px 0;border-bottom:1px solid #e6dfd2;text-align:right${i === rows.length - 1 ? ';font-weight:bold' : ''}">${esc(b)}</td></tr>`).join('')}</table>

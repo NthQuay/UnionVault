@@ -1,6 +1,7 @@
 // Emails the written notice when either party ends a partner agreement (clause 11.2: 30 days, email is enough).
 // Called by the vendor portal right after give_notice() succeeds. Signed-in users only; the function re-reads the notice
 // from the database (service role) and checks the caller is the partner or an admin, so the text can't be forged.
+import { uvHeader } from '../_shared/email-header.ts'
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
@@ -58,7 +59,7 @@ serve(async (req) => {
   ]
   const text = lines.join('\n')
   const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#2a2620">
-    <img src="https://unionvault.app/assets/email-logo-black.png" alt="Union Vault" height="28" style="margin-bottom:18px">
+    ${uvHeader('Vendors')}
     <h2 style="font-family:Georgia,serif;font-weight:normal">Notice to end the partnership agreement</h2>
     <p>${esc(by)} gave written notice on <b>${esc(given)}</b> to end the partnership agreement between Union Vault and ${esc(n.name)}, under the notice clause of that agreement (30 days' written notice, by email).</p>
     <p style="font-size:18px">The agreement ends on <b>${esc(end)}</b>.</p>

@@ -1,6 +1,7 @@
 // Admin-only: emails an affiliate that their agreement is ready to review and sign in the vendor portal.
 // The admin edits the greeting/intro text; everything else (logo, steps, button, footer) is fixed and built here from
 // escaped plain text, never raw HTML from the client. Refuses once the partner has signed. Records the send time.
+import { uvHeader } from '../_shared/email-header.ts'
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
@@ -46,7 +47,7 @@ serve(async (req) => {
   const paras = message.split(/\n{2,}/).map((x) => `<p style="margin:0 0 14px">${esc(x).replace(/\n/g, '<br>')}</p>`).join('')
   const text = [`${greet}`, '', message, '', 'What to do:', '1. Sign in at https://vendors.unionvault.app', '2. Open Agreement and read it through', '3. Enter your business details, type your full name and tick the box to sign', '', 'Union Vault', '', `Agreement: ${title}, version ${t?.version}.`].join('\n')
   const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#2a2620;font-size:15px;line-height:1.6">
-    <div style="text-align:center"><img src="https://unionvault.app/assets/email-logo-black.png" alt="Union Vault" height="76" style="height:76px;width:auto;margin:0 auto 14px;display:block"></div>
+    ${uvHeader('Vendors', { bottom: 14 })}
     <h2 style="font-family:Georgia,serif;font-weight:normal;font-size:24px;margin:0 0 14px">Your ${esc(title.toLowerCase())} is ready</h2>
     <p style="margin:0 0 14px">${esc(greet)}</p>${paras}
     <div style="background:#f6f1e7;border-radius:10px;padding:14px 16px;margin:0 0 18px"><b>What to do</b><ol style="margin:6px 0 0;padding-left:20px"><li>Sign in at vendors.unionvault.app</li><li>Open <b>Agreement</b> and read it through</li><li>Enter your business details, type your full name and tick the box to sign</li></ol></div>

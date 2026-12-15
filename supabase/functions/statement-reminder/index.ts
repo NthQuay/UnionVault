@@ -2,6 +2,7 @@
 // with a shared secret; nobody else can trigger it. The database decides whether today is a reminder day (statement_reminder_due)
 // and records what was sent, so each stage goes out once per quarter (the first even when nothing is due, saying so). It only reminds: it never issues or sends a statement.
 // ?dry=1 shows what would be sent, sends nothing, records nothing.
+import { uvHeader } from '../_shared/email-header.ts'
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 
 const J = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json' } })
@@ -18,7 +19,7 @@ export function reminderEmail(r: { stage: number; quarter_start: string; quarter
       subject: `No statements to issue: ${q}`,
       text: ['Hi,', '', msg, '', 'You will get a reminder like this at the end of every quarter, even when nothing is due.', '', 'Union Vault'].join('\n'),
       html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#2a2620">
-    <img src="https://unionvault.app/assets/email-logo-black.png" alt="Union Vault" width="255" style="display:block;width:255px;max-width:50%;height:auto;margin:0 auto 18px">
+    ${uvHeader('Admin')}
     <h2 style="font-family:Georgia,serif;font-weight:normal">${esc(q)} has ended</h2><p>Hi,</p><p>${esc(msg)}</p>
     <p style="font-size:13px;color:#6f675a">You will get a reminder like this at the end of every quarter, even when nothing is due.</p></div>`,
     }
@@ -31,7 +32,7 @@ export function reminderEmail(r: { stage: number; quarter_start: string; quarter
     : `If any are still not issued on the 6th, you'll get one more reminder. Nothing is issued or sent to partners automatically.`
   const text = ['Hi,', '', intro, '', ...r.partners.map(i => `${i.name}: ${label(i)}`), '', 'Open the Statements tab, preview each one, issue it, then preview and send its email: https://vendors.unionvault.app', '', foot, '', 'Union Vault'].join('\n')
   const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#2a2620">
-    <img src="https://unionvault.app/assets/email-logo-black.png" alt="Union Vault" width="255" style="display:block;width:255px;max-width:50%;height:auto;margin:0 auto 18px">
+    ${uvHeader('Admin')}
     <h2 style="font-family:Georgia,serif;font-weight:normal">${esc(r.stage === 2 ? q + ' statements still to issue' : q + ' has ended')}</h2>
     <p>Hi,</p><p>${esc(intro)}</p>
     <table style="border-collapse:collapse;width:100%;font-size:14px">${r.partners.map(i => `<tr><td style="padding:8px 0;border-bottom:1px solid #e6dfd2"><b>${esc(i.name)}</b></td><td style="padding:8px 0;border-bottom:1px solid #e6dfd2;text-align:right">${esc(label(i))}</td></tr>`).join('')}</table>

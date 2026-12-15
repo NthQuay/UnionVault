@@ -2,6 +2,7 @@
 // Pure functions, no Deno APIs, so it can be unit-tested with fake data. Every dynamic value is escaped here —
 // nothing from a database row is ever placed into the HTML unescaped.
 
+import { uvHeader } from './email-header.ts'
 export const LOGO_URL = 'https://unionvault.app/assets/email-logo-black.png'
 
 export interface AlertRow { id: number; kind: string; detail: Record<string, any> | null; created_at: string }
@@ -95,7 +96,7 @@ export function buildDataAlertEmail(alert: AlertRow, acct: AccountInfo, opts: { 
 <body style="margin:0;background:#EDE8DF;padding:24px 12px;font-family:Helvetica,Arial,sans-serif;color:#2B2622">
 <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #E8E0D0;border-radius:14px;overflow:hidden">
  ${opts.test ? '<div style="background:#B8965A;color:#fff;text-align:center;font-size:12px;letter-spacing:.14em;padding:6px">TEST EMAIL · EXAMPLE DATA</div>' : ''}
- <div style="text-align:center;padding:26px 20px 18px;border-bottom:1px solid #E8E0D0"><img src="${LOGO_URL}" alt="Union Vault" height="74" style="height:74px;width:auto"></div>
+ <div style="text-align:center;padding:26px 20px 18px;border-bottom:1px solid #E8E0D0">${uvHeader('Admin', { bottom: 0 })}</div>
  <div style="padding:26px 30px 6px">
   <div style="font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:${blocked ? '#8A6A2C' : '#B3452F'};font-weight:700;margin-bottom:8px">${blocked ? 'Overwrite blocked' : 'Data alert'}</div>
   <div style="font-family:Georgia,serif;font-size:25px;line-height:1.25;margin-bottom:10px">${esc(blocked ? 'A save that would have wiped data was refused' : 'An account\'s saved data has dropped sharply')}</div>

@@ -2,6 +2,7 @@
 // schedule (pg_cron + pg_net) with a shared secret; nobody else can trigger it. The database decides what is due (agreement_review_due) and
 // records what was sent, so each agreement is reminded about once. It only reminds: nothing is changed or sent to the partner.
 // ?dry=1 shows what would be sent, sends nothing, records nothing.
+import { uvHeader } from '../_shared/email-header.ts'
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 
 const J = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json' } })
@@ -14,7 +15,7 @@ export function reviewEmail(r: Due) {
   const line = `The partnership agreement with ${r.name} started on ${D(r.started_on)}. Under clause 11.1 the parties review how the partnership is working six months after the Start Date, which is now (${D(r.review_on)}). Any changes to the terms are made by written agreement, and email is enough.`
   const text = ['Hi,', '', line, '', 'Useful places to look in the Vendor Portal: Statements (what has been settled), Bookings (what has been reported) and the Click List counts on the Overview tab.', 'https://vendors.unionvault.app', '', 'This is the only reminder for this agreement.', '', 'Union Vault'].join('\n')
   const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#2a2620">
-    <img src="https://unionvault.app/assets/email-logo-black.png" alt="Union Vault" width="255" style="display:block;width:255px;max-width:50%;height:auto;margin:0 auto 18px">
+    ${uvHeader('Admin')}
     <h2 style="font-family:Georgia,serif;font-weight:normal">Six-month review: ${esc(r.name)}</h2><p>Hi,</p><p>${esc(line)}</p>
     <p style="font-size:14px">Useful places to look in the Vendor Portal: <b>Statements</b> (what has been settled), <b>Bookings</b> (what has been reported) and the Click List counts on the <b>Overview</b> tab.</p>
     <p><a href="https://vendors.unionvault.app" style="display:inline-block;background:#b49a6e;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px">Open the Vendor Portal</a></p>

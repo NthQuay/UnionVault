@@ -1,4 +1,5 @@
 // The deposit reminder email, built server-side from escaped plain text (never raw HTML from anywhere else).
+import { uvHeader } from '../_shared/email-header.ts'
 export type Due = { first_names: string | null; service: string; vendor_fee_cents: number; deposit_due_date: string }
 
 const esc = (s: string) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -21,7 +22,7 @@ export function depositReminder(partnerName: string, rows: Due[], quarterEnd = f
     `Open the Vendor Portal: https://vendors.unionvault.app`, ``, `Union Vault`,
   ].join('\n')
   const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#2a2620">
-    <img src="https://unionvault.app/assets/email-logo-black.png" alt="Union Vault" height="28" style="margin-bottom:18px">
+    ${uvHeader('Vendors')}
     <h2 style="font-family:Georgia,serif;font-weight:normal">${n === 1 ? '1 deposit to confirm' : n + ' deposits to confirm'}</h2>
     <p>Hi ${esc(partnerName)},</p>
     <p>${n === 1 ? 'The due date has passed for a deposit you reported in the Vendor Portal, and it isn\'t marked as paid yet:' : n + ' deposits you reported in the Vendor Portal have passed their due date and aren\'t marked as paid yet:'}</p>
@@ -47,7 +48,7 @@ export function invoiceReminder(partnerName: string, rows: InvDue[]) {
     `Open the Vendor Portal: https://vendors.unionvault.app`, ``, `Union Vault`,
   ].join('\n')
   const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#2a2620">
-    <img src="https://unionvault.app/assets/email-logo-black.png" alt="Union Vault" height="28" style="margin-bottom:18px">
+    ${uvHeader('Vendors')}
     <h2 style="font-family:Georgia,serif;font-weight:normal">${esc(subject)}</h2>
     <p>Hi ${esc(partnerName)},</p>
     <p>Your statement was issued more than 14 days ago and Union Vault has not yet received your invoice for the Referral Commission:</p>
