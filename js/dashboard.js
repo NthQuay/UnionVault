@@ -267,6 +267,16 @@ function _termsAck(how){
   const el = document.getElementById('uv-terms-banner'); if(el) el.remove();
 }
 
+// "Unlock Full Access" banner (free plan): the X hides it on this device for 30 days, then it returns.
+const _UV_UPGRADE_BANNER_KEY='uv_upgrade_banner_dismissed';
+function _uvUpgradeBannerDismissed(){
+  try{ const t=Number(localStorage.getItem(_UV_UPGRADE_BANNER_KEY)); return !!t && (Date.now()-t) < 30*86400000; }catch(_){ return false; }
+}
+function _uvDismissUpgradeBanner(){
+  try{ localStorage.setItem(_UV_UPGRADE_BANNER_KEY,String(Date.now())); }catch(_){}
+  const el=document.querySelector('.uv-upgrade-card-dash'); if(el) el.remove();
+}
+
 function renderDashboard(c, actions){
   // Edit layout toggle button
   actions.innerHTML = `
@@ -877,7 +887,7 @@ function renderDashboard(c, actions){
   let _subBanner='';
   if(_sbSession && typeof _uvTier!=='undefined'){
     if(_uvTier==='trial' && _uvTrialDaysLeft>0) _subBanner=`<div class="uv-trial-banner"><span><strong>${_uvTrialDaysLeft} day${_uvTrialDaysLeft===1?'':'s'} left</strong> in your free trial</span><button onclick="_uvOpenSubPage()">Upgrade now</button></div>`;
-    else if(_uvTier==='free') _subBanner=`<div class="uv-upgrade-card-dash"><div class="uv-dash-title">Unlock Full Access</div><div class="uv-dash-sub">Get unlimited guests, seating plans, print &amp; export, and more</div><button onclick="_uvOpenSubPage()">Upgrade now</button></div>`;
+    else if(_uvTier==='free' && !_uvUpgradeBannerDismissed()) _subBanner=`<div class="uv-upgrade-card-dash"><button type="button" class="uv-dash-x" onclick="_uvDismissUpgradeBanner()" aria-label="Dismiss this banner" title="Dismiss">&times;</button><div class="uv-dash-title">Unlock Full Access</div><div class="uv-dash-sub">Get unlimited guests, seating plans, print &amp; export, and more</div><button onclick="_uvOpenSubPage()">Upgrade now</button></div>`;
   }
   // Alternative dashboard layouts (Settings > Appearance > Dashboard layout). Any failure falls back to Classic.
   const _dxStyle = STATE.settings.dashStyle;
