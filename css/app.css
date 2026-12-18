@@ -3738,3 +3738,16 @@ button.dx-tile{cursor:pointer;touch-action:manipulation}
   body.mnav-bottom .bottom-nav{padding-bottom:max(18px,calc(6px + env(safe-area-inset-bottom)))}
   body.mnav-bottom .main{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 }
+
+/* Hero photo behind the new layouts' name/countdown block (same photo + tone as Classic) */
+.dx-photo{position:relative;z-index:0;overflow:hidden;border-radius:20px;background:#F7F2EC;border:1px solid var(--border)}
+body.dark .dx-photo{background:#202127;border-color:#2E2D33}
+.dx-pi{position:relative;display:contents}
+.dx-photo .dx-names,.dx-photo .dx-hn{color:var(--dxi)}
+.dx-photo .dx-names i,.dx-photo .dx-hn i,.dx-photo .dx-big,.dx-photo .dx-n{color:var(--dxg)}
+.dx-photo .dx-cap,.dx-photo .dx-date,.dx-photo .dx-sub,.dx-photo small{color:var(--dxm)}
+.dx-hero.dx-photo{padding:26px 16px 24px;margin-bottom:6px;text-align:center}
+.dx-tile.dx-photo.dx-hg{background:#F7F2EC;border:1px solid var(--border)}
+body.dark .dx-tile.dx-photo.dx-hg{background:#202127;border-color:#2E2D33}
+.dx-th.dx-photo{padding:22px 18px;margin-bottom:16px}
+.dx-th.dx-photo .dx-sub{margin-bottom:0}

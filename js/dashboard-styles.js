@@ -42,6 +42,13 @@ function _dxDaysBlock(ctx){
   return {n:ctx.totalDays,cap:ctx.totalDays===1?'day to go':'days to go'};
 }
 
+// Wrap a hero block. When the couple has a hero photo (set in Classic > Edit Layout) it is shown behind
+// the block, with the same darken/lighten tone and text colours Classic uses.
+function _dxHero(ctx,cls,inner){
+  if(!ctx.heroImg) return `<div class="${cls}">${inner}</div>`;
+  return `<div class="${cls} dx-photo" style="--dxi:${ctx.hInk};--dxm:${ctx.hMuted};--dxg:${ctx.hGold}">${ctx.heroImg}<div class="dx-pi">${inner}</div></div>`;
+}
+
 function _dashAltHtml(style,ctx){
   const names=`${_escHtml(ctx.p1)} <i>&amp;</i> ${_escHtml(ctx.p2)}`;
   const d=_dxDaysBlock(ctx);
@@ -57,13 +64,11 @@ function _dashAltHtml(style,ctx){
   const chips=_dashStyleChips(style);
 
   if(style==='editorial') return `<div class="dx dx-ed">${chips}
-    <div class="dx-hero">
-      <div class="dx-cap">Counting down to</div>
+    ${_dxHero(ctx,'dx-hero',`<div class="dx-cap">Counting down to</div>
       <div class="dx-big">${d.n}</div>
       <div class="dx-cap">${d.cap}</div>
       <div class="dx-names">${names}</div>
-      ${dateLine?`<div class="dx-date">${dateLine}</div>`:''}
-    </div>
+      ${dateLine?`<div class="dx-date">${dateLine}</div>`:''}`)}
     <button type="button" class="dx-row" onclick="navigate('guests')"><span><b>Guests</b><small>${ctx.attending} confirmed · ${ctx.awaiting} awaiting reply</small></span><span class="dx-val">${ctx.attending}<small> / ${ctx.total}</small></span><span class="dx-bar"><i style="width:${guestPct}%"></i></span></button>
     <button type="button" class="dx-row" onclick="navigate('budget')"><span><b>Budget</b><small>${budgetOf}</small></span><span class="dx-val">${money}</span><span class="dx-bar"><i style="width:${Math.min(100,budgetPct)}%"></i></span></button>
     <button type="button" class="dx-row" onclick="navigate('checklist')"><span><b>Tasks</b><small>${ctx.checkTotal-ctx.checkDone} still to do</small></span><span class="dx-val">${ctx.checkDone}<small> / ${ctx.checkTotal}</small></span><span class="dx-bar"><i style="width:${ctx.pct}%"></i></span></button>
@@ -71,7 +76,7 @@ function _dashAltHtml(style,ctx){
 
   if(style==='bento') return `<div class="dx dx-bn">${chips}
     <div class="dx-grid">
-      <div class="dx-tile dx-w dx-hg"><div><div class="dx-hn">${names}</div>${dateLine?`<small>${dateLine}</small>`:''}</div><div class="dx-hd"><div class="dx-n">${d.n}</div><small>${d.cap}</small></div></div>
+      ${_dxHero(ctx,'dx-tile dx-w dx-hg',`<div><div class="dx-hn">${names}</div>${dateLine?`<small>${dateLine}</small>`:''}</div><div class="dx-hd"><div class="dx-n">${d.n}</div><small>${d.cap}</small></div>`)}
       <button type="button" class="dx-tile dx-c" onclick="navigate('guests')"><div class="dx-lab">Guests</div>${_dxRing(guestPct,String(ctx.attending))}<p>of ${ctx.total} confirmed</p></button>
       <button type="button" class="dx-tile dx-c" onclick="navigate('checklist')"><div class="dx-lab">Tasks</div>${_dxRing(ctx.pct,ctx.pct+'%')}<p>${ctx.checkDone} of ${ctx.checkTotal} done</p></button>
       <button type="button" class="dx-tile dx-w" onclick="navigate('budget')"><div class="dx-lab">Budget</div><div class="dx-money">${money} <small>${budgetOf}</small></div><div class="dx-bar"><i style="width:${Math.min(100,budgetPct)}%"></i></div></button>
@@ -86,8 +91,8 @@ function _dashAltHtml(style,ctx){
   }).join('');
   const ev=up.map(i=>`<div class="dx-ev" onclick="navigate('checklist')"><span class="dx-when">${i.dueDate?taskDueLabel(i):'To do'}</span><b>${_escHtml(i.text)}</b></div>`).join('');
   return `<div class="dx dx-tl">${chips}
-    <div class="dx-names">${names}</div>
-    <div class="dx-sub">${d.n===('—')?d.cap:`${d.n} ${d.cap}`}${dateLine?` · ${dateLine}`:''}</div>
+    ${_dxHero(ctx,'dx-th',`<div class="dx-names">${names}</div>
+    <div class="dx-sub">${d.n===('—')?d.cap:`${d.n} ${d.cap}`}${dateLine?` · ${dateLine}`:''}</div>`)}
     <div class="dx-strip">
       <button type="button" class="dx-pl" onclick="navigate('guests')"><b>${ctx.attending}/${ctx.total}</b><small>guests in</small></button>
       <button type="button" class="dx-pl" onclick="navigate('budget')"><b>${budgetPct}%</b><small>budget used</small></button>

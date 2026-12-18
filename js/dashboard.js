@@ -895,7 +895,8 @@ function renderDashboard(c, actions){
     try{
       const _bf2=_budgetSummaryFigures();
       const _alt=_dashAltHtml(_dxStyle,{p1,p2,totalDays,dateLine:_dateLine,total,attending,awaiting,checkDone,checkTotal,pct,
-        budgetTotal:_bf2.budgetTotal||0,totalCost:_bf2.totalCost||0,totalPaid:_bf2.totalPaid||0,upcoming,budgetDue});
+        budgetTotal:_bf2.budgetTotal||0,totalCost:_bf2.totalCost||0,totalPaid:_bf2.totalPaid||0,upcoming,budgetDue,
+        heroImg:_dhOk?heroImgHtml:'',hInk:_hInk,hMuted:_hMuted,hGold:_hGold});
       actions.querySelectorAll('.edit-layout-btn').forEach(b=>b.remove());
       c.innerHTML = _termsBannerHtml() + _wzResumeBannerHtml() + _subBanner + _alt;
       return;
