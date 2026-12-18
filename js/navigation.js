@@ -155,11 +155,18 @@ function updateTopbarSub(){
 // PHONE MENU STYLE — Settings > Appearance > Phone menu: 'bottom' (bottom tab bar, default) or 'drawer'
 // (side menu). Phones only; the desktop sidebar is untouched. Stored in STATE.settings, so it syncs.
 // ══════════════════════════════════════════════
+// Publish the bar's real height as --bn-h so the page above it reserves exactly that much room.
+function _bnMeasure(){
+  const bar=document.getElementById('bottom-nav'); if(!bar) return;
+  const h=bar.offsetHeight; if(h>0) document.documentElement.style.setProperty('--bn-h',h+'px');
+}
 function applyMobileNav(){
   // Bottom bar is the default; only an explicit choice of 'drawer' (Settings > Appearance > Phone menu) turns it off.
   const bottom = !(STATE.settings && STATE.settings.mobileNav==='drawer');
   document.body.classList.toggle('mnav-bottom', bottom);
   const bar=document.getElementById('bottom-nav'); if(!bar) return;
+  _bnMeasure();
+  if(!window._bnObs && window.ResizeObserver){ window._bnObs=new ResizeObserver(_bnMeasure); window._bnObs.observe(bar); window.addEventListener('resize',_bnMeasure); }
   const main=['dashboard','guests','rsvp-mgr','checklist','budget','vendors'];
   const cur = main.includes(_currentPage) ? _currentPage : 'more';
   bar.querySelectorAll('button[data-bn]').forEach(b=>{

@@ -3663,7 +3663,8 @@ body.dark .vbl-section{border:0!important;background:none!important}
   body.mnav-bottom .bottom-nav button.active{color:var(--gold-deep);font-weight:600}
   body.mnav-bottom .bottom-nav button.active svg{stroke-width:2.2}
   body.mnav-bottom .bottom-nav button:focus-visible{outline:2px solid var(--gold-deep);outline-offset:-2px}
-  body.mnav-bottom .main{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+  /* Reserve exactly the bar's measured height (set by js/navigation.js _bnMeasure) plus a little air, so the end of every page stays clear of the bar at any text size */
+  body.mnav-bottom .main{padding-bottom:calc(var(--bn-h,64px) + 12px)}
   body.mnav-bottom .topbar-toggle{display:none}
 }
 body.dark .bottom-nav{background:#1B1B1F}
@@ -3671,6 +3672,5 @@ body.dark .bottom-nav{background:#1B1B1F}
 /* Installed (Home Screen) app: keep the bar clear of the iPhone home indicator even if the page does not report a safe-area inset */
 @media(max-width:900px) and (display-mode:standalone){
   body.mnav-bottom .bottom-nav{padding-bottom:max(18px,calc(6px + env(safe-area-inset-bottom)))}
-  body.mnav-bottom .main{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 }
 
