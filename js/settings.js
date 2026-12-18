@@ -59,7 +59,7 @@ function renderSettings(c, actions){
   const titles=['Partner','Bride','Groom','Spouse','Fiancé','Fiancée','Husband','Wife','Person 1','Person 2'];
   const isDark=document.body.classList.contains('dark');
   const sidebarMode=s.sidebarMode||'hamburger';
-  const mobileNav=s.mobileNav==='bottom'?'bottom':'drawer';
+  const mobileNav=s.mobileNav==='drawer'?'drawer':'bottom';
   const dashStyle=(typeof DASH_STYLES!=='undefined'&&DASH_STYLES.some(x=>x[0]===s.dashStyle))?s.dashStyle:'classic';
   c.innerHTML=`
   <div class="card settings-card layout-cards" style="display:flex;flex-direction:column;gap:8px">

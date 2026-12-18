@@ -152,11 +152,12 @@ function updateTopbarSub(){
 // ══════════════════════════════════════════════
 
 // ══════════════════════════════════════════════
-// PHONE MENU STYLE — Settings > Appearance > Phone menu: 'drawer' (side menu, default) or 'bottom'
-// (bottom tab bar). Phones only; the desktop sidebar is untouched. Stored in STATE.settings, so it syncs.
+// PHONE MENU STYLE — Settings > Appearance > Phone menu: 'bottom' (bottom tab bar, default) or 'drawer'
+// (side menu). Phones only; the desktop sidebar is untouched. Stored in STATE.settings, so it syncs.
 // ══════════════════════════════════════════════
 function applyMobileNav(){
-  const bottom = !!(STATE.settings && STATE.settings.mobileNav==='bottom');
+  // Bottom bar is the default; only an explicit choice of 'drawer' (Settings > Appearance > Phone menu) turns it off.
+  const bottom = !(STATE.settings && STATE.settings.mobileNav==='drawer');
   document.body.classList.toggle('mnav-bottom', bottom);
   const bar=document.getElementById('bottom-nav'); if(!bar) return;
   const main=['dashboard','guests','budget','vendors'];
@@ -168,7 +169,7 @@ function applyMobileNav(){
   });
 }
 function setMobileNav(mode){
-  STATE.settings.mobileNav = (mode==='bottom') ? 'bottom' : 'drawer';
+  STATE.settings.mobileNav = (mode==='drawer') ? 'drawer' : 'bottom';
   // Close an open drawer so switching styles never leaves the overlay stuck on screen.
   const sb=document.getElementById('sidebar'), ov=document.getElementById('sidebar-overlay');
   if(window.innerWidth<=900 && sb && !document.body.classList.contains('icon-sidebar')){
