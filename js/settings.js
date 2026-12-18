@@ -60,6 +60,7 @@ function renderSettings(c, actions){
   const isDark=document.body.classList.contains('dark');
   const sidebarMode=s.sidebarMode||'hamburger';
   const mobileNav=s.mobileNav==='bottom'?'bottom':'drawer';
+  const dashStyle=(typeof DASH_STYLES!=='undefined'&&DASH_STYLES.some(x=>x[0]===s.dashStyle))?s.dashStyle:'classic';
   c.innerHTML=`
   <div class="card settings-card layout-cards" style="display:flex;flex-direction:column;gap:8px">
     <div class="settings-switch-row" style="display:flex;align-items:center;gap:12px;margin:0;padding:0;border:none;">
@@ -139,6 +140,13 @@ function renderSettings(c, actions){
             </div>
             <div style="font-size:11.5px;color:var(--muted);margin-top:5px">Home, Guests, Budget, Vendors, More</div>
           </button>
+        </div>
+      </div>
+      <div style="margin-top:20px">
+        <div style="font-size:13.5px;font-weight:500;margin-bottom:4px">Dashboard layout</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Choose how your dashboard looks. Classic keeps your widgets, their order and the layout editor. The other three show your headline numbers and what is due next.</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          ${[['classic','Classic','Your widgets, drag &amp; pair'],['editorial','Editorial','Big countdown, clean lines'],['bento','Bento','Tiles, rings and a budget bar'],['timeline','Timeline','What is coming up, in order']].map(([id,t,sub])=>`<button type="button" class="s-opt-btn${dashStyle===id?' sel':''}" onclick="setDashStyle('${id}')" aria-pressed="${dashStyle===id}" style="padding:10px 12px;border-radius:10px;border:2px solid ${dashStyle===id?'var(--gold)':'var(--border)'};background:${dashStyle===id?'var(--parchment)':'var(--surface)'};cursor:pointer;text-align:left;font-family:inherit"><div style="font-size:13px;font-weight:500;color:${dashStyle===id?'var(--gold-deep)':'var(--ink)'}">${t}</div><div style="font-size:11.5px;color:var(--muted);margin-top:3px">${sub}</div></button>`).join('')}
         </div>
       </div>
       <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
