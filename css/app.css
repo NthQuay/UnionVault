@@ -3732,3 +3732,9 @@ button.dx-tile{cursor:pointer;touch-action:manipulation}
 .dx-when{font-size:11px;color:var(--gold-deep);font-weight:600;letter-spacing:.05em;text-transform:uppercase}
 .dx-when.late{color:var(--red)}
 @media(prefers-reduced-motion:reduce){.dx-chip{transition:none}}
+
+/* Installed (Home Screen) app: keep the bar clear of the iPhone home indicator even if the page does not report a safe-area inset */
+@media(max-width:900px) and (display-mode:standalone){
+  body.mnav-bottom .bottom-nav{padding-bottom:max(18px,calc(6px + env(safe-area-inset-bottom)))}
+  body.mnav-bottom .main{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+}
