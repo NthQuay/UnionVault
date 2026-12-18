@@ -59,6 +59,7 @@ function renderSettings(c, actions){
   const titles=['Partner','Bride','Groom','Spouse','Fiancé','Fiancée','Husband','Wife','Person 1','Person 2'];
   const isDark=document.body.classList.contains('dark');
   const sidebarMode=s.sidebarMode||'hamburger';
+  const mobileNav=s.mobileNav==='bottom'?'bottom':'drawer';
   c.innerHTML=`
   <div class="card settings-card layout-cards" style="display:flex;flex-direction:column;gap:8px">
     <div class="settings-switch-row" style="display:flex;align-items:center;gap:12px;margin:0;padding:0;border:none;">
@@ -88,7 +89,7 @@ function renderSettings(c, actions){
         ${typeof _uvSubDetails!=='undefined'&&_uvSubDetails&&_uvSubDetails.cancelAtPeriodEnd?`<div style="font-size:12.5px;color:var(--red);padding:10px 14px;background:rgba(192,57,43,.06);border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>Your subscription will end at the current billing period.</span><button class="btn btn-sm btn-outline" onclick="_uvReactivateSub().then(function(){navigate('settings')})">Reactivate</button></div>`:''}
       </div>
     </div>`:''}
-    <div class="settings-sect" data-sect="appearance dark mode vision board dashboard navigation sidebar hamburger icon theme">
+    <div class="settings-sect" data-sect="appearance dark mode vision board dashboard navigation sidebar hamburger icon theme phone menu bottom bar tabs layout">
       <div style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:500;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border)">Appearance</div>
       <div class="dark-toggle-row" style="margin-bottom:16px">
         <div>
@@ -117,6 +118,26 @@ function renderSettings(c, actions){
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${sidebarMode==='icon'?'var(--gold-deep)':'var(--muted)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
               <span style="font-size:13px;font-weight:500;color:${sidebarMode==='icon'?'var(--gold-deep)':'var(--ink)'}">Icon Sidebar</span>
             </div>
+          </button>
+        </div>
+      </div>
+      <div style="margin-top:20px">
+        <div style="font-size:13.5px;font-weight:500;margin-bottom:4px">Phone menu</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px">How you move around the app on a phone. Computers keep the sidebar.</div>
+        <div style="display:flex;gap:10px">
+          <button type="button" class="s-opt-btn${mobileNav==='drawer'?' sel':''}" onclick="setMobileNav('drawer')" aria-pressed="${mobileNav==='drawer'}"
+            style="flex:1;min-width:90px;padding:10px 12px;border-radius:10px;border:2px solid ${mobileNav==='drawer'?'var(--gold)':'var(--border)'};background:${mobileNav==='drawer'?'var(--parchment)':'var(--surface)'};cursor:pointer;text-align:left;font-family:inherit">
+            <div style="display:flex;align-items:center;gap:8px;color:${mobileNav==='drawer'?'var(--gold-deep)':'var(--muted)'}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+              <span style="font-size:13px;font-weight:500;color:${mobileNav==='drawer'?'var(--gold-deep)':'var(--ink)'}">Side menu</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:5px">Slides in from the left</div>
+          </button>
+          <button type="button" class="s-opt-btn${mobileNav==='bottom'?' sel':''}" onclick="setMobileNav('bottom')" aria-pressed="${mobileNav==='bottom'}"
+            style="flex:1;min-width:90px;padding:10px 12px;border-radius:10px;border:2px solid ${mobileNav==='bottom'?'var(--gold)':'var(--border)'};background:${mobileNav==='bottom'?'var(--parchment)':'var(--surface)'};cursor:pointer;text-align:left;font-family:inherit">
+            <div style="display:flex;align-items:center;gap:8px;color:${mobileNav==='bottom'?'var(--gold-deep)':'var(--muted)'}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+              <span style="font-size:13px;font-weight:500;color:${mobileNav==='bottom'?'var(--gold-deep)':'var(--ink)'}">Bottom bar</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:5px">Home, Guests, Budget, Vendors, More</div>
           </button>
         </div>
       </div>

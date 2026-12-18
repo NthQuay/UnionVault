@@ -50,6 +50,7 @@ function navigate(page){
   _currentPage=page;
   const nb=document.getElementById('nav-'+page);
   if(nb)nb.classList.add('active');
+  applyMobileNav();
   // In hamburger/drawer mode, close the off-canvas drawer after picking an item.
   // In icon-sidebar mode, leave the sidebar exactly as the user set it —
   // it only collapses when the chevron toggle is clicked.
@@ -149,3 +150,32 @@ function updateTopbarSub(){
 }
 
 // ══════════════════════════════════════════════
+
+// ══════════════════════════════════════════════
+// PHONE MENU STYLE — Settings > Appearance > Phone menu: 'drawer' (side menu, default) or 'bottom'
+// (bottom tab bar). Phones only; the desktop sidebar is untouched. Stored in STATE.settings, so it syncs.
+// ══════════════════════════════════════════════
+function applyMobileNav(){
+  const bottom = !!(STATE.settings && STATE.settings.mobileNav==='bottom');
+  document.body.classList.toggle('mnav-bottom', bottom);
+  const bar=document.getElementById('bottom-nav'); if(!bar) return;
+  const main=['dashboard','guests','budget','vendors'];
+  const cur = main.includes(_currentPage) ? _currentPage : 'more';
+  bar.querySelectorAll('button[data-bn]').forEach(b=>{
+    const on = b.dataset.bn===cur;
+    b.classList.toggle('active',on);
+    if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+  });
+}
+function setMobileNav(mode){
+  STATE.settings.mobileNav = (mode==='bottom') ? 'bottom' : 'drawer';
+  // Close an open drawer so switching styles never leaves the overlay stuck on screen.
+  const sb=document.getElementById('sidebar'), ov=document.getElementById('sidebar-overlay');
+  if(window.innerWidth<=900 && sb && !document.body.classList.contains('icon-sidebar')){
+    sb.classList.add('collapsed'); if(ov) ov.classList.remove('visible');
+    try{localStorage.setItem('uv_sb_mobile','closed');}catch(_){}
+  }
+  applyMobileNav();
+  saveToStorage();
+  navigate('settings');
+}
