@@ -160,7 +160,7 @@ function applyMobileNav(){
   const bottom = !(STATE.settings && STATE.settings.mobileNav==='drawer');
   document.body.classList.toggle('mnav-bottom', bottom);
   const bar=document.getElementById('bottom-nav'); if(!bar) return;
-  const main=['dashboard','guests','budget','vendors'];
+  const main=['dashboard','guests','rsvp-mgr','checklist','budget','vendors'];
   const cur = main.includes(_currentPage) ? _currentPage : 'more';
   bar.querySelectorAll('button[data-bn]').forEach(b=>{
     const on = b.dataset.bn===cur;
