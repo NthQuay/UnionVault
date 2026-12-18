@@ -1,9 +1,9 @@
-const CACHE = 'union-vault-v616.06';
+const CACHE = 'union-vault-v616.07';
 const SHELL = [
   '/', '/index.html',
   '/css/fonts.css', '/css/app.css', '/css/landing.css', '/css/demo-cards.css', '/css/vault.css', '/css/setup-wizard.css',
   '/js/wallpaper.js', '/js/state.js', '/js/utils.js', '/js/navigation.js',
-  '/js/dashboard.js', '/js/dashboard-styles.js', '/js/details.js', '/js/guests.js', '/js/timeline.js',
+  '/js/dashboard.js', '/js/details.js', '/js/guests.js', '/js/timeline.js',
   '/js/send-sheet.js', '/js/bulk-send.js', '/js/colorpicker.js', '/js/rsvp.js', '/js/checklist.js', '/js/vendors.js',
   '/js/budget.js', '/js/seating.js', '/js/supabase.js', '/js/ref.js', '/js/subscription.js', '/js/autocomplete.js',
   '/js/floorplan.js', '/js/inspiration.js', '/js/visionboard.js',

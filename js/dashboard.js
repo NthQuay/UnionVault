@@ -889,20 +889,7 @@ function renderDashboard(c, actions){
     if(_uvTier==='trial' && _uvTrialDaysLeft>0) _subBanner=`<div class="uv-trial-banner"><span><strong>${_uvTrialDaysLeft} day${_uvTrialDaysLeft===1?'':'s'} left</strong> in your free trial</span><button onclick="_uvOpenSubPage()">Upgrade now</button></div>`;
     else if(_uvTier==='free' && !_uvUpgradeBannerDismissed()) _subBanner=`<div class="uv-upgrade-card-dash"><button type="button" class="uv-dash-x" onclick="_uvDismissUpgradeBanner()" aria-label="Dismiss this banner" title="Dismiss">&times;</button><div class="uv-dash-title">Unlock Full Access</div><div class="uv-dash-sub">Get unlimited guests, seating plans, print &amp; export, and more</div><button onclick="_uvOpenSubPage()">Upgrade now</button></div>`;
   }
-  // Alternative dashboard layouts (Settings > Appearance > Dashboard layout). Any failure falls back to Classic.
-  const _dxStyle = STATE.settings.dashStyle;
-  if(_dxStyle && _dxStyle!=='classic' && typeof _dashAltHtml==='function'){
-    try{
-      const _bf2=_budgetSummaryFigures();
-      const _alt=_dashAltHtml(_dxStyle,{p1,p2,totalDays,dateLine:_dateLine,total,attending,awaiting,checkDone,checkTotal,pct,
-        budgetTotal:_bf2.budgetTotal||0,totalCost:_bf2.totalCost||0,totalPaid:_bf2.totalPaid||0,upcoming,budgetDue,
-        heroImg:_dhOk?heroImgHtml:'',hInk:_hInk,hMuted:_hMuted,hGold:_hGold});
-      actions.querySelectorAll('.edit-layout-btn').forEach(b=>b.remove());
-      c.innerHTML = _termsBannerHtml() + _wzResumeBannerHtml() + _subBanner + _alt;
-      return;
-    }catch(e){ console.error('Alternative dashboard layout failed, using Classic:',e); }
-  }
-  c.innerHTML = _termsBannerHtml() + _wzResumeBannerHtml() + _subBanner + heroHtml + (dashEditMode&&typeof _dashStyleChips==='function'?_dashStyleChips('classic'):'') + editBarHtml + `<div id="dash-widgets">` + widgetsHtml + `</div>` + visionHtml;
+  c.innerHTML = _termsBannerHtml() + _wzResumeBannerHtml() + _subBanner + heroHtml + editBarHtml + `<div id="dash-widgets">` + widgetsHtml + `</div>` + visionHtml;
   setTimeout(()=>{ requestAnimationFrame(_fitDashNextUp); _ensureDashNextUpObserver(); }, 0);
 }
 
